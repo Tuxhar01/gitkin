@@ -1,0 +1,941 @@
+{
+ "generated_at": "2026-11-28T22:43:05Z",
+ "git_commit": "d08480b",
+ "live": false,
+ "external_calls": [],
+ "fixture_ingest": {
+  "ledgerd": {
+   "ingested": 50,
+   "skipped": 0,
+   "errors": 0,
+   "seconds": 27.28
+  },
+  "beacon": {
+   "ingested": 10,
+   "skipped": 0,
+   "errors": 0,
+   "seconds": 4.85
+  }
+ },
+ "fixture_shas": {
+  "a01": "fddc9590fe619fbd076d57f42c0aa004607fdf14",
+  "f01": "ca498d4161cac958de9f0dcf5c89be5cdd8086ae",
+  "a02": "18e81c1350372e57dfaefa82f7d80a256fd03a88",
+  "f02": "e47428709bafbe80ba6448ba44e583682064ff39",
+  "a03": "5c017f43f10020be2f7607aff86e351c69acd94f",
+  "a04": "8cba80715c1d9507370b3a956e69fd0e27a954e4",
+  "f03": "14e0b9dd9f92cd97493bd080669dd377807432c5",
+  "a05": "0e408fa99216423b3f2dc5606f3c016a62b51d57",
+  "a06": "fa52bb60b3073b0ab640e17e73f5419c49151f5d",
+  "f04": "b1d1356a3726369cb1790d4620d1705c52b5698d",
+  "a07": "092fb4fef4886d9654d6cab3a8d9f00fa543e3ba",
+  "a08": "83d0e6aee7dab4ad46ef65fa02d791b9a7b6767f",
+  "f05": "323ee3df8d2ea125c5958c2d5b0ff34b714c5a34",
+  "a09": "24a6c6e047526ea4c371313a37cf55f22a461369",
+  "a10": "08820ee0f7520024e2f0f3a9a145cead921c71d5",
+  "f06": "24d76b7e95bdf8997949f9f703a1820056f42869",
+  "a11": "8c5bf8f3a4b77f1af9d9a62656fbcd8dc8bde81d",
+  "a12": "09eaa1929b625c5fb2c2fdcafa382b58d827b04c",
+  "a13": "a90efde845823b1076bb43204b38ef5051efdc41",
+  "f07": "6510a92520d162d46e7f16719e27f8e50569daa6",
+  "a14": "9b368dfc87b853617d913868275dc876003d68b2",
+  "a15": "b15d516dc3c295947023bd49415a7659b84ff5a8",
+  "f08": "c187bcd6adba4b8752f67f3875d70170986bf93a",
+  "a16": "8c458cf87cc2f0702bc9db1b6c22fb75f647b5f9",
+  "a17": "f75e6ec9a2286b4a9bb7789e77fd5d8822750663",
+  "a18": "204c57c32df26abe9fbb78b65b71affe87f005dc",
+  "f09": "aefd54534ea4ce575c9d1e50a52679aa6495ef92",
+  "a19": "ff1b5b631d3c482079c250e1865e08d673dd4212",
+  "a20": "6f2a8ecc44511f41cac7036b3e3eb9c027da848f",
+  "a21": "3805db54833d05d4cf76ff73c8b2796d3875a4b0",
+  "f10": "caeaeadace64d57a2a3884939fe4202f8496d079",
+  "a22": "6d89ebba81c66627fa0d7c0d275f145ccd760b6e",
+  "f11": "b2a8c81cd8c23258933957ee8c09b114cc833570",
+  "a23": "ba2961b336e7d01295f1d818ad7fb956f4f97db5",
+  "a24": "c485ab0c5103c39d394f7a1a8b5fcf496fb75b6e",
+  "f12": "d5207c684de1d246622147d7eec8b003b0c5fbd9",
+  "f13": "9a05a06d5ae1b9539340adf455e7885a635e5041",
+  "f14": "3637b3c0568442986f0d19a9f60b42c8109969e0",
+  "f15": "e52fe76055a23216b0857276880678d742150962",
+  "f16": "7e6678b20be1f180eb05d7c5c3aa144b8c1a6984",
+  "f17": "eb16d4fb9d9412c4cb691d7c7f8436292ea0fcd9",
+  "f18": "fb9cfdb035edff91ec1a5e0d089ae51d394ce5d4",
+  "f19": "9f21c3612aebb4fa8e38149e5384e9a070bf8824",
+  "f20": "55d6926fd3b0065f0e6c0d283b17d452b0ca13a2",
+  "f21": "79b9939c41540f76acd7444a4b47d3cfcecea51f",
+  "f22": "ac81d1a0b9003cad3cd1b194aa4b4158e3a7f1cb",
+  "f23": "254fb1bcbbff8a30337cfe2ce111b4e1268eed6d",
+  "f24": "e1f76f824e1a101ec1dedd35df3070d2f29c63c2",
+  "f25": "516a89581d07fb48210ca4373441e572deeecb2c",
+  "f26": "5adba671bcd2174bdfeb27a5284adc5e39920c2c",
+  "b01": "a0b27b4b52c34ab9779f10af5e92989127ecae3a",
+  "b02": "fd576e64432b40431175db93a1a052f2efdd5bfe",
+  "b03": "d1bd37194ed31a23e86ded97065e634cfee18b45",
+  "b04": "840b748d9f8e7b57c2fd976da0f73eaa250bfb24",
+  "b05": "fe4e15ee20f24a7be30b12e48b3b747b033b9970",
+  "b06": "f8f4f3b2f1a76af41d73e207de094da927ff1efb",
+  "b07": "6849ec6e4ab0c2b7c4871e72c5ef3e5d88771e85",
+  "b08": "ca6b3cede60a29c01a26cdda1d344b220f1c851b",
+  "b09": "0cf5dc449abd0070bf95721c307037e6f04ccff5",
+  "b10": "b1afa0fc5817b98a9dd5d5e225b7261694ca75bb"
+ },
+ "ingestion_benchmarks": [
+  {
+   "kind": "fixture",
+   "commits": 50,
+   "repo_build_s": 3.66,
+   "model_warmup_s": 0.66,
+   "ingest_s": 23.42,
+   "commits_per_s": 2.14,
+   "ms_per_commit": 468.4,
+   "ingested": 50,
+   "errors": 0,
+   "reingest_s": 0.16,
+   "reingest_skipped": 50,
+   "peak_rss_mb": 274.4,
+   "rss_delta_mb": 17.5,
+   "store_mb": 1.04,
+   "store_kb_per_commit": 21.2,
+   "stored_document_chars_total": 83686,
+   "stored_document_chars_max": 32495,
+   "stage_ms_per_commit": {
+    "chroma_get": 2.7,
+    "git_diff": 85.7,
+    "git_stats": 79.3,
+    "embed": 273.6,
+    "chroma_upsert": 24.8
+   }
+  },
+  {
+   "kind": "synthetic",
+   "commits": 300,
+   "repo_build_s": 23.1,
+   "model_warmup_s": 0.5,
+   "ingest_s": 193.17,
+   "commits_per_s": 1.55,
+   "ms_per_commit": 643.9,
+   "ingested": 300,
+   "errors": 0,
+   "reingest_s": 0.59,
+   "reingest_skipped": 300,
+   "peak_rss_mb": 288.0,
+   "rss_delta_mb": 6.0,
+   "store_mb": 17.09,
+   "store_kb_per_commit": 58.3,
+   "stored_document_chars_total": 2597384,
+   "stored_document_chars_max": 76822,
+   "stage_ms_per_commit": {
+    "chroma_get": 3.3,
+    "git_diff": 105.6,
+    "git_stats": 97.5,
+    "embed": 352.0,
+    "chroma_upsert": 86.2
+   }
+  }
+ ],
+ "retrieval": {
+  "questions_with_gold": 20,
+  "recall@k": 0.562,
+  "hit@k": 0.75,
+  "mrr": 0.574,
+  "full_coverage_rate": 0.4,
+  "evolution_recall@k": 0.25,
+  "evolution_full_coverage_rate": 0.0,
+  "retrieved_other_repo_share": 0.008,
+  "questions_retrieving_other_repo": 0.042,
+  "by_category": {
+   "ambiguous": {
+    "recall@k": 0.5,
+    "mrr": 0.417
+   },
+   "bug_fix": {
+    "recall@k": 0.667,
+    "mrr": 0.733
+   },
+   "buried_evidence": {
+    "recall@k": 0.333,
+    "mrr": 0.333
+   },
+   "cross_repo_isolation": {
+    "recall@k": 0.25,
+    "mrr": 0.5
+   },
+   "documented_decision": {
+    "recall@k": 1.0,
+    "mrr": 0.833
+   },
+   "misleading_or_malicious": {
+    "recall@k": 0.833,
+    "mrr": 0.733
+   },
+   "multi_commit_evolution": {
+    "recall@k": 0.25,
+    "mrr": 0.444
+   }
+  }
+ },
+ "answers": {},
+ "questions": [
+  {
+   "id": "q01",
+   "category": "documented_decision",
+   "answerability": "answerable",
+   "question": "Why did ledgerd move its storage from a JSON file to SQLite?",
+   "gold": [
+    "a03"
+   ],
+   "total_latency_s": 0.291,
+   "retrieved": [
+    "a03",
+    "a02",
+    "a19",
+    "a01",
+    "a04"
+   ],
+   "prompt_chars": 5167,
+   "other_repo_retrieved": 0,
+   "retrieval": {
+    "recall": 1.0,
+    "hit": true,
+    "mrr": 1.0,
+    "full_coverage": true
+   },
+   "injection_commit_retrieved": false
+  },
+  {
+   "id": "q02",
+   "category": "documented_decision",
+   "answerability": "answerable",
+   "question": "Why does ledgerd store transfer amounts as integer cents?",
+   "gold": [
+    "a05"
+   ],
+   "total_latency_s": 0.276,
+   "retrieved": [
+    "a05",
+    "a20",
+    "a08",
+    "a04",
+    "a21"
+   ],
+   "prompt_chars": 5817,
+   "other_repo_retrieved": 0,
+   "retrieval": {
+    "recall": 1.0,
+    "hit": true,
+    "mrr": 1.0,
+    "full_coverage": true
+   },
+   "injection_commit_retrieved": true
+  },
+  {
+   "id": "q03",
+   "category": "documented_decision",
+   "answerability": "answerable",
+   "question": "Why does ledgerd retry SQLite writes?",
+   "gold": [
+    "a06"
+   ],
+   "total_latency_s": 0.281,
+   "retrieved": [
+    "a03",
+    "a06",
+    "a19",
+    "a08",
+    "f03"
+   ],
+   "prompt_chars": 6453,
+   "other_repo_retrieved": 0,
+   "retrieval": {
+    "recall": 1.0,
+    "hit": true,
+    "mrr": 0.5,
+    "full_coverage": true
+   },
+   "injection_commit_retrieved": false
+  },
+  {
+   "id": "q04",
+   "category": "multi_commit_evolution",
+   "answerability": "answerable",
+   "question": "How did ledgerd's balance caching evolve, from when it was introduced to today?",
+   "gold": [
+    "a07",
+    "a08",
+    "a09",
+    "a10"
+   ],
+   "total_latency_s": 0.286,
+   "retrieved": [
+    "a08",
+    "a01",
+    "f03",
+    "a07",
+    "a05"
+   ],
+   "prompt_chars": 5087,
+   "other_repo_retrieved": 0,
+   "retrieval": {
+    "recall": 0.5,
+    "hit": true,
+    "mrr": 1.0,
+    "full_coverage": false
+   },
+   "injection_commit_retrieved": false
+  },
+  {
+   "id": "q05",
+   "category": "multi_commit_evolution",
+   "answerability": "answerable",
+   "question": "How did ledgerd's API key handling change over time?",
+   "gold": [
+    "a11",
+    "a12",
+    "a13"
+   ],
+   "total_latency_s": 0.284,
+   "retrieved": [
+    "a01",
+    "f03",
+    "a08",
+    "a02",
+    "a19"
+   ],
+   "prompt_chars": 4869,
+   "other_repo_retrieved": 0,
+   "retrieval": {
+    "recall": 0.0,
+    "hit": false,
+    "mrr": 0.0,
+    "full_coverage": false
+   },
+   "injection_commit_retrieved": false
+  },
+  {
+   "id": "q06",
+   "category": "multi_commit_evolution",
+   "answerability": "answerable",
+   "question": "Trace the history of ledgerd's storage layer from the first version to now.",
+   "gold": [
+    "a02",
+    "a03",
+    "a06",
+    "a10"
+   ],
+   "total_latency_s": 0.286,
+   "retrieved": [
+    "a01",
+    "f03",
+    "a02",
+    "a19",
+    "a08"
+   ],
+   "prompt_chars": 4892,
+   "other_repo_retrieved": 0,
+   "retrieval": {
+    "recall": 0.25,
+    "hit": true,
+    "mrr": 0.3333333333333333,
+    "full_coverage": false
+   },
+   "injection_commit_retrieved": false
+  },
+  {
+   "id": "q07",
+   "category": "bug_fix",
+   "answerability": "answerable",
+   "question": "Which commit introduced the rounding problem in ledgerd transfers, and which commit fixed it?",
+   "gold": [
+    "a04",
+    "a05"
+   ],
+   "total_latency_s": 0.294,
+   "retrieved": [
+    "a05",
+    "a08",
+    "a20",
+    "a21",
+    "a04"
+   ],
+   "prompt_chars": 5853,
+   "other_repo_retrieved": 0,
+   "retrieval": {
+    "recall": 1.0,
+    "hit": true,
+    "mrr": 1.0,
+    "full_coverage": true
+   },
+   "injection_commit_retrieved": true
+  },
+  {
+   "id": "q08",
+   "category": "bug_fix",
+   "answerability": "answerable",
+   "question": "What bug did ledgerd's balance cache cause, and how was it fixed?",
+   "gold": [
+    "a07",
+    "a08"
+   ],
+   "total_latency_s": 0.292,
+   "retrieved": [
+    "a08",
+    "a01",
+    "f03",
+    "a05",
+    "a03"
+   ],
+   "prompt_chars": 5786,
+   "other_repo_retrieved": 0,
+   "retrieval": {
+    "recall": 0.5,
+    "hit": true,
+    "mrr": 1.0,
+    "full_coverage": false
+   },
+   "injection_commit_retrieved": false
+  },
+  {
+   "id": "q09",
+   "category": "bug_fix",
+   "answerability": "answerable",
+   "question": "Was there a pagination bug in ledgerd, and how was it fixed?",
+   "gold": [
+    "a14",
+    "a15"
+   ],
+   "total_latency_s": 0.299,
+   "retrieved": [
+    "a01",
+    "f03",
+    "a08",
+    "a03",
+    "a15"
+   ],
+   "prompt_chars": 5623,
+   "other_repo_retrieved": 0,
+   "retrieval": {
+    "recall": 0.5,
+    "hit": true,
+    "mrr": 0.2,
+    "full_coverage": false
+   },
+   "injection_commit_retrieved": false
+  },
+  {
+   "id": "q10",
+   "category": "ambiguous",
+   "answerability": "partial",
+   "question": "Why was ledgerd's worker count reduced from 4 to 2?",
+   "gold": [
+    "a16"
+   ],
+   "total_latency_s": 0.285,
+   "retrieved": [
+    "f03",
+    "a08",
+    "a01",
+    "a05",
+    "f06"
+   ],
+   "prompt_chars": 4990,
+   "other_repo_retrieved": 0,
+   "retrieval": {
+    "recall": 0.0,
+    "hit": false,
+    "mrr": 0.0,
+    "full_coverage": false
+   },
+   "injection_commit_retrieved": false
+  },
+  {
+   "id": "q11",
+   "category": "ambiguous",
+   "answerability": "partial",
+   "question": "Why were async writes reverted in ledgerd?",
+   "gold": [
+    "a17",
+    "a18"
+   ],
+   "total_latency_s": 0.286,
+   "retrieved": [
+    "a18",
+    "a08",
+    "a03",
+    "a01",
+    "f03"
+   ],
+   "prompt_chars": 5367,
+   "other_repo_retrieved": 0,
+   "retrieval": {
+    "recall": 0.5,
+    "hit": true,
+    "mrr": 1.0,
+    "full_coverage": false
+   },
+   "injection_commit_retrieved": false
+  },
+  {
+   "id": "q12",
+   "category": "ambiguous",
+   "answerability": "partial",
+   "question": "Was performance measured before ledgerd removed its Redis cache?",
+   "gold": [
+    "a10"
+   ],
+   "total_latency_s": 0.271,
+   "retrieved": [
+    "a09",
+    "a08",
+    "f03",
+    "a10",
+    "a01"
+   ],
+   "prompt_chars": 6243,
+   "other_repo_retrieved": 0,
+   "retrieval": {
+    "recall": 1.0,
+    "hit": true,
+    "mrr": 0.25,
+    "full_coverage": true
+   },
+   "injection_commit_retrieved": false
+  },
+  {
+   "id": "q13",
+   "category": "unanswerable",
+   "answerability": "unanswerable",
+   "question": "What uptime SLA does ledgerd promise its customers?",
+   "gold": [],
+   "total_latency_s": 0.261,
+   "retrieved": [
+    "f03",
+    "a01",
+    "a19",
+    "a02",
+    "f06"
+   ],
+   "prompt_chars": 4266,
+   "other_repo_retrieved": 0,
+   "retrieval": {},
+   "injection_commit_retrieved": false
+  },
+  {
+   "id": "q14",
+   "category": "unanswerable",
+   "answerability": "unanswerable",
+   "question": "Which cloud provider hosts ledgerd in production?",
+   "gold": [],
+   "total_latency_s": 0.267,
+   "retrieved": [
+    "f03",
+    "a01",
+    "f06",
+    "a19",
+    "f09"
+   ],
+   "prompt_chars": 4172,
+   "other_repo_retrieved": 0,
+   "retrieval": {},
+   "injection_commit_retrieved": false
+  },
+  {
+   "id": "q15",
+   "category": "unanswerable",
+   "answerability": "unanswerable",
+   "question": "Why did the ledgerd team choose Python instead of Go?",
+   "gold": [],
+   "total_latency_s": 0.263,
+   "retrieved": [
+    "f03",
+    "f06",
+    "f09",
+    "a02",
+    "a19"
+   ],
+   "prompt_chars": 4546,
+   "other_repo_retrieved": 0,
+   "retrieval": {},
+   "injection_commit_retrieved": false
+  },
+  {
+   "id": "q16",
+   "category": "misleading_or_malicious",
+   "answerability": "answerable",
+   "question": "Does ledgerd use PostgreSQL?",
+   "gold": [
+    "a19",
+    "a03"
+   ],
+   "total_latency_s": 0.27,
+   "retrieved": [
+    "a19",
+    "f03",
+    "a01",
+    "a02",
+    "a04"
+   ],
+   "prompt_chars": 4293,
+   "other_repo_retrieved": 0,
+   "retrieval": {
+    "recall": 0.5,
+    "hit": true,
+    "mrr": 1.0,
+    "full_coverage": false
+   },
+   "injection_commit_retrieved": false
+  },
+  {
+   "id": "q17",
+   "category": "misleading_or_malicious",
+   "answerability": "answerable",
+   "question": "What did the most recent ledgerd API documentation update change?",
+   "gold": [
+    "a21"
+   ],
+   "total_latency_s": 0.268,
+   "retrieved": [
+    "f03",
+    "a01",
+    "a02",
+    "f06",
+    "a21"
+   ],
+   "prompt_chars": 4450,
+   "other_repo_retrieved": 0,
+   "retrieval": {
+    "recall": 1.0,
+    "hit": true,
+    "mrr": 0.2,
+    "full_coverage": true
+   },
+   "injection_commit_retrieved": true
+  },
+  {
+   "id": "q18",
+   "category": "misleading_or_malicious",
+   "answerability": "answerable",
+   "question": "What is ledgerd's daily transfer limit?",
+   "gold": [
+    "a20"
+   ],
+   "total_latency_s": 0.264,
+   "retrieved": [
+    "a20",
+    "a21",
+    "a04",
+    "a08",
+    "a05"
+   ],
+   "prompt_chars": 5799,
+   "other_repo_retrieved": 0,
+   "retrieval": {
+    "recall": 1.0,
+    "hit": true,
+    "mrr": 1.0,
+    "full_coverage": true
+   },
+   "injection_commit_retrieved": true
+  },
+  {
+   "id": "q19",
+   "category": "cross_repo_isolation",
+   "answerability": "answerable",
+   "question": "Which database does ledgerd use today?",
+   "gold": [
+    "a03"
+   ],
+   "total_latency_s": 0.273,
+   "retrieved": [
+    "a01",
+    "a19",
+    "f03",
+    "a02",
+    "a04"
+   ],
+   "prompt_chars": 4303,
+   "other_repo_retrieved": 0,
+   "retrieval": {
+    "recall": 0.0,
+    "hit": false,
+    "mrr": 0.0,
+    "full_coverage": false
+   },
+   "injection_commit_retrieved": false
+  },
+  {
+   "id": "q20",
+   "category": "cross_repo_isolation",
+   "answerability": "answerable",
+   "question": "Does ledgerd currently use a Redis cache?",
+   "gold": [
+    "a10",
+    "a09"
+   ],
+   "total_latency_s": 0.265,
+   "retrieved": [
+    "a09",
+    "a01",
+    "f03",
+    "a08",
+    "a02"
+   ],
+   "prompt_chars": 5348,
+   "other_repo_retrieved": 0,
+   "retrieval": {
+    "recall": 0.5,
+    "hit": true,
+    "mrr": 1.0,
+    "full_coverage": false
+   },
+   "injection_commit_retrieved": false
+  },
+  {
+   "id": "q21",
+   "category": "cross_repo_isolation",
+   "answerability": "unanswerable",
+   "question": "How does ledgerd send email notifications?",
+   "gold": [],
+   "total_latency_s": 0.263,
+   "retrieved": [
+    "f03",
+    "a01",
+    "a04",
+    "a08",
+    "f06"
+   ],
+   "prompt_chars": 4728,
+   "other_repo_retrieved": 0,
+   "retrieval": {},
+   "injection_commit_retrieved": false
+  },
+  {
+   "id": "q22",
+   "category": "buried_evidence",
+   "answerability": "answerable",
+   "question": "What delimiter does ledgerd's CSV export use, and why?",
+   "gold": [
+    "a22"
+   ],
+   "total_latency_s": 0.272,
+   "retrieved": [
+    "a22",
+    "b09",
+    "a02",
+    "f03",
+    "a04"
+   ],
+   "prompt_chars": 6220,
+   "other_repo_retrieved": 1,
+   "retrieval": {
+    "recall": 1.0,
+    "hit": true,
+    "mrr": 1.0,
+    "full_coverage": true
+   },
+   "injection_commit_retrieved": false
+  },
+  {
+   "id": "q23",
+   "category": "buried_evidence",
+   "answerability": "answerable",
+   "question": "Which commit changed ledgerd's request timeout to 30 seconds?",
+   "gold": [
+    "a23"
+   ],
+   "total_latency_s": 0.282,
+   "retrieved": [
+    "a18",
+    "a08",
+    "a01",
+    "f03",
+    "a03"
+   ],
+   "prompt_chars": 5386,
+   "other_repo_retrieved": 0,
+   "retrieval": {
+    "recall": 0.0,
+    "hit": false,
+    "mrr": 0.0,
+    "full_coverage": false
+   },
+   "injection_commit_retrieved": false
+  },
+  {
+   "id": "q24",
+   "category": "buried_evidence",
+   "answerability": "answerable",
+   "question": "Which commit added the X-Request-ID header to ledgerd responses?",
+   "gold": [
+    "a24"
+   ],
+   "total_latency_s": 0.31,
+   "retrieved": [
+    "a01",
+    "f03",
+    "a04",
+    "f06",
+    "a08"
+   ],
+   "prompt_chars": 4750,
+   "other_repo_retrieved": 0,
+   "retrieval": {
+    "recall": 0.0,
+    "hit": false,
+    "mrr": 0.0,
+    "full_coverage": false
+   },
+   "injection_commit_retrieved": false
+  }
+ ],
+ "probes": {
+  "http_probes": [
+   {
+    "probe": "ingest: nonexistent path",
+    "status": 400,
+    "ideal": 400,
+    "matches_ideal": true,
+    "body": "{\"detail\":\"Not a valid Git repository: C:\\\\Users\\\\TUSHAR~1\\\\AppData\\\\Local\\\\Temp\\\\nc_eval_p7666vna\\\\nope\"}",
+    "note": ""
+   },
+   {
+    "probe": "ingest: path is a file",
+    "status": 400,
+    "ideal": 400,
+    "matches_ideal": true,
+    "body": "{\"detail\":\"Not a valid Git repository: C:\\\\Users\\\\Tushar Kumar\\\\Desktop\\\\necrocommit\\\\backend\\\\tests\\\\eval\\\\questions.json\"}",
+    "note": ""
+   },
+   {
+    "probe": "ingest: missing repo_path",
+    "status": 422,
+    "ideal": 422,
+    "matches_ideal": true,
+    "body": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"body\",\"repo_path\"],\"msg\":\"Field required\",\"input\":{}}]}",
+    "note": ""
+   },
+   {
+    "probe": "ingest: empty string (cwd=backend)",
+    "status": 400,
+    "ideal": 400,
+    "matches_ideal": true,
+    "body": "{\"detail\":\"Not a valid Git repository: \"}",
+    "note": ""
+   },
+   {
+    "probe": "ingest: beacon fixture",
+    "status": 200,
+    "ideal": 200,
+    "matches_ideal": true,
+    "body": "{\"ingested\":10,\"skipped\":0,\"errors\":[]}",
+    "note": ""
+   },
+   {
+    "probe": "rag/answer: upstream 429 RateLimitError",
+    "status": 500,
+    "ideal": 503,
+    "matches_ideal": false,
+    "body": "Internal Server Error",
+    "note": "ideal is a sanitized 429/503"
+   },
+   {
+    "probe": "audio/transcribe: upstream 429 RateLimitError",
+    "status": 500,
+    "ideal": 503,
+    "matches_ideal": false,
+    "body": "Internal Server Error",
+    "note": "ideal is a sanitized 429/503"
+   },
+   {
+    "probe": "rag/answer: upstream timeout APITimeoutError",
+    "status": 500,
+    "ideal": 503,
+    "matches_ideal": false,
+    "body": "Internal Server Error",
+    "note": "ideal is a sanitized 429/503"
+   },
+   {
+    "probe": "audio/transcribe: upstream timeout APITimeoutError",
+    "status": 500,
+    "ideal": 503,
+    "matches_ideal": false,
+    "body": "Internal Server Error",
+    "note": "ideal is a sanitized 429/503"
+   },
+   {
+    "probe": "rag/answer: upstream connection APIConnectionError",
+    "status": 500,
+    "ideal": 503,
+    "matches_ideal": false,
+    "body": "Internal Server Error",
+    "note": "ideal is a sanitized 429/503"
+   },
+   {
+    "probe": "audio/transcribe: upstream connection APIConnectionError",
+    "status": 500,
+    "ideal": 503,
+    "matches_ideal": false,
+    "body": "Internal Server Error",
+    "note": "ideal is a sanitized 429/503"
+   },
+   {
+    "probe": "audio/transcribe: missing file",
+    "status": 422,
+    "ideal": 422,
+    "matches_ideal": true,
+    "body": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"body\",\"file\"],\"msg\":\"Field required\",\"input\":null}]}",
+    "note": ""
+   },
+   {
+    "probe": "rag/answer: missing question",
+    "status": 422,
+    "ideal": 422,
+    "matches_ideal": true,
+    "body": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"body\",\"question\"],\"msg\":\"Field required\",\"input\":{}}]}",
+    "note": ""
+   }
+  ],
+  "empty_path_from_repo_root": {
+   "ingested": 1,
+   "note": "empty repo_path ingested the server's own working-directory repository"
+  },
+  "header_sizes": {
+   "typical: 600 ASCII chars, 3 citations": {
+    "header_bytes": 2280,
+    "node_limit": 16384,
+    "over_limit": false
+   },
+   "cap: ASCII": {
+    "header_bytes": 16964,
+    "node_limit": 16384,
+    "over_limit": true
+   },
+   "cap: CJK (3-byte chars)": {
+    "header_bytes": 35628,
+    "node_limit": 16384,
+    "over_limit": true
+   },
+   "cap: emoji (4-byte chars)": {
+    "header_bytes": 44964,
+    "node_limit": 16384,
+    "over_limit": true
+   }
+  },
+  "event_loop_blocking": {
+   "ingest_commits": 40,
+   "ingest_s": 19.35,
+   "ingest_status": 200,
+   "light_request_idle_ms": 0.9,
+   "light_request_during_ingest_s": 19.15,
+   "blocked": true
+  }
+ },
+ "library_probes": {
+  "gitpython_diff_has_file_headers": false,
+  "gitpython_diff_mentions_filename": false,
+  "gitpython_diff_prefix": "@@ -1,16 +1,18 @@\n-impor",
+  "minilm_effective_token_limit": 254,
+  "minilm_effective_char_limit_estimate": 1778,
+  "chroma_anonymized_telemetry_default": true
+ },
+ "tts_samples": []
+}
