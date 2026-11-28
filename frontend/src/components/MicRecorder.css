@@ -1,0 +1,156 @@
+/* ---------------------------------------------------------------------------
+   MicRecorder: tactile orb with expanding spectral pulse rings while listening.
+--------------------------------------------------------------------------- */
+
+.mic-recorder {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.mic-recorder__button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 1px solid rgba(196, 181, 253, 0.35);
+  background:
+    radial-gradient(circle at 50% 30%, rgba(196, 181, 253, 0.28), transparent 60%),
+    linear-gradient(180deg, #221b33 0%, #15111f 100%);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.1) inset,
+    0 0 0 4px rgba(139, 92, 246, 0.08),
+    0 10px 30px -10px var(--accent-glow, rgba(139, 92, 246, 0.45));
+  color: var(--accent-3, #c4b5fd);
+  cursor: pointer;
+  outline: none;
+  isolation: isolate;
+  transition:
+    transform 0.18s var(--ease),
+    box-shadow 0.25s var(--ease),
+    border-color 0.25s var(--ease),
+    color 0.25s var(--ease);
+}
+
+.mic-recorder__button:hover:not(.mic-recorder__button--disabled) {
+  transform: translateY(-1px) scale(1.03);
+  border-color: rgba(196, 181, 253, 0.6);
+  color: #fff;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.14) inset,
+    0 0 0 6px rgba(139, 92, 246, 0.12),
+    0 14px 36px -10px var(--accent-glow, rgba(139, 92, 246, 0.45));
+}
+
+.mic-recorder__button:active:not(.mic-recorder__button--disabled) {
+  transform: scale(0.95);
+}
+
+.mic-recorder__button:focus-visible {
+  outline: 2px solid var(--accent-2, #a78bfa);
+  outline-offset: 4px;
+}
+
+/* Recording: lit orb */
+.mic-recorder__button--recording {
+  color: #fff;
+  border-color: rgba(233, 213, 255, 0.75);
+  background:
+    radial-gradient(circle at 50% 30%, rgba(255, 255, 255, 0.35), transparent 55%),
+    linear-gradient(180deg, #9b6dff 0%, #6d28d9 100%);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.3) inset,
+    0 0 0 6px rgba(139, 92, 246, 0.2),
+    0 0 40px 4px rgba(139, 92, 246, 0.55);
+}
+
+.mic-recorder__button--disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.mic-recorder__icon {
+  position: relative;
+  z-index: 1;
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+/* Three staggered rings: the span itself plus ::before and ::after. */
+@keyframes mic-ring {
+  0% {
+    transform: scale(1);
+    opacity: 0.65;
+  }
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+.mic-recorder__pulse,
+.mic-recorder__pulse::before,
+.mic-recorder__pulse::after {
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(196, 181, 253, 0.75);
+  box-shadow: 0 0 18px rgba(139, 92, 246, 0.35);
+  pointer-events: none;
+  animation: mic-ring 2.1s cubic-bezier(0.2, 0.6, 0.35, 1) infinite;
+}
+
+.mic-recorder__pulse {
+  z-index: -1;
+}
+
+.mic-recorder__pulse::before,
+.mic-recorder__pulse::after {
+  content: "";
+  inset: -1.5px;
+}
+
+.mic-recorder__pulse::before {
+  animation-delay: 0.7s;
+}
+
+.mic-recorder__pulse::after {
+  animation-delay: 1.4s;
+}
+
+.mic-recorder__label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted, #6e6a7d);
+  white-space: nowrap;
+  user-select: none;
+}
+
+.mic-recorder__button--recording + .mic-recorder__label {
+  color: var(--accent-3, #c4b5fd);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* A single static halo replaces the expanding rings. */
+  .mic-recorder__pulse {
+    animation: none;
+    transform: scale(1.18);
+    opacity: 0.6;
+  }
+  .mic-recorder__pulse::before,
+  .mic-recorder__pulse::after {
+    display: none;
+  }
+}

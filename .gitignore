@@ -1,0 +1,29 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.hypothesis/
+chroma_data/
+
+# Node / build artifacts
+node_modules/
+dist/
+build/
+*.tsbuildinfo
+.vite/
+*.log
+
+# OS / editor
+.vscode/
+.DS_Store
+Thumbs.db
+
+# NOTE: /.kiro is intentionally tracked (specs, steering, hooks).

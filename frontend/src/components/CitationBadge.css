@@ -1,0 +1,83 @@
+/* ---------------------------------------------------------------------------
+   CitationBadge: crisp monospace SHA pill. Text #ede9fe on #2e1f57 is about
+   12:1 contrast; state colours keep at least 7:1.
+--------------------------------------------------------------------------- */
+
+.citation-badge {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: baseline;
+  height: 20px;
+  padding: 0 7px;
+  margin: 0 2px;
+
+  font-family: var(--mono, ui-monospace, Consolas, monospace);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-ligatures: none;
+
+  color: #ede9fe;
+  background: #2e1f57;
+  border: 1px solid rgba(167, 139, 250, 0.5);
+  border-radius: 6px;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset;
+  user-select: none;
+  transition:
+    background 0.15s var(--ease),
+    border-color 0.15s var(--ease),
+    box-shadow 0.15s var(--ease),
+    transform 0.1s var(--ease);
+}
+
+a.citation-badge {
+  text-decoration: none;
+  cursor: pointer;
+}
+
+button.citation-badge {
+  cursor: copy;
+  font-family: var(--mono, ui-monospace, Consolas, monospace);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+a.citation-badge:hover,
+button.citation-badge:hover {
+  background: #3b2873;
+  border-color: rgba(196, 181, 253, 0.8);
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.18);
+}
+
+button.citation-badge:active {
+  transform: translateY(1px);
+}
+
+.citation-badge--copied {
+  color: #dcfce7;
+  background: #14532d;
+  border-color: rgba(74, 222, 128, 0.6);
+}
+
+.citation-badge--failed {
+  color: #fee2e2;
+  background: #7f1d1d;
+  border-color: rgba(248, 113, 113, 0.6);
+}
+
+.citation-badge:focus-visible {
+  outline: 2px solid var(--accent-3, #c4b5fd);
+  outline-offset: 2px;
+}
+
+/* Visually hidden live region for screen readers */
+.citation-badge__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

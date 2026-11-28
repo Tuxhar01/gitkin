@@ -1,0 +1,12 @@
+{
+  "version": "v1",
+  "hooks": [{
+    "name": "Secret Leak Scanner",
+    "trigger": "PostFileSave",
+    "matcher": "\\.(py|ts|tsx|js)$",
+    "action": {
+      "type": "command",
+      "command": "python .kiro/hooks/secret_scan.py \"$KIRO_FILE_PATH\""
+    }
+  }]
+}

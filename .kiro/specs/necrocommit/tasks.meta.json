@@ -1,0 +1,538 @@
+{
+  "pbtResults": {
+    "2.2 Write property test for missing env var error naming": {
+      "status": "passed",
+      "lastRunTimestamp": 1795326744757
+    },
+    "3.4 Write property tests for ingestion (Properties 2, 3, 4)": {
+      "status": "passed",
+      "lastRunTimestamp": 1795329165581
+    },
+    "4.3 Write property test for audio byte passthrough integrity": {
+      "status": "passed",
+      "lastRunTimestamp": 1795330218914
+    },
+    "4.4 Write property test for malformed audio rejection": {
+      "status": "passed",
+      "lastRunTimestamp": 1795330253706
+    },
+    "6.3 Write property test for persona as first system message": {
+      "status": "passed",
+      "lastRunTimestamp": 1795339733985
+    },
+    "6.2 Write property test for prompt including all retrieved commit fields": {
+      "status": "passed",
+      "lastRunTimestamp": 1795339758425
+    },
+    "7.2 Write property test for citation extraction completeness": {
+      "status": "passed",
+      "lastRunTimestamp": 1795885541432
+    },
+    "7.3 Write property test for citation grounding": {
+      "status": "passed",
+      "lastRunTimestamp": 1795885725723
+    },
+    "12.1 Write property test for secret scanner": {
+      "status": "passed",
+      "lastRunTimestamp": 1795886882823
+    }
+  },
+  "executionHistory": {
+    "1. Project scaffold": [
+      {
+        "executionId": "8975ede0-e5fc-4c5b-8b07-8299477148ba",
+        "chatSessionId": "sess_d73e140a-326e-4cd9-89b8-73766b012529",
+        "timestamp": 1795325815717
+      },
+      {
+        "executionId": "8975ede0-e5fc-4c5b-8b07-8299477148ba",
+        "chatSessionId": "sess_d73e140a-326e-4cd9-89b8-73766b012529",
+        "timestamp": 1795326131613
+      }
+    ],
+    "2.1 Implement `backend/config.py` — `Settings` BaseSettings class": [
+      {
+        "executionId": "554f8a3d-c19c-4eab-beb4-e7ba9e01f498",
+        "chatSessionId": "sess_3788f8c5-39ac-4aec-b247-d2bf70c7990d",
+        "timestamp": 1795326227468
+      },
+      {
+        "executionId": "554f8a3d-c19c-4eab-beb4-e7ba9e01f498",
+        "chatSessionId": "sess_3788f8c5-39ac-4aec-b247-d2bf70c7990d",
+        "timestamp": 1795326299139
+      }
+    ],
+    "2. Backend environment and config": [
+      {
+        "executionId": "554f8a3d-c19c-4eab-beb4-e7ba9e01f498",
+        "chatSessionId": "sess_3788f8c5-39ac-4aec-b247-d2bf70c7990d",
+        "timestamp": 1795326299395
+      }
+    ],
+    "2.2 Write property test for missing env var error naming": [
+      {
+        "executionId": "af7b6213-84eb-4f7a-acbf-a8b07fee9e42",
+        "chatSessionId": "sess_59185df6-5258-468e-9765-c2093827c15e",
+        "timestamp": 1795326613157
+      },
+      {
+        "executionId": "af7b6213-84eb-4f7a-acbf-a8b07fee9e42",
+        "chatSessionId": "sess_59185df6-5258-468e-9765-c2093827c15e",
+        "timestamp": 1795326757196
+      }
+    ],
+    "3.1 Implement `backend/ingestion/models.py` — `CommitRecord` dataclass": [
+      {
+        "executionId": "f5bd8c1d-ddb2-4e5f-89c8-0c1e9832f085",
+        "chatSessionId": "sess_ae499414-f441-4eb2-b6a1-1f8d41d10657",
+        "timestamp": 1795327037596
+      },
+      {
+        "executionId": "f5bd8c1d-ddb2-4e5f-89c8-0c1e9832f085",
+        "chatSessionId": "sess_ae499414-f441-4eb2-b6a1-1f8d41d10657",
+        "timestamp": 1795327081431
+      }
+    ],
+    "3.2 Implement `backend/ingestion/pipeline.py` — `Ingestion_Pipeline`": [
+      {
+        "executionId": "6ad1d5f6-7398-43d1-bb49-9149d7db87c9",
+        "chatSessionId": "sess_79001307-6e54-442d-8aea-780373888ca4",
+        "timestamp": 1795327540218
+      },
+      {
+        "executionId": "6ad1d5f6-7398-43d1-bb49-9149d7db87c9",
+        "chatSessionId": "sess_79001307-6e54-442d-8aea-780373888ca4",
+        "timestamp": 1795327604030
+      }
+    ],
+    "3.3 Add `POST /ingest` router in `backend/main.py`": [
+      {
+        "executionId": "c5096568-b823-4314-9682-5fc2daa8811b",
+        "chatSessionId": "sess_f0d65af3-3cef-4ecc-87a5-06718f688459",
+        "timestamp": 1795327810404
+      },
+      {
+        "executionId": "c5096568-b823-4314-9682-5fc2daa8811b",
+        "chatSessionId": "sess_f0d65af3-3cef-4ecc-87a5-06718f688459",
+        "timestamp": 1795328746136
+      }
+    ],
+    "3. Git ingestion pipeline": [
+      {
+        "executionId": "c5096568-b823-4314-9682-5fc2daa8811b",
+        "chatSessionId": "sess_f0d65af3-3cef-4ecc-87a5-06718f688459",
+        "timestamp": 1795328746523
+      }
+    ],
+    "3.4 Write property tests for ingestion (Properties 2, 3, 4)": [
+      {
+        "executionId": "3a31a76e-5a69-42cb-a679-330a22e71e52",
+        "chatSessionId": "sess_de1178b2-5402-41a2-88ce-f84be363d7ce",
+        "timestamp": 1795328970703
+      },
+      {
+        "executionId": "3a31a76e-5a69-42cb-a679-330a22e71e52",
+        "chatSessionId": "sess_de1178b2-5402-41a2-88ce-f84be363d7ce",
+        "timestamp": 1795329178255
+      }
+    ],
+    "3.5 Write unit tests for ingestion edge cases": [
+      {
+        "executionId": "1db3e1b1-e68a-44f0-a3e9-509d8d97e22a",
+        "chatSessionId": "sess_324b9e8a-c6db-4e25-82cb-f9af00328e21",
+        "timestamp": 1795329497887
+      },
+      {
+        "executionId": "1db3e1b1-e68a-44f0-a3e9-509d8d97e22a",
+        "chatSessionId": "sess_324b9e8a-c6db-4e25-82cb-f9af00328e21",
+        "timestamp": 1795329590477
+      }
+    ],
+    "4.1 Implement `backend/audio/receiver.py` — `Audio_Receiver` router": [
+      {
+        "executionId": "3b5a1ae6-500f-4233-af95-36b5457394e6",
+        "chatSessionId": "sess_4f5a670b-090b-4b21-9e04-700396800be7",
+        "timestamp": 1795329999154
+      },
+      {
+        "executionId": "3b5a1ae6-500f-4233-af95-36b5457394e6",
+        "chatSessionId": "sess_4f5a670b-090b-4b21-9e04-700396800be7",
+        "timestamp": 1795330083799
+      }
+    ],
+    "4.2 Implement `backend/audio/transcription.py` — `Transcription_Service`": [
+      {
+        "executionId": "3b5a1ae6-500f-4233-af95-36b5457394e6",
+        "chatSessionId": "sess_4f5a670b-090b-4b21-9e04-700396800be7",
+        "timestamp": 1795330088768
+      },
+      {
+        "executionId": "3b5a1ae6-500f-4233-af95-36b5457394e6",
+        "chatSessionId": "sess_4f5a670b-090b-4b21-9e04-700396800be7",
+        "timestamp": 1795330120151
+      }
+    ],
+    "4.3 Write property test for audio byte passthrough integrity": [
+      {
+        "executionId": "3b5a1ae6-500f-4233-af95-36b5457394e6",
+        "chatSessionId": "sess_4f5a670b-090b-4b21-9e04-700396800be7",
+        "timestamp": 1795330125298
+      },
+      {
+        "executionId": "3b5a1ae6-500f-4233-af95-36b5457394e6",
+        "chatSessionId": "sess_4f5a670b-090b-4b21-9e04-700396800be7",
+        "timestamp": 1795330266640
+      }
+    ],
+    "4.4 Write property test for malformed audio rejection": [
+      {
+        "executionId": "3b5a1ae6-500f-4233-af95-36b5457394e6",
+        "chatSessionId": "sess_4f5a670b-090b-4b21-9e04-700396800be7",
+        "timestamp": 1795330130279
+      },
+      {
+        "executionId": "3b5a1ae6-500f-4233-af95-36b5457394e6",
+        "chatSessionId": "sess_4f5a670b-090b-4b21-9e04-700396800be7",
+        "timestamp": 1795330271792
+      }
+    ],
+    "4.5 Write unit tests for audio receiver": [
+      {
+        "executionId": "3b5a1ae6-500f-4233-af95-36b5457394e6",
+        "chatSessionId": "sess_4f5a670b-090b-4b21-9e04-700396800be7",
+        "timestamp": 1795330142441
+      },
+      {
+        "executionId": "3b5a1ae6-500f-4233-af95-36b5457394e6",
+        "chatSessionId": "sess_4f5a670b-090b-4b21-9e04-700396800be7",
+        "timestamp": 1795330277321
+      }
+    ],
+    "4. Audio receiver endpoint": [
+      {
+        "executionId": "3b5a1ae6-500f-4233-af95-36b5457394e6",
+        "chatSessionId": "sess_4f5a670b-090b-4b21-9e04-700396800be7",
+        "timestamp": 1795330277567
+      }
+    ],
+    "5. Checkpoint — backend ingestion and audio": [
+      {
+        "executionId": "3d0ee413-37da-4bcd-b254-e31c89b6d722",
+        "chatSessionId": "sess_4a315479-70cd-475a-81d6-4ca761a5891a",
+        "timestamp": 1795339081216
+      },
+      {
+        "executionId": "3d0ee413-37da-4bcd-b254-e31c89b6d722",
+        "chatSessionId": "sess_4a315479-70cd-475a-81d6-4ca761a5891a",
+        "timestamp": 1795339266735
+      }
+    ],
+    "6.1 Implement `backend/rag/engine.py` — `RAG_Engine`": [
+      {
+        "executionId": "9b41c618-ed20-4067-9dd1-65cd04038d82",
+        "chatSessionId": "sess_b77e9dda-a8c7-4619-a314-cc427e1f0e2e",
+        "timestamp": 1795339406181
+      },
+      {
+        "executionId": "9b41c618-ed20-4067-9dd1-65cd04038d82",
+        "chatSessionId": "sess_b77e9dda-a8c7-4619-a314-cc427e1f0e2e",
+        "timestamp": 1795339534112
+      }
+    ],
+    "6. RAG engine": [
+      {
+        "executionId": "304548c2-2cf6-4855-8324-c88272490df7",
+        "chatSessionId": "sess_46eb1f4b-b27e-4cc0-82b7-8497cc36a80c",
+        "timestamp": 1795339636745
+      },
+      {
+        "executionId": "304548c2-2cf6-4855-8324-c88272490df7",
+        "chatSessionId": "sess_46eb1f4b-b27e-4cc0-82b7-8497cc36a80c",
+        "timestamp": 1795339778370
+      }
+    ],
+    "6.2 Write property test for prompt including all retrieved commit fields": [
+      {
+        "executionId": "304548c2-2cf6-4855-8324-c88272490df7",
+        "chatSessionId": "sess_46eb1f4b-b27e-4cc0-82b7-8497cc36a80c",
+        "timestamp": 1795339652591
+      },
+      {
+        "executionId": "304548c2-2cf6-4855-8324-c88272490df7",
+        "chatSessionId": "sess_46eb1f4b-b27e-4cc0-82b7-8497cc36a80c",
+        "timestamp": 1795339776870
+      }
+    ],
+    "6.3 Write property test for persona as first system message": [
+      {
+        "executionId": "304548c2-2cf6-4855-8324-c88272490df7",
+        "chatSessionId": "sess_46eb1f4b-b27e-4cc0-82b7-8497cc36a80c",
+        "timestamp": 1795339657737
+      },
+      {
+        "executionId": "304548c2-2cf6-4855-8324-c88272490df7",
+        "chatSessionId": "sess_46eb1f4b-b27e-4cc0-82b7-8497cc36a80c",
+        "timestamp": 1795339777600
+      }
+    ],
+    "6.4 Write unit tests for RAG engine": [
+      {
+        "executionId": "304548c2-2cf6-4855-8324-c88272490df7",
+        "chatSessionId": "sess_46eb1f4b-b27e-4cc0-82b7-8497cc36a80c",
+        "timestamp": 1795339662902
+      },
+      {
+        "executionId": "304548c2-2cf6-4855-8324-c88272490df7",
+        "chatSessionId": "sess_46eb1f4b-b27e-4cc0-82b7-8497cc36a80c",
+        "timestamp": 1795339778197
+      }
+    ],
+    "7. Citation validator": [
+      {
+        "executionId": "757681ab-2b02-447f-a1e7-22c47e9179e8",
+        "chatSessionId": "sess_49f078f5-be64-4e52-97a1-ea29255c88f2",
+        "timestamp": 1795339898730
+      },
+      {
+        "executionId": "757681ab-2b02-447f-a1e7-22c47e9179e8",
+        "chatSessionId": "sess_49f078f5-be64-4e52-97a1-ea29255c88f2",
+        "timestamp": 1795339999226
+      }
+    ],
+    "8. Wire RAG + citation into audio transcribe endpoint": [
+      {
+        "executionId": "13acec26-c597-4d7e-ad37-81910c3c477d",
+        "chatSessionId": "sess_b5da3ba2-8144-4c0b-9931-73f863799ba1",
+        "timestamp": 1795340251555
+      },
+      {
+        "executionId": "13acec26-c597-4d7e-ad37-81910c3c477d",
+        "chatSessionId": "sess_b5da3ba2-8144-4c0b-9931-73f863799ba1",
+        "timestamp": 1795340493004
+      }
+    ],
+    "9.1 Implement `backend/tts/service.py` — `TTS_Service`": [
+      {
+        "executionId": "47861745-a988-43e5-ac30-7e4fee5cc11c",
+        "chatSessionId": "sess_0637a9e5-6836-404f-927e-3928151ae76c",
+        "timestamp": 1795340621950
+      },
+      {
+        "executionId": "47861745-a988-43e5-ac30-7e4fee5cc11c",
+        "chatSessionId": "sess_0637a9e5-6836-404f-927e-3928151ae76c",
+        "timestamp": 1795340861268
+      },
+      {
+        "executionId": "411a5486-c152-43ac-8f4d-4a6928252a96",
+        "chatSessionId": "sess_40d578ae-2370-4154-b819-521c86c61e1a",
+        "timestamp": 1795340892094
+      },
+      {
+        "executionId": "411a5486-c152-43ac-8f4d-4a6928252a96",
+        "chatSessionId": "sess_40d578ae-2370-4154-b819-521c86c61e1a",
+        "timestamp": 1795340966272
+      }
+    ],
+    "9.2 Add `GET /tts/stream` router in `backend/main.py`": [
+      {
+        "executionId": "411a5486-c152-43ac-8f4d-4a6928252a96",
+        "chatSessionId": "sess_40d578ae-2370-4154-b819-521c86c61e1a",
+        "timestamp": 1795340971605
+      },
+      {
+        "executionId": "411a5486-c152-43ac-8f4d-4a6928252a96",
+        "chatSessionId": "sess_40d578ae-2370-4154-b819-521c86c61e1a",
+        "timestamp": 1795341077829
+      }
+    ],
+    "9.3 Write unit tests for TTS service": [
+      {
+        "executionId": "411a5486-c152-43ac-8f4d-4a6928252a96",
+        "chatSessionId": "sess_40d578ae-2370-4154-b819-521c86c61e1a",
+        "timestamp": 1795340976593
+      },
+      {
+        "executionId": "411a5486-c152-43ac-8f4d-4a6928252a96",
+        "chatSessionId": "sess_40d578ae-2370-4154-b819-521c86c61e1a",
+        "timestamp": 1795341078105
+      }
+    ],
+    "9. TTS streaming service": [
+      {
+        "executionId": "411a5486-c152-43ac-8f4d-4a6928252a96",
+        "chatSessionId": "sess_40d578ae-2370-4154-b819-521c86c61e1a",
+        "timestamp": 1795341078219
+      }
+    ],
+    "10. Checkpoint — full backend pipeline": [
+      {
+        "executionId": "d04280f7-6c0e-4af6-8082-1b4dc2b2c4fa",
+        "chatSessionId": "sess_d6469781-0de8-43db-ac71-d961cee18a40",
+        "timestamp": 1795341097346
+      },
+      {
+        "executionId": "d04280f7-6c0e-4af6-8082-1b4dc2b2c4fa",
+        "chatSessionId": "sess_d6469781-0de8-43db-ac71-d961cee18a40",
+        "timestamp": 1795341285810
+      }
+    ],
+    "7.1 Implement `backend/rag/citation.py` — `Citation_Validator`": [
+      {
+        "executionId": "f07f0bff-5572-4322-a418-b23a44a6a896",
+        "chatSessionId": "sess_d5a683b7-f450-41fe-98f6-55e88c35ccc7",
+        "timestamp": 1795885440984
+      },
+      {
+        "executionId": "f07f0bff-5572-4322-a418-b23a44a6a896",
+        "chatSessionId": "sess_d5a683b7-f450-41fe-98f6-55e88c35ccc7",
+        "timestamp": 1795885466841
+      }
+    ],
+    "7.2 Write property test for citation extraction completeness": [
+      {
+        "executionId": "7ea382c8-3c35-4c3e-b571-0e68244c89ab",
+        "chatSessionId": "sess_1e17978c-b39c-4f91-b9ed-42d64b8e3d35",
+        "timestamp": 1795885488046
+      },
+      {
+        "executionId": "7ea382c8-3c35-4c3e-b571-0e68244c89ab",
+        "chatSessionId": "sess_1e17978c-b39c-4f91-b9ed-42d64b8e3d35",
+        "timestamp": 1795885553920
+      }
+    ],
+    "7.3 Write property test for citation grounding": [
+      {
+        "executionId": "3fababf8-2067-4653-b046-35eb5ae39d1a",
+        "chatSessionId": "sess_c358044b-dfc6-463b-9f4c-161d62046015",
+        "timestamp": 1795885571987
+      },
+      {
+        "executionId": "3fababf8-2067-4653-b046-35eb5ae39d1a",
+        "chatSessionId": "sess_c358044b-dfc6-463b-9f4c-161d62046015",
+        "timestamp": 1795885741957
+      }
+    ],
+    "11.1 Set up Vite + React + TypeScript project in `frontend/`": [
+      {
+        "executionId": "192b5f55-bb61-4770-9e0e-fda7a954867e",
+        "chatSessionId": "sess_4bbf930c-630b-46c4-8d59-df8e530de3eb",
+        "timestamp": 1795885762230
+      },
+      {
+        "executionId": "192b5f55-bb61-4770-9e0e-fda7a954867e",
+        "chatSessionId": "sess_4bbf930c-630b-46c4-8d59-df8e530de3eb",
+        "timestamp": 1795886183103
+      }
+    ],
+    "11.2 Implement `MicRecorder.tsx` component": [
+      {
+        "executionId": "192b5f55-bb61-4770-9e0e-fda7a954867e",
+        "chatSessionId": "sess_4bbf930c-630b-46c4-8d59-df8e530de3eb",
+        "timestamp": 1795886188308
+      },
+      {
+        "executionId": "192b5f55-bb61-4770-9e0e-fda7a954867e",
+        "chatSessionId": "sess_4bbf930c-630b-46c4-8d59-df8e530de3eb",
+        "timestamp": 1795886296177
+      }
+    ],
+    "11.3 Implement `AudioPlayer.tsx` component": [
+      {
+        "executionId": "192b5f55-bb61-4770-9e0e-fda7a954867e",
+        "chatSessionId": "sess_4bbf930c-630b-46c4-8d59-df8e530de3eb",
+        "timestamp": 1795886192980
+      },
+      {
+        "executionId": "192b5f55-bb61-4770-9e0e-fda7a954867e",
+        "chatSessionId": "sess_4bbf930c-630b-46c4-8d59-df8e530de3eb",
+        "timestamp": 1795886296475
+      }
+    ],
+    "11.4 Implement `ChatBubble.tsx` and `CitationBadge.tsx` components": [
+      {
+        "executionId": "192b5f55-bb61-4770-9e0e-fda7a954867e",
+        "chatSessionId": "sess_4bbf930c-630b-46c4-8d59-df8e530de3eb",
+        "timestamp": 1795886301487
+      },
+      {
+        "executionId": "192b5f55-bb61-4770-9e0e-fda7a954867e",
+        "chatSessionId": "sess_4bbf930c-630b-46c4-8d59-df8e530de3eb",
+        "timestamp": 1795886406779
+      }
+    ],
+    "11.5 Implement `StatusIndicator.tsx` component": [
+      {
+        "executionId": "192b5f55-bb61-4770-9e0e-fda7a954867e",
+        "chatSessionId": "sess_4bbf930c-630b-46c4-8d59-df8e530de3eb",
+        "timestamp": 1795886306352
+      },
+      {
+        "executionId": "192b5f55-bb61-4770-9e0e-fda7a954867e",
+        "chatSessionId": "sess_4bbf930c-630b-46c4-8d59-df8e530de3eb",
+        "timestamp": 1795886407096
+      }
+    ],
+    "11.6 Implement `useVoiceChat.ts` custom hook": [
+      {
+        "executionId": "192b5f55-bb61-4770-9e0e-fda7a954867e",
+        "chatSessionId": "sess_4bbf930c-630b-46c4-8d59-df8e530de3eb",
+        "timestamp": 1795886412102
+      },
+      {
+        "executionId": "192b5f55-bb61-4770-9e0e-fda7a954867e",
+        "chatSessionId": "sess_4bbf930c-630b-46c4-8d59-df8e530de3eb",
+        "timestamp": 1795886628092
+      }
+    ],
+    "11.7 Wire all components in `App.tsx`": [
+      {
+        "executionId": "192b5f55-bb61-4770-9e0e-fda7a954867e",
+        "chatSessionId": "sess_4bbf930c-630b-46c4-8d59-df8e530de3eb",
+        "timestamp": 1795886633512
+      },
+      {
+        "executionId": "192b5f55-bb61-4770-9e0e-fda7a954867e",
+        "chatSessionId": "sess_4bbf930c-630b-46c4-8d59-df8e530de3eb",
+        "timestamp": 1795886787015
+      }
+    ],
+    "11. Frontend scaffold and API client": [
+      {
+        "executionId": "192b5f55-bb61-4770-9e0e-fda7a954867e",
+        "chatSessionId": "sess_4bbf930c-630b-46c4-8d59-df8e530de3eb",
+        "timestamp": 1795886787184
+      }
+    ],
+    "12.1 Write property test for secret scanner": [
+      {
+        "executionId": "0bbe678c-2c47-4206-aa7d-2f5ccf67fa26",
+        "chatSessionId": "sess_97570cf6-cb46-4c85-a7a3-adbdb1f7a02a",
+        "timestamp": 1795886807259
+      },
+      {
+        "executionId": "0bbe678c-2c47-4206-aa7d-2f5ccf67fa26",
+        "chatSessionId": "sess_97570cf6-cb46-4c85-a7a3-adbdb1f7a02a",
+        "timestamp": 1795886893780
+      }
+    ],
+    "12. Property test for secret scanner": [
+      {
+        "executionId": "0bbe678c-2c47-4206-aa7d-2f5ccf67fa26",
+        "chatSessionId": "sess_97570cf6-cb46-4c85-a7a3-adbdb1f7a02a",
+        "timestamp": 1795886893950
+      }
+    ],
+    "13. Final checkpoint — all tests pass": [
+      {
+        "executionId": "4f41e443-fb9c-4066-adc0-7377327163f8",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1795886915069
+      },
+      {
+        "executionId": "4f41e443-fb9c-4066-adc0-7377327163f8",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1795887091071
+      }
+    ]
+  }
+}

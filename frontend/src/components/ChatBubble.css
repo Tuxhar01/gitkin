@@ -1,0 +1,162 @@
+/* ---------------------------------------------------------------------------
+   ChatBubble: one question/answer turn with entrance transitions.
+--------------------------------------------------------------------------- */
+
+.chat-bubble {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  scroll-margin-bottom: 24px;
+}
+
+.chat-bubble__turn {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  animation: bubble-in 0.42s var(--ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+.chat-bubble__turn--user {
+  flex-direction: row-reverse;
+}
+
+/* The ghost answers a beat after the question lands */
+.chat-bubble__turn--ghost {
+  animation-delay: 0.12s;
+}
+
+@keyframes bubble-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* Speaker chip */
+.chat-bubble__label {
+  flex-shrink: 0;
+  margin-top: 6px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted, #6e6a7d);
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.07));
+  background: rgba(255, 255, 255, 0.02);
+  user-select: none;
+}
+
+.chat-bubble__turn--ghost .chat-bubble__label {
+  color: var(--accent-3, #c4b5fd);
+  border-color: var(--accent-border, rgba(167, 139, 250, 0.38));
+  background: var(--accent-bg, rgba(139, 92, 246, 0.12));
+}
+
+.chat-bubble__bubble {
+  max-width: min(78%, 640px);
+  padding: 11px 15px;
+  border-radius: 12px;
+  line-height: 1.6;
+  word-break: break-word;
+  transition: border-color 0.2s var(--ease), background 0.2s var(--ease);
+}
+
+.chat-bubble__bubble--user {
+  color: #f5f3ff;
+  background: linear-gradient(180deg, rgba(139, 92, 246, 0.26), rgba(109, 40, 217, 0.2));
+  border: 1px solid rgba(167, 139, 250, 0.32);
+  border-top-right-radius: 4px;
+}
+
+.chat-bubble__bubble--ghost {
+  color: var(--text-h, #f3f1f8);
+  background: var(--surface-2, #18151f);
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.07));
+  border-top-left-radius: 4px;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset;
+}
+
+.chat-bubble__bubble--ghost:hover {
+  border-color: var(--border-strong, rgba(255, 255, 255, 0.12));
+}
+
+.chat-bubble__text {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.65;
+}
+
+.chat-bubble__muted {
+  font-style: italic;
+  color: var(--text-muted, #6e6a7d);
+}
+
+/* ---- Replay control ---- */
+
+.chat-bubble__actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border, rgba(255, 255, 255, 0.07));
+}
+
+.chat-bubble__replay {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text, #a7a3b5);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-strong, rgba(255, 255, 255, 0.12));
+  border-radius: 7px;
+  cursor: pointer;
+  transition: color 0.18s var(--ease), border-color 0.18s var(--ease), background 0.18s var(--ease),
+    transform 0.1s var(--ease);
+}
+
+.chat-bubble__replay svg {
+  width: 11px;
+  height: 11px;
+  fill: currentColor;
+}
+
+.chat-bubble__replay:hover:not(:disabled) {
+  color: #fff;
+  border-color: var(--accent-border, rgba(167, 139, 250, 0.38));
+  background: var(--accent-bg, rgba(139, 92, 246, 0.12));
+}
+
+.chat-bubble__replay:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.chat-bubble__replay:focus-visible {
+  outline: 2px solid var(--accent-2, #a78bfa);
+  outline-offset: 2px;
+}
+
+.chat-bubble__replay:disabled {
+  opacity: 0.5;
+  cursor: progress;
+}
+
+@media (max-width: 600px) {
+  .chat-bubble__bubble {
+    max-width: 88%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-bubble__turn {
+    animation: none;
+  }
+}
