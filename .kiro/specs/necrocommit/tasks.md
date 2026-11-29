@@ -214,6 +214,71 @@ Build NecroCommit incrementally: scaffold → config → ingestion → audio →
 - [x] 13. Final checkpoint — all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
+## Phase 4: Commit Forensics, Timeline UI, and Playback Control
+
+- [x] 14. Backend tests for Phase 4 endpoints and forensics
+  - Create `backend/tests/test_phase4_forensics.py`.
+  - Mocked tests for `POST /audio/stt` (valid audio → transcript; empty payload → 400).
+  - Mocked tests for `POST /tts/stream` (valid text → `audio/mpeg` stream; text over 6000 chars → 422; upstream TTS failure before first byte → 502).
+  - Mocked tests for `GET /turns/{turn_id}` (fresh turn → 200; expired/evicted turn → 404; LRU eviction behavior after 200 entries).
+  - Mocked tests for `GET /repos/{repo_id}/commits/{sha}` (malformed SHA → 400; unknown repo or commit → 404; same-repo turn → highlighted lines present with evidence block populated; cross-repo turn → `highlightedLines` empty).
+  - Unit tests for `parse_diff` and `highlight` in `backend/rag/forensics.py`.
+  - Property test for highlight soundness: **Property 12: Highlight soundness**, **Validates: Requirements 9.3** — generate synthetic diffs and excerpt subsets with Hypothesis, assert every highlighted line position traces to a supplied excerpt and no others are marked; minimum 100 examples; tag `# Feature: necrocommit, Property 12: highlight soundness`.
+  - Property test for malformed SHA rejection: **Property 13: Malformed SHA rejection**, **Validates: Requirements 9.4** — generate malformed SHA strings with Hypothesis, assert `GET /repos/{repo_id}/commits/{sha}` returns HTTP 400; minimum 100 examples; tag `# Feature: necrocommit, Property 13: malformed SHA rejection`.
+  - Use `backend/tests/phase2_support.py` helpers (`HashEF`, `patch_embeddings`, `make_store`, `build_and_ingest`, `stub_client`, `contract_reply`, `engine_settings`) and mock all Groq/edge-tts calls; no live network calls.
+  - _Requirements: 9.3, 9.4, 9.5, 13.1, 13.2_
+
+- [x] 15. Frontend API client additions
+  - Extend `frontend/src/api/client.ts` with `transcribeOnly(blob, signal)` for `POST /audio/stt`, `askText(repoId, question, signal)` for `POST /rag/answer`, `speak(text, signal)` for `POST /tts/stream`, `getTurn(turnId)` for `GET /turns/{turn_id}`, and `getCommit(repoId, sha, turnId?)` for `GET /repos/{repo_id}/commits/{sha}`.
+  - Add shared types `TimelineEntry`, `CommitDetail`, `EvidenceBlock`, `TurnRecord` alongside the existing `RAGResponse` type.
+  - _Requirements: 8.4, 9.4, 9.5, 10.1, 11.1, 12.3_
+
+- [x] 16. Rewrite useVoiceChat state machine and StatusIndicator
+  - Rewrite `frontend/src/hooks/useVoiceChat.ts` with statuses `idle | listening | transcribing | investigating | speaking | error`.
+  - Implement a `generationRef` counter incremented on new turn start, Stop, and repo change; discard any async result whose captured generation does not match `generationRef.current` on arrival.
+  - Implement one `AbortController` per turn; `stop()` aborts the controller, increments the generation counter, and stops/resets current audio playback.
+  - Implement `replay(text)` that re-invokes only `speak(text)` via a fresh AbortController/generation, without re-invoking `/audio/stt` or `/rag/answer`.
+  - Implement a `playbackLockRef` to prevent a new turn's audio from starting while prior audio is still playing.
+  - On `repoId` change, abort the current controller and bump the generation counter before issuing new requests.
+  - On `speak()`/`audio.play()` rejection, fall back to displaying answer text without audio instead of throwing.
+  - Update `frontend/src/components/StatusIndicator.tsx` to accept the new six-state status set.
+  - _Requirements: 12.1, 12.2, 12.3, 12.4, 12.5, 12.6, 12.7_
+
+- [x] 17. CommitDrawer component
+  - Create `frontend/src/components/CommitDrawer.tsx` as a `role="dialog"` panel with `aria-modal="true"`, focus moved to the panel on open, a focus trap for Tab/Shift+Tab, an Escape handler that closes and restores focus to the triggering element, and accompanying CSS.
+  - Fetch commit detail via `client.getCommit`; render "Evidence used in this answer" (cited SHAs, retrieved SHAs, claims, excerpt) separately from "Full commit context" (author, timestamp, message, file paths, diff hunks).
+  - Render diff content as literal text (no `dangerouslySetInnerHTML`, no markdown/HTML interpretation); wrap only highlighted line spans in `<mark>`.
+  - Extend `CitationBadge` with an `onActivate` callback that opens the drawer, preserving its existing `aria-label` and click-to-copy behavior.
+  - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.8, 9.1, 9.2_
+
+- [x] 18. Timeline component
+  - Create `frontend/src/components/Timeline.tsx` rendering commits in received order with a stage badge (introduced/modified/fixed/replaced/removed/reverted) and a basis badge (documented/inferred) per node.
+  - Render the `unknowns` list and `orderNote` text when present and non-empty.
+  - Wire node clicks to call `onNodeClick(sha)`.
+  - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5_
+
+- [x] 19. Typed input, Stop/Replay controls, and App.tsx wiring
+  - Create `frontend/src/components/TypedInput.tsx` as an inline control below the chat history (not a new column) that submits via `client.askText` and renders results through the existing `ChatBubble`/`Timeline`/`CitationBadge` path.
+  - Add explicit Stop and Replay controls to `frontend/src/App.tsx`, wired to the `useVoiceChat` hook's `stop()` and `replay()`.
+  - Wire `Timeline`'s `onNodeClick` and `CitationBadge`'s `onActivate` to open `CommitDrawer` with the current `repoId`/`turnId`.
+  - _Requirements: 10.5, 11.1, 11.2, 11.3, 12.2, 12.3_
+
+- [x] 20. Frontend test infrastructure and tests
+  - Add `vitest`, `@testing-library/react`, and `jsdom` as `frontend/` devDependencies, and add an `npm test` script running `vitest run`.
+  - Write tests for `CommitDrawer`: focus moves in on open, Tab cycling stays trapped, Escape closes and restores focus, diff content containing HTML-like strings renders as text rather than injected elements.
+  - Write tests for `Timeline`: stage/basis badges render from fixture data, node click invokes `onNodeClick` with the correct SHA.
+  - Write tests for `TypedInput`: submitting calls `askText` with the current `repoId` and renders the result through the shared components.
+  - Write tests for `useVoiceChat` using mocked `fetch` and a mocked audio element: `stop()` mid-request aborts and no later `.then` mutates state; a stale response arriving after a generation bump does not update `ghostText`; switching `repoId` aborts the in-flight controller; a rejected `speak()`/`play()` leaves answer text rendered with status `idle`/`error` instead of throwing.
+  - _Requirements: 13.3, 13.4_
+
+- [-] 21. Final checkpoint — Phase 4 complete
+  - Run `pytest` from `backend/` and confirm all tests pass, including the Phase 4 additions.
+  - Run `npm run build` and `npm test` from `frontend/` and confirm both succeed.
+  - Add a "Phase 4" section to the README describing the Commit Drawer, Timeline, typed-input fallback, and Stop/Replay controls.
+  - Commit the working tree to git with a descriptive message, without modifying git config and without printing any secret values.
+  - Ensure all tests pass, ask the user if questions arise.
+  - _Requirements: 13.5_
+
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for a faster MVP.
@@ -222,6 +287,8 @@ Build NecroCommit incrementally: scaffold → config → ingestion → audio →
 - All tests run from `backend/` with `pytest`; pure-logic tests mock all external calls.
 - The `.env` file is never committed; `.env.example` documents all required variables.
 - `secret_scan.py` exits with code 2 (blocking) on match so the PostFileSave hook prevents the save.
+- Phase 4 tasks 14–21 extend the already-implemented (uncommitted) backend forensics/turns modules and the Groq/edge-tts stack described in the steering file; no Phase 4 task is marked optional.
+- Frontend Phase 4 tests are example-based (mocked `fetch`/audio), not property-based: the behaviors under test (call sequencing, stale-response discarding, abort ordering) are wiring/integration concerns rather than pure-function properties.
 
 ## Task Dependency Graph
 
@@ -247,7 +314,12 @@ Build NecroCommit incrementally: scaffold → config → ingestion → audio →
     { "id": 16, "tasks": ["11.4", "11.5"] },
     { "id": 17, "tasks": ["11.6"] },
     { "id": 18, "tasks": ["11.7", "12.1"] },
-    { "id": 19, "tasks": ["13"] }
+    { "id": 19, "tasks": ["13"] },
+    { "id": 20, "tasks": ["14", "15"] },
+    { "id": 21, "tasks": ["16", "17", "18"] },
+    { "id": 22, "tasks": ["19"] },
+    { "id": 23, "tasks": ["20"] },
+    { "id": 24, "tasks": ["21"] }
   ]
 }
 ```

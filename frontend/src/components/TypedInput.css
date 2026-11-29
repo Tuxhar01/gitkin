@@ -1,0 +1,58 @@
+.typed-input {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  margin-top: 14px;
+}
+
+.typed-input__label {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.typed-input__row {
+  display: flex;
+  gap: 8px;
+}
+
+.typed-input__field {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: rgba(255, 255, 255, 0.03);
+  color: inherit;
+  font: inherit;
+  font-size: 13.5px;
+}
+
+.typed-input__field:focus-visible,
+.typed-input__submit:focus-visible {
+  outline: 2px solid #a78bfa;
+  outline-offset: 2px;
+}
+
+.typed-input__field:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.typed-input__submit {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: #6d28d9;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.typed-input__submit:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

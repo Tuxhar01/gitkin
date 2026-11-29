@@ -80,6 +80,38 @@ The voice response body is plain MP3 audio. Its metadata travels in headers, eac
 ### Voice metadata transport limits
 
 The voice body is MP3; metadata rides in headers (Base64 of UTF-8): `X-Transcript`, `X-Answer`, `X-Citations` (JSON), `X-Timeline` (JSON, up to the 1,200-byte budget), plus ASCII `X-Answer-Status` and `X-Metadata-Truncated`. Budgets are measured in encoded bytes: the metadata headers together stay under 12,288 bytes so the full response stays under the 16,384-byte header limit of Node's HTTP parser (the Vite dev proxy). Clipping never splits a character or a `[SHA:...]` tag, and `X-Metadata-Truncated: 1` reports it; the spoken audio always carries the full answer. Headers are sized for a short spoken answer with up to 20 citation summaries. Larger structured payloads (claim lists with quotes, timelines) should move to a JSON turn endpoint that returns metadata plus an audio stream id, or to SSE, rather than growing these headers.
+## Phase 4: forensics drawer, timeline UI and audio controls
+
+- **Commit Forensics drawer.** Clicking a citation badge or a timeline node opens it. It shows the evidence the answer relied on separately from the full commit, highlights the verified lines, renders diffs as plain text only (never as HTML), offers a copy-SHA button, and links to the commit on GitHub when `VITE_REPO_BASE_URL` is set.
+- **Timeline.** Each node shows its `stage` and `basis` badges. Unknowns are listed under the node, and a note reminds the reader that order does not imply causation.
+- **Typed-question fallback.** A text box sends the question to `/rag/answer`, so the app works without a microphone.
+- **Stop/Replay and status.** Stop halts speech and Replay plays the turn again. The status line shows one of: idle, listening, transcribing, investigating, speaking, error.
+
+### New and changed endpoints
+
+| Method and path | Purpose |
+|---|---|
+| `POST /audio/stt` | Audio in, transcript out (no answer) |
+| `POST /rag/answer` | Now returns `turn_id` and `repo_id` with the verified answer |
+| `POST /tts/stream` | JSON body `{"text": "..."}`, streamed `audio/mpeg`; text is limited to 6000 characters |
+| `GET /turns/{id}` | Stored turn (answer, claims, timeline). Kept 30 minutes, at most 200 entries, evicted in insertion order |
+| `GET /repos/{repo_id}/commits/{sha}?turn_id=` | Full commit for the drawer, scoped to the turn's evidence |
+
+The legacy `POST /audio/transcribe` still works and now adds `X-Turn-Id` and `X-Repo-Id` response headers.
+
+### Audio caveats
+
+- If TTS fails or the browser blocks autoplay, the answer is shown as text only.
+- Turn state lives in memory, so it is lost when the backend restarts.
+- `MediaSource` support for streamed MP3 varies by browser.
+
+### Frontend tests
+
+```powershell
+cd frontend
+npm test
+```
+
 ## How Kiro was used
 
 NecroCommit was built spec-first with Kiro.

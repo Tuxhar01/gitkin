@@ -533,6 +533,137 @@
         "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
         "timestamp": 1795887091071
       }
+    ],
+    "14. Backend tests for Phase 4 endpoints and forensics": [
+      {
+        "executionId": "ccb54a99-7f9e-4092-a29f-4126dd06ccb7",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1795979280954
+      },
+      {
+        "executionId": "ccb54a99-7f9e-4092-a29f-4126dd06ccb7",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1795979294114
+      },
+      {
+        "executionId": "ccb54a99-7f9e-4092-a29f-4126dd06ccb7",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1795979719317
+      }
+    ],
+    "15. Frontend API client additions": [
+      {
+        "executionId": "ccb54a99-7f9e-4092-a29f-4126dd06ccb7",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1795979281098
+      },
+      {
+        "executionId": "ccb54a99-7f9e-4092-a29f-4126dd06ccb7",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1795979294557
+      },
+      {
+        "executionId": "ccb54a99-7f9e-4092-a29f-4126dd06ccb7",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1795979719767
+      }
+    ],
+    "16. Rewrite useVoiceChat state machine and StatusIndicator": [
+      {
+        "executionId": "ccb54a99-7f9e-4092-a29f-4126dd06ccb7",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1795979281201
+      },
+      {
+        "executionId": "ccb54a99-7f9e-4092-a29f-4126dd06ccb7",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1795979726637
+      },
+      {
+        "executionId": "ccb54a99-7f9e-4092-a29f-4126dd06ccb7",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1795982012144
+      }
+    ],
+    "17. CommitDrawer component": [
+      {
+        "executionId": "ccb54a99-7f9e-4092-a29f-4126dd06ccb7",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1795979281315
+      },
+      {
+        "executionId": "ccb54a99-7f9e-4092-a29f-4126dd06ccb7",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1795979727183
+      },
+      {
+        "executionId": "ccb54a99-7f9e-4092-a29f-4126dd06ccb7",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1795982012370
+      }
+    ],
+    "18. Timeline component": [
+      {
+        "executionId": "ccb54a99-7f9e-4092-a29f-4126dd06ccb7",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1795979281420
+      },
+      {
+        "executionId": "ccb54a99-7f9e-4092-a29f-4126dd06ccb7",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1795979727913
+      },
+      {
+        "executionId": "ccb54a99-7f9e-4092-a29f-4126dd06ccb7",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1795982012840
+      }
+    ],
+    "19. Typed input, Stop/Replay controls, and App.tsx wiring": [
+      {
+        "executionId": "ccb54a99-7f9e-4092-a29f-4126dd06ccb7",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1795979281518
+      },
+      {
+        "executionId": "ccb54a99-7f9e-4092-a29f-4126dd06ccb7",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1795982019522
+      },
+      {
+        "executionId": "ccb54a99-7f9e-4092-a29f-4126dd06ccb7",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1795982240845
+      }
+    ],
+    "20. Frontend test infrastructure and tests": [
+      {
+        "executionId": "ccb54a99-7f9e-4092-a29f-4126dd06ccb7",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1795979281624
+      },
+      {
+        "executionId": "ccb54a99-7f9e-4092-a29f-4126dd06ccb7",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1795982246965
+      },
+      {
+        "executionId": "ccb54a99-7f9e-4092-a29f-4126dd06ccb7",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1795983568856
+      }
+    ],
+    "21. Final checkpoint — Phase 4 complete": [
+      {
+        "executionId": "ccb54a99-7f9e-4092-a29f-4126dd06ccb7",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1795979281733
+      },
+      {
+        "executionId": "ccb54a99-7f9e-4092-a29f-4126dd06ccb7",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1795983569278
+      }
     ]
   }
 }

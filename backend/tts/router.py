@@ -6,6 +6,9 @@ import logging
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, Field
+
+from security.redaction import redact_text
 
 from tts.service import TTS_Service, TTSUpstreamError
 
@@ -35,6 +38,19 @@ def get_tts_service() -> TTS_Service:
 # ---------------------------------------------------------------------------
 # Endpoint
 # ---------------------------------------------------------------------------
+
+MAX_TTS_CHARS = 6000
+
+
+class SpeakRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=MAX_TTS_CHARS)
+
+
+@router.post("/stream")
+async def tts_stream_post(request: SpeakRequest) -> StreamingResponse:
+    """Stream speech for a JSON body ``{"text": ...}`` (no URL length limit). 502 on TTS failure."""
+    return await tts_stream(redact_text(request.text))
+
 
 @router.get("/stream")
 async def tts_stream(text: str) -> StreamingResponse:

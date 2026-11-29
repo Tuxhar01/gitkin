@@ -119,3 +119,93 @@ NecroCommit is a RAG-powered developer tool that lets a user voice-chat with a "
 3. THE Backend SHALL contain no string literals, constants, or default parameter values that hold or approximate a real secret value anywhere in the source code.
 4. THE Backend's `.env` file SHALL be listed in `.gitignore` so that it is never tracked by Git.
 5. WHEN any source file is saved, THE Security_Hook SHALL scan the diff for patterns matching common API key formats (e.g., `sk-`, `Bearer `, hex strings of 32 or more characters) and block the save with a warning message if a potential secret is detected.
+
+
+---
+
+## Phase 4: Commit Forensics, Timeline UI, and Playback Control
+
+### Glossary Additions
+
+- **Turn_Store**: The in-memory, LRU-bounded (200 entries, 30-minute TTL) backend store mapping a `turn_id` to the retrieval and claim evidence produced for one question/answer exchange.
+- **Evidence_Block**: The combination of cited SHAs, retrieved SHAs, verified claims, and a supporting excerpt returned alongside a commit's forensic detail.
+- **Commit_Drawer**: The accessible dialog panel in the frontend that displays full commit forensic detail when a citation badge is activated.
+- **Forensics_Service**: The backend subsystem (`backend/rag/forensics.py`) that parses unified diffs and highlights the lines supporting a verified claim.
+- **Timeline**: The ordered sequence of commit stages (introduced, modified, fixed, replaced, removed, reverted) produced by `backend/rag/timeline.py` for a given answer.
+- **Generation_Counter**: A monotonically increasing integer maintained by the frontend voice pipeline to distinguish the current turn's in-flight requests from stale ones.
+- **Voice_Pipeline**: The frontend orchestration that sequences `POST /audio/stt`, `POST /rag/answer`, and `POST /tts/stream` for a single spoken turn.
+
+### Requirement 8: Commit Forensics Drawer
+
+**User Story:** As a user reviewing a ghost response, I want to open the full forensic detail of any cited commit, so that I can verify the claim against the actual diff.
+
+#### Acceptance Criteria
+
+1. WHEN a user activates a Citation_Badge, THE Commit_Drawer SHALL open as a `role="dialog"` panel with focus moved into the panel.
+2. WHILE the Commit_Drawer is open, THE Commit_Drawer SHALL trap keyboard focus within the panel.
+3. WHEN a user presses the Escape key while the Commit_Drawer is open, THE Commit_Drawer SHALL close and restore focus to the Citation_Badge that triggered it.
+4. THE Commit_Drawer SHALL display the full commit SHA in a copyable form, the author, the timestamp, the commit message, the changed file paths, and the diff hunks.
+5. WHERE `VITE_REPO_BASE_URL` is configured, THE Commit_Drawer SHALL display a link to the commit on the configured host.
+6. THE Commit_Drawer SHALL separate displayed content into an "Evidence used in this answer" section containing cited SHAs, retrieved SHAs, claims, and the supporting excerpt, and a "Full commit context" section containing the complete diff.
+7. THE Commit_Drawer SHALL render diff content as plain text rather than interpreting it as HTML.
+8. THE Commit_Drawer SHALL preserve the existing `aria-label` values on the Citation_Badge component.
+
+### Requirement 9: Verified Highlighting of Supporting Lines
+
+**User Story:** As a user inspecting a commit's forensic detail, I want the exact lines that support a claim highlighted, so that I can trust the evidence without reading the entire diff.
+
+#### Acceptance Criteria
+
+1. WHEN the Commit_Drawer displays a commit that belongs to the same repository as the current turn, THE Forensics_Service SHALL highlight the diff lines that match a verified claim's excerpt.
+2. IF the Commit_Drawer displays a commit from a repository different from the current turn's repository, THEN THE Forensics_Service SHALL display the commit detail without any highlighted lines.
+3. FOR ALL highlighted lines returned by the Forensics_Service, each highlighted line SHALL correspond to text present in a verified claim's excerpt for that turn.
+4. IF a requested commit SHA is not a well-formed SHA, THEN THE Backend SHALL respond with HTTP 400.
+5. IF a requested repository or commit does not exist, THEN THE Backend SHALL respond with HTTP 404.
+
+### Requirement 10: Chronological Commit Timeline
+
+**User Story:** As a user asking about the history of a feature, I want a compact chronological timeline of the relevant commits, so that I can see how the implementation evolved at a glance.
+
+#### Acceptance Criteria
+
+1. WHEN a RAG answer includes a Timeline, THE Timeline_UI SHALL display the commits in chronological order with a stage badge for each commit drawn from introduced, modified, fixed, replaced, removed, or reverted.
+2. THE Timeline_UI SHALL display a basis badge for each commit indicating whether its stage was documented or inferred.
+3. WHERE the Timeline includes unknowns, THE Timeline_UI SHALL display the list of unknowns.
+4. WHERE the Timeline includes an ORDER_NOTE, THE Timeline_UI SHALL display the ORDER_NOTE text.
+5. WHEN a user activates a Timeline node, THE Timeline_UI SHALL open the Commit_Drawer for the commit represented by that node.
+
+### Requirement 11: Typed-Question Fallback Input
+
+**User Story:** As a user who prefers typing or cannot use the microphone, I want a typed-question input, so that I can query the ghost persona without voice.
+
+#### Acceptance Criteria
+
+1. THE Typed_Input SHALL submit questions through the same repo-scoped `/rag/answer` pipeline used by voice input.
+2. THE Typed_Input SHALL be presented without altering the existing two-column layout structure.
+3. WHEN a user submits a typed question, THE Voice_Pipeline SHALL display the resulting answer, citations, and timeline using the same rendering components used for voice answers.
+
+### Requirement 12: Playback Control and Turn Cancellation
+
+**User Story:** As a user interacting with the ghost persona, I want explicit control to stop or replay a response, so that I am not stuck waiting on unwanted audio and can review an answer again.
+
+#### Acceptance Criteria
+
+1. THE Status_Indicator SHALL represent exactly one of the following states at any time: idle, listening, transcribing, investigating, speaking, error.
+2. WHEN a user activates the Stop control, THE Voice_Pipeline SHALL abort any in-flight request for the current turn and stop any playing audio.
+3. WHEN a user activates the Replay control for a prior answer, THE Voice_Pipeline SHALL re-invoke `POST /tts/stream` for that answer's text without re-invoking transcription or retrieval.
+4. THE Voice_Pipeline SHALL associate each turn with a Generation_Counter value, and SHALL discard the results of any request whose Generation_Counter value does not match the current value at the time the result arrives.
+5. WHEN a user switches the active repository while a turn is in flight, THE Voice_Pipeline SHALL cancel all in-flight requests associated with the previous repository.
+6. WHILE audio from a prior turn is playing, THE Voice_Pipeline SHALL prevent a new turn's audio from starting playback until the prior audio has stopped.
+7. IF `POST /tts/stream` fails or the browser's audio playback call rejects, THEN THE Voice_Pipeline SHALL set the Status_Indicator to display the answer text without audio.
+
+### Requirement 13: Phase 4 Automated Test Coverage
+
+**User Story:** As a developer maintaining NecroCommit, I want automated tests covering the Phase 4 backend endpoints and frontend state machine, so that regressions in forensics, timeline, and playback control are caught automatically.
+
+#### Acceptance Criteria
+
+1. THE Test_Suite SHALL include mocked tests for `POST /audio/stt`, `POST /tts/stream`, `GET /turns/{turn_id}`, and `GET /repos/{repo_id}/commits/{sha}` covering validation errors, expiry, and the 400/404 paths.
+2. THE Test_Suite SHALL include a Hypothesis-based property test asserting that every line highlighted by the Forensics_Service for a given turn corresponds to text present in that turn's verified claim excerpts.
+3. THE Frontend_Test_Suite SHALL be executable with an `npm test` script backed by `vitest run`.
+4. THE Frontend_Test_Suite SHALL include tests covering the typed-question input, the timeline-to-drawer interaction, and playback stop/cleanup races using mocked `fetch` and mocked audio playback.
+5. THE Backend SHALL pass all `pytest` runs from the `backend/` directory, and THE Frontend SHALL pass `npm run build` and `npm test` from the `frontend/` directory, before Phase 4 is considered complete.

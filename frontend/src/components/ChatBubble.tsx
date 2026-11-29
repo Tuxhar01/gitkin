@@ -20,6 +20,10 @@ export interface ChatBubbleProps {
   onReplay?: () => void;
   /** False while the answer audio is still arriving. */
   replayReady?: boolean;
+  /** Opens the commit drawer when a citation badge is activated. */
+  onCitationActivate?: (sha: string) => void;
+  /** Extra content rendered under the ghost's text (e.g. a Timeline). */
+  children?: React.ReactNode;
 }
 
 // ---------------------------------------------------------------------------
@@ -33,6 +37,7 @@ function parseGhostText(
   text: string,
   repoBaseUrl: string | undefined,
   messages: Map<string, string>,
+  onActivate?: (sha: string) => void,
 ): React.ReactNode[] {
   const nodes: React.ReactNode[] = [];
   let lastIndex = 0;
@@ -48,6 +53,7 @@ function parseGhostText(
         sha={sha}
         repoBaseUrl={repoBaseUrl}
         message={messages.get(sha)}
+        onActivate={onActivate}
       />,
     );
     lastIndex = match.index + token.length;
@@ -70,13 +76,13 @@ function parseGhostText(
  * Requirements: 3.3, 3.4
  */
 const ChatBubble = forwardRef<HTMLDivElement, ChatBubbleProps>(function ChatBubble(
-  { userText, ghostText, repoBaseUrl, citations = [], onReplay, replayReady = true },
+  { userText, ghostText, repoBaseUrl, citations = [], onReplay, replayReady = true, onCitationActivate, children },
   ref,
 ) {
   const messages = new Map(
     citations.filter((c) => c.message).map((c) => [c.sha, c.message as string]),
   );
-  const ghostNodes = parseGhostText(ghostText, repoBaseUrl, messages);
+  const ghostNodes = parseGhostText(ghostText, repoBaseUrl, messages, onCitationActivate);
 
   return (
     <div className="chat-bubble" ref={ref}>
@@ -103,6 +109,7 @@ const ChatBubble = forwardRef<HTMLDivElement, ChatBubbleProps>(function ChatBubb
               <em className="chat-bubble__muted">(the ghost answered only in sound)</em>
             )}
           </p>
+          {children}
           {onReplay && (
             <div className="chat-bubble__actions">
               <button

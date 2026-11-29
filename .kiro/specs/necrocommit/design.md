@@ -642,14 +642,200 @@ The scanner script exits with code 2 (blocking) if a potential secret pattern is
 `.kiro/steering/tech-stack.md` documents the canonical technology choices so all future sessions start with consistent context:
 
 ```markdown
+---
+
+## Phase 4: Commit Forensics, Timeline UI, and Playback Control
+
+### Overview (Phase 4)
+
+Phase 4 extends the already-implemented, uncommitted working tree (173 passing backend tests, no tests yet for the new modules) with a frontend commit-forensics experience and a hardened voice state machine. The backend additions — `rag/turns.py`, `rag/forensics.py`, the new `/audio/stt` and `/tts/stream` endpoints, and the `/repos/{repo_id}/commits/{sha}` detail endpoint — are code-complete; Phase 4's job is to add test coverage for them and to build the frontend surface that consumes them: a Commit Drawer, a compact Timeline, a typed-question fallback, and explicit Stop/Replay controls with race-safe state management.
+
+### Architecture (Phase 4)
+
+```mermaid
+sequenceDiagram
+    participant B as Browser (useVoiceChat)
+    participant STT as POST /audio/stt
+    participant RAG as POST /rag/answer
+    participant TTS as POST /tts/stream
+    participant TS as Turn_Store
+    participant FS as Forensics_Service
+
+    B->>STT: audio blob (AbortController #1)
+    STT-->>B: transcript
+    B->>RAG: question, repo_id (AbortController #1, same generation)
+    RAG->>TS: store turn_record(turn_id, evidence)
+    RAG-->>B: RAGResponse (turn_id, repo_id, timeline, claims)
+    B->>TTS: text (AbortController #1)
+    TTS-->>B: audio/mpeg stream
+    B->>B: play() if generation still current
+
+    Note over B: User clicks a CitationBadge
+    B->>TS: GET /turns/{turn_id} (via commit endpoint)
+    B->>FS: GET /repos/{repo_id}/commits/{sha}?turn_id=
+    FS-->>B: commit detail + evidence block (+ highlights if same repo)
+    B->>B: open Commit_Drawer (focus trap, role=dialog)
+```
+
+### Components and Interfaces (Phase 4)
+
+#### Commit_Drawer (`frontend/src/components/CommitDrawer.tsx`)
+
+- Props: `{ repoId: string; sha: string; turnId?: string; onClose: () => void; triggerRef: RefObject<HTMLElement> }`.
+- Renders as `role="dialog"` with `aria-modal="true"`; moves focus to the panel's close button on open and restores focus to `triggerRef.current` on close.
+- Implements a focus trap (Tab/Shift+Tab cycle within the panel) and an Escape key handler, both using native DOM `keydown` listeners scoped to the panel.
+- Fetches commit detail via `client.getCommit(repoId, sha, turnId)`; renders two sections: "Evidence used in this answer" (cited SHAs, retrieved SHAs, claims, excerpt) sourced from the response's `evidence` block, and "Full commit context" (author, timestamp, message, file paths, diff hunks).
+- Diff hunks are rendered inside a `<pre>`/text node using the literal string content returned by the backend; no `dangerouslySetInnerHTML` and no markdown/HTML interpretation is used anywhere in the component.
+- Highlighted lines (when present in the response) are rendered by wrapping only the matching line spans in a `<mark>`; lines absent from the highlight set are rendered as plain text.
+- `CitationBadge` is extended with an `onActivate` callback that opens the drawer; its existing `aria-label` attribute and click-to-copy behavior are unchanged.
+
+#### Timeline (`frontend/src/components/Timeline.tsx`)
+
+- Props: `{ timeline: TimelineEntry[]; unknowns: string[]; orderNote?: string; onNodeClick: (sha: string) => void }`.
+- Renders commits in the order received (already chronological from `rag/timeline.py`) as a horizontal/compact list of nodes, each showing a stage badge (introduced/modified/fixed/replaced/removed/reverted) and a basis badge (documented/inferred).
+- Renders the `unknowns` list and `orderNote` text when present and non-empty.
+- Each node's click handler calls `onNodeClick(sha)`, which `App.tsx` wires to open the `Commit_Drawer` for that SHA using the current turn's `repoId` and `turnId`.
+
+#### Typed_Input (`frontend/src/components/TypedInput.tsx`)
+
+- A single-line text input with a submit button, rendered inside the existing two-column layout as a collapsed/inline control (not a new column) below the chat history.
+- On submit, calls the same `askText(repoId, question)` client function that the voice pipeline uses for `/rag/answer`, and hands the result to the same `ChatBubble`/`Timeline`/`CitationBadge` rendering path used for voice answers.
+
+#### Voice_Pipeline (`frontend/src/hooks/useVoiceChat.ts`, rewritten)
+
+- State machine statuses: `idle | listening | transcribing | investigating | speaking | error`.
+- Maintains a `generationRef` counter incremented on every new turn start, every Stop, and every repo change. Each async call (`/audio/stt`, `/rag/answer`, `/tts/stream`) captures the generation value active at call time; when a response resolves, the hook compares it against `generationRef.current` and discards (no state update) on mismatch.
+- Maintains one `AbortController` per turn, stored in a ref; `startRecording`/pipeline steps create a new controller per turn, and `stop()` calls `controller.abort()` and increments the generation counter.
+- `stop()` additionally pauses and resets the current `<audio>`/`MediaSource` element via `AudioPlayer`'s exposed `stop()` method.
+- `replay(text: string)` re-invokes only `speak(text)` (`POST /tts/stream`) using a fresh AbortController tied to a new generation, without re-invoking `/audio/stt` or `/rag/answer`.
+- A `playbackLockRef` boolean prevents a new `play()` call from starting while the current one is active; `AudioPlayer.play()` returns a promise that resolves on playback end or stop, and the hook awaits/releases the lock accordingly.
+- On repo change (`repoId` prop changes), the hook aborts the current controller and increments the generation counter before issuing any new request.
+- If `speak()` (`POST /tts/stream`) rejects, or the browser's `audio.play()` promise rejects (autoplay block), the hook sets status to `error` only transiently and then falls back to `idle` while leaving the answer text and citations rendered — audio is simply not attempted again for that turn.
+
+#### API Client Additions (`frontend/src/api/client.ts`)
+
+- `transcribeOnly(blob: Blob, signal: AbortSignal): Promise<{ text: string }>` — `POST /audio/stt`.
+- `askText(repoId: string, question: string, signal: AbortSignal): Promise<RAGResponse>` and the existing `askByVoice` both call `POST /rag/answer`.
+- `speak(text: string, signal: AbortSignal): Promise<ReadableStream<Uint8Array>>` — `POST /tts/stream` with JSON body `{ text }`, mirroring `SpeakRequest`.
+- `getTurn(turnId: string): Promise<TurnRecord>` — `GET /turns/{turn_id}`.
+- `getCommit(repoId: string, sha: string, turnId?: string): Promise<CommitDetail>` — `GET /repos/{repo_id}/commits/{sha}?turn_id=`.
+- Shared types `TimelineEntry`, `CommitDetail`, `EvidenceBlock`, `TurnRecord` are added alongside the existing `RAGResponse` type.
+
+### Data Models (Phase 4)
+
+```python
+# backend/rag/forensics.py (already implemented; documented for test design)
+@dataclass
+class DiffHunk:
+    file_path: str
+    lines: list[str]          # literal diff lines, '+'/'-'/' ' prefixed
+
+def parse_diff(diff: str) -> list[DiffHunk]: ...
+
+def highlight(hunks: list[DiffHunk], excerpts: list[str]) -> list[tuple[int, int]]:
+    """Returns (hunk_index, line_index) pairs for lines whose text contains
+    any verified claim excerpt as a substring."""
+
+def commit_detail(repo_id: str, sha: str, turn_id: str | None) -> CommitDetailResponse: ...
+```
+
+```python
+# backend/rag/turns.py (already implemented; documented for test design)
+@dataclass
+class TurnRecord:
+    turn_id: str              # secrets.token_hex(8)
+    repo_id: str
+    cited_shas: list[str]
+    retrieved_shas: list[str]
+    claims: list[Claim]
+    created_at: float
+
+class TurnStore:
+    """LRU, max 200 entries, 30-minute TTL."""
+    def put(self, record: TurnRecord) -> None: ...
+    def get(self, turn_id: str) -> TurnRecord | None: ...  # None if expired/evicted
+```
+
+```typescript
+// frontend/src/api/client.ts additions
+interface TimelineEntry {
+  sha: string;
+  stage: "introduced" | "modified" | "fixed" | "replaced" | "removed" | "reverted";
+  basis: "documented" | "inferred";
+}
+
+interface EvidenceBlock {
+  cited: string[];
+  retrieved: string[];
+  claims: string[];
+  excerpt: string;
+}
+
+interface CommitDetail {
+  sha: string;
+  author: string;
+  timestamp: string;
+  message: string;
+  filePaths: string[];
+  hunks: { filePath: string; lines: string[] }[];
+  highlightedLines: [number, number][]; // empty when cross-repo
+  evidence: EvidenceBlock;
+}
+```
+
+### Correctness Properties (Phase 4)
+
+*A property is a characteristic or behavior that should hold true across all valid executions of a system — essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
+
+### Property 12: Highlight soundness
+
+For all diffs and all sets of verified claim excerpts, every line position returned by `highlight()` SHALL contain text drawn from at least one of the supplied excerpts; `highlight()` SHALL never mark a line that does not correspond to any verified excerpt.
+
+**Validates: Requirements 9.3**
+
+### Property 13: Malformed SHA rejection
+
+For all strings that do not match the 40-character hexadecimal SHA pattern, `GET /repos/{repo_id}/commits/{sha}` SHALL respond with HTTP 400.
+
+**Validates: Requirements 9.4**
+
+### Error Handling (Phase 4)
+
+- `GET /repos/{repo_id}/commits/{sha}`: malformed SHA → HTTP 400 with `{"detail": "..."}`; unknown `repo_id` or unknown (but well-formed) `sha` → HTTP 404; cross-repo `turn_id` → HTTP 200 with `highlightedLines: []` (not an error).
+- `GET /turns/{turn_id}`: expired or evicted turn → HTTP 404.
+- `POST /tts/stream`: text exceeding 6000 characters → HTTP 422 (FastAPI validation); upstream TTS error before first byte → HTTP 502, sanitized message, full error logged server-side.
+- Frontend: `speak()` rejection or `audio.play()` rejection is caught in `useVoiceChat` and never surfaces as an unhandled promise rejection; it transitions status to `error` momentarily, then `idle`, leaving text/citations visible.
+- Frontend: stale responses (generation mismatch) are silently dropped — no error is shown to the user, since the user has already moved on (new turn or repo switch).
+
+### Testing Strategy (Phase 4)
+
+**Backend** (`backend/tests/test_phase4_forensics.py`):
+- Unit/mocked tests for `POST /audio/stt` (valid audio → transcript; empty payload → 400), `POST /tts/stream` (valid text → streamed `audio/mpeg`; text over 6000 chars → 422; upstream failure → 502), `GET /turns/{turn_id}` (fresh turn → 200; expired/evicted turn → 404; LRU eviction after 200 entries), and `GET /repos/{repo_id}/commits/{sha}` (malformed SHA → 400; unknown repo/commit → 404; same-repo turn → highlights present; cross-repo turn → `highlightedLines: []`; evidence block fields populated).
+- Unit tests for `parse_diff` (hunk/file boundaries parsed correctly) and `highlight` (exact-substring match cases).
+- Property test for Property 12 using Hypothesis: generate synthetic diffs (as lists of lines) and a subset of lines designated as "excerpt sources"; feed the exact text of the designated lines as excerpts; assert `highlight()` returns exactly the designated line positions and no others. Minimum 100 examples. Tag: `# Feature: necrocommit, Property 12: highlight soundness`.
+- This design treats Property 13 (malformed SHA → 400) as covered by a parametrized/Hypothesis-backed input-validation test in the same file; minimum 100 generated malformed strings. Tag: `# Feature: necrocommit, Property 13: malformed SHA rejection`.
+- All new tests mock `openai`/Groq clients, `edge_tts.Communicate`, and use the existing `backend/tests/phase2_support.py` helpers for Chroma collections; no live network calls.
+
+**Frontend** (new, `frontend/` devDependencies: `vitest`, `@testing-library/react`, `jsdom`; `npm test` → `vitest run`):
+- `CommitDrawer`: opens with focus moved in, traps Tab cycling, Escape closes and restores focus to a mock trigger element, diff text renders as text nodes (assert no injected elements from diff content containing `<script>`-like strings).
+- `Timeline`: renders stage/basis badges from fixture data, clicking a node invokes `onNodeClick` with the correct SHA.
+- `TypedInput`: submitting calls `askText` with the current `repoId`, and renders the result through `ChatBubble`/`Timeline`.
+- `useVoiceChat`: using mocked `fetch` and a mocked `HTMLMediaElement`/`AudioPlayer`, test that (a) calling `stop()` mid-`/rag/answer` aborts the request and no later `.then` mutates state, (b) a stale (superseded) response arriving after a generation bump does not update `ghostText`, (c) switching `repoId` aborts the in-flight controller, (d) a rejected `speak()`/`play()` leaves the answer text rendered with status `idle`/`error` rather than throwing.
+- These are example-based/mocked tests rather than property-based tests: PBT is not used on the frontend here because the behavior under test is call-sequencing and mock-interaction wiring (stale-response discarding, abort ordering), which the Hypothesis-style "100 iterations" approach does not meaningfully strengthen beyond a handful of carefully chosen interleavings; this follows the "integration/wiring → example test" guidance rather than PBT.
+
+---
+
 ## NecroCommit Tech Stack
-- Backend: Python 3.11+, FastAPI, pydantic-settings, gitpython, chromadb, openai SDK
-- Embeddings: text-embedding-3-small (1536 dims) via OpenAI API
-- LLM: gpt-4o via OpenAI Chat Completions API
-- TTS: OpenAI TTS (tts-1, voice configurable)
-- STT: OpenAI Whisper (whisper-1)
-- Frontend: Vite 5, React 18, TypeScript 5, no UI framework (plain CSS)
-- Testing: pytest, hypothesis, pytest-asyncio
-- Vector store: ChromaDB PersistentClient (local disk)
-- Secrets: python-dotenv + pydantic-settings; .env in .gitignore
+
+**Note (Phase 4):** the sections above describe the original Phase 1–3 design. The implementation has since moved to the Groq-backed stack below; this is the authoritative tech stack as of Phase 4.
+
+- Backend: Python 3.11+, FastAPI, pydantic-settings, gitpython, chromadb, openai SDK (pointed at Groq), edge-tts
+- Embeddings: ChromaDB DefaultEmbeddingFunction (local all-MiniLM-L6-v2 ONNX, 384 dims); no embedding API
+- LLM: openai/gpt-oss-120b via Groq's OpenAI-compatible Chat Completions API (https://api.groq.com/openai/v1)
+- STT: whisper-large-v3-turbo via Groq's OpenAI-compatible audio API
+- TTS: edge-tts (edge_tts.Communicate, default voice en-GB-RyanNeural, configurable via TTS_VOICE), streamed as audio/mpeg
+- Frontend: Vite 5, React 18, TypeScript 5, no UI framework (plain CSS); Phase 4 adds vitest, @testing-library/react, jsdom as devDependencies
+- Testing: pytest, hypothesis, pytest-asyncio (backend); vitest, @testing-library/react, jsdom (frontend)
+- Vector store: ChromaDB PersistentClient (local disk), per-repo collections `repo_<16hex>` and `repo_<id>_chunks`
+- Secrets: python-dotenv + pydantic-settings; GROQ_API_KEY in backend/.env; .env in .gitignore
 ```

@@ -9,6 +9,10 @@ export interface MicRecorderProps {
   onRecordingComplete: (blob: Blob) => void;
   onError?: (error: Error) => void;
   disabled?: boolean;
+  /** Called with true when recording starts and false when it ends. */
+  onRecordingChange?: (recording: boolean) => void;
+  /** Increment to discard an active recording without delivering a Blob. */
+  discardToken?: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -34,8 +38,31 @@ export default function MicRecorder({
   onRecordingComplete,
   onError,
   disabled = false,
+  onRecordingChange,
+  discardToken = 0,
 }: MicRecorderProps) {
   const [state, setState] = useState<RecorderState>("idle");
+  const discardRef = useRef(false);
+
+  // Report recording state changes to the parent.
+  const onRecordingChangeRef = useRef(onRecordingChange);
+  onRecordingChangeRef.current = onRecordingChange;
+  const isRecordingState = state === "recording";
+  useEffect(() => {
+    onRecordingChangeRef.current?.(isRecordingState);
+  }, [isRecordingState]);
+
+  // Discard the active recording when the parent bumps discardToken.
+  const lastTokenRef = useRef(discardToken);
+  useEffect(() => {
+    if (lastTokenRef.current === discardToken) return;
+    lastTokenRef.current = discardToken;
+    const recorder = mediaRecorderRef.current;
+    if (recorder && recorder.state !== "inactive") {
+      discardRef.current = true;
+      recorder.stop();
+    }
+  }, [discardToken]);
 
   // Persist MediaRecorder and stream across renders without triggering
   // re-renders themselves — only `state` drives the UI.
@@ -115,10 +142,12 @@ export default function MicRecorder({
     };
 
     recorder.onstop = () => {
+      const discarded = discardRef.current;
+      discardRef.current = false;
       const blob = new Blob(chunksRef.current, { type: "audio/webm" });
       releaseStream();
       setState("idle");
-      onRecordingComplete(blob);
+      if (!discarded) onRecordingComplete(blob);
     };
 
     recorder.onerror = (event) => {

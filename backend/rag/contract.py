@@ -152,6 +152,13 @@ _QUOTE_BREAK = re.compile(r"\s*(?:\.\.\.|\u2026)\s*|\s*@@(?:\s*-\d+(?:,\d+)?\s+\
 MIN_SEGMENT_CHARS = 4
 
 
+def quote_pieces(quote: str) -> list[str]:
+    """Normalized verbatim pieces of a quote, split at "...", hunk headers and diff line markers."""
+    q = normalize(quote)
+    parts = [part.strip().lstrip("+-").strip() for part in _QUOTE_BREAK.split(q) if part and part.strip()]
+    return [part for part in parts if part]
+
+
 def quote_in_evidence(quote: str, evidence: str) -> bool:
     """True if *quote* (normalized) appears in *evidence*, or all of its pieces do, in order."""
     q = normalize(quote)
@@ -159,8 +166,7 @@ def quote_in_evidence(quote: str, evidence: str) -> bool:
         return False
     if q in evidence:
         return True
-    parts = [part.strip().lstrip("+-").strip() for part in _QUOTE_BREAK.split(q) if part and part.strip()]
-    parts = [part for part in parts if part]
+    parts = quote_pieces(quote)
     if len(parts) < 2 or any(len(part) < MIN_SEGMENT_CHARS for part in parts):
         return False
     if sum(len(part) for part in parts) < MIN_QUOTE_CHARS:

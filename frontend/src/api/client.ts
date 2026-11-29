@@ -130,8 +130,17 @@ export interface TimelineEntry {
   stage: string;
   /** documented | inferred */
   basis: string;
-  /** YYYY-MM-DD author date */
-  date: string;
+  /** YYYY-MM-DD author date (X-Timeline header entries only; full records carry `timestamp`) */
+  date?: string;
+  // Present only in full timeline records (RAGAnswer.timeline / TurnRecord.timeline), not in X-Timeline.
+  short_sha?: string;
+  timestamp?: string;
+  author?: string;
+  subject?: string;
+  files?: { path: string; status: string }[];
+  stage_source?: string;
+  claims?: { text: string; basis: string }[];
+  quotes?: string[];
 }
 
 /** A complete voice turn: metadata from headers plus the streaming audio body. */
@@ -237,4 +246,214 @@ export async function askByVoice(
     timeline: parseTimeline(response.headers.get("X-Timeline")),
     audio: response.body,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Phase 4: typed questions, speech, turns and commit forensics
+// ---------------------------------------------------------------------------
+
+/** One verified claim of an answer (rag/contract.py). */
+export interface Claim {
+  text: string;
+  /** documented | inferred | unverified */
+  basis: string;
+  /** Full 40-character SHAs backing the claim. */
+  commits: string[];
+  quote?: string;
+}
+
+/**
+ * Response from POST /api/rag/answer (backend `RAGResponse`).
+ * `turn_id` can be passed to `getTurn` / `getCommit`.
+ */
+export interface RAGAnswer {
+  text: string;
+  cited_shas: string[];
+  fallback: boolean;
+  /** answered | partial | unknown | not_ingested */
+  status: string;
+  claims: Claim[];
+  dropped: { text: string; reason: string; quote?: string }[];
+  /** Full timeline records (superset of the X-Timeline header entries). */
+  timeline: TimelineEntry[];
+  timeline_note: string;
+  unknowns: string[];
+  history: boolean;
+  evidence: Record<string, { excerpt: string; message: string; files: string[] }>;
+  retrieved_shas: string[];
+  turn_id: string;
+  repo_id: string;
+}
+
+/** Stored evidence of one answered turn: GET /api/turns/{turn_id}. */
+export interface TurnRecord {
+  turn_id: string;
+  repo_id: string | null;
+  question: string;
+  text: string;
+  status: string;
+  cited_shas: string[];
+  retrieved_shas: string[];
+  claims: Claim[];
+  timeline: TimelineEntry[];
+  timeline_note: string;
+  unknowns: string[];
+  evidence: Record<string, { excerpt: string; message: string; files: string[] }>;
+  history: boolean;
+}
+
+export interface DiffLine {
+  /** add | del | ctx */
+  kind: "add" | "del" | "ctx";
+  text: string;
+  /** Set when the line carries a verified quote of the turn. */
+  highlight?: boolean;
+}
+
+export interface DiffHunk {
+  header: string;
+  lines: DiffLine[];
+}
+
+export interface DiffFile {
+  path: string;
+  old_path: string | null;
+  status: string;
+  hunks: DiffHunk[];
+  lines_total: number;
+  truncated: boolean;
+}
+
+/** Evidence of one turn about one commit; null in `CommitDetail` when no turn matched. */
+export interface EvidenceBlock {
+  turn_id: string;
+  cited: boolean;
+  retrieved: boolean;
+  claims: { text: string; basis: string | null; quote: string | null }[];
+  excerpt: string | null;
+}
+
+/** GET /api/repos/{repo_id}/commits/{sha} */
+export interface CommitDetail {
+  sha: string;
+  short_sha: string;
+  author: string;
+  timestamp: string;
+  message: string;
+  files: DiffFile[];
+  highlighted_lines: number;
+  truncated: boolean;
+  evidence: EvidenceBlock | null;
+}
+
+async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
+  const response = await fetch(url, { method: "GET", signal });
+  if (!response.ok) {
+    throw await toApiError(response);
+  }
+  return response.json() as Promise<T>;
+}
+
+/**
+ * POST /api/audio/stt
+ *
+ * Transcribes a recording without answering it.
+ *
+ * @throws {ApiError} on HTTP 4xx / 5xx responses
+ */
+export async function transcribeOnly(
+  blob: Blob,
+  signal?: AbortSignal,
+): Promise<TranscribeResponse> {
+  const form = new FormData();
+  form.append("file", blob, "recording.webm");
+
+  const response = await fetch("/api/audio/stt", {
+    method: "POST",
+    body: form,
+    signal,
+  });
+  if (!response.ok) {
+    throw await toApiError(response);
+  }
+  return response.json() as Promise<TranscribeResponse>;
+}
+
+/**
+ * POST /api/rag/answer
+ *
+ * Answers a typed question. `repoId` may be null/undefined when only one
+ * repository is ingested.
+ *
+ * @throws {ApiError} on HTTP 4xx / 5xx responses
+ */
+export async function askText(
+  repoId: string | null | undefined,
+  question: string,
+  signal?: AbortSignal,
+): Promise<RAGAnswer> {
+  const response = await fetch("/api/rag/answer", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ question, repo_id: repoId ?? null }),
+    signal,
+  });
+  if (!response.ok) {
+    throw await toApiError(response);
+  }
+  return response.json() as Promise<RAGAnswer>;
+}
+
+/**
+ * POST /api/tts/stream
+ *
+ * Synthesizes `text` and returns the `Response` whose body is an audio/mpeg
+ * stream (so callers can read it as a stream or as a Blob).
+ *
+ * @throws {ApiError} on HTTP 4xx / 5xx responses
+ */
+export async function speak(
+  text: string,
+  signal?: AbortSignal,
+): Promise<Response> {
+  const response = await fetch("/api/tts/stream", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text }),
+    signal,
+  });
+  if (!response.ok) {
+    throw await toApiError(response);
+  }
+  return response;
+}
+
+/**
+ * GET /api/turns/{turn_id}
+ *
+ * @throws {ApiError} 404 once the turn has expired
+ */
+export function getTurn(
+  turnId: string,
+  signal?: AbortSignal,
+): Promise<TurnRecord> {
+  return getJson<TurnRecord>(`/api/turns/${encodeURIComponent(turnId)}`, signal);
+}
+
+/**
+ * GET /api/repos/{repo_id}/commits/{sha}?turn_id=
+ *
+ * @throws {ApiError} on HTTP 4xx / 5xx responses
+ */
+export function getCommit(
+  repoId: string,
+  sha: string,
+  turnId?: string | null,
+  signal?: AbortSignal,
+): Promise<CommitDetail> {
+  const query = turnId ? `?turn_id=${encodeURIComponent(turnId)}` : "";
+  return getJson<CommitDetail>(
+    `/api/repos/${encodeURIComponent(repoId)}/commits/${encodeURIComponent(sha)}${query}`,
+    signal,
+  );
 }

@@ -14,6 +14,10 @@ export interface CitationBadgeProps {
   repoBaseUrl?: string;
   /** Optional commit subject line shown in the tooltip. */
   message?: string;
+  /** When provided, clicking the badge opens the commit drawer via `onActivate(sha)`
+   *  instead of linking out or copying. Copying stays available through a small
+   *  secondary button next to the badge; the external link moves into the drawer. */
+  onActivate?: (sha: string) => void;
 }
 
 /** Returns the first 7 characters of the SHA, the conventional short form. */
@@ -37,13 +41,53 @@ type CopyState = "idle" | "copied" | "failed";
  *
  * Requirements: 3.3, 3.4
  */
-export default function CitationBadge({ sha, repoBaseUrl, message }: CitationBadgeProps) {
+export default function CitationBadge({ sha, repoBaseUrl, message, onActivate }: CitationBadgeProps) {
   const label = `SHA:${shortSha(sha)}`;
   const title = message ? `${sha}\n${message}` : sha;
   const [copy, setCopy] = useState<CopyState>("idle");
   const timerRef = useRef<number | undefined>(undefined);
 
   useEffect(() => () => window.clearTimeout(timerRef.current), []);
+
+  if (onActivate) {
+    const doCopy = async () => {
+      let next: CopyState = "copied";
+      try {
+        await navigator.clipboard.writeText(sha);
+      } catch {
+        next = "failed";
+      }
+      setCopy(next);
+      window.clearTimeout(timerRef.current);
+      timerRef.current = window.setTimeout(() => setCopy("idle"), 1500);
+    };
+    return (
+      <span className="citation-badge-group">
+        <button
+          type="button"
+          className="citation-badge citation-badge--open"
+          title={`${title}\nClick to view commit details`}
+          aria-label={`View commit ${shortSha(sha)}`}
+          aria-haspopup="dialog"
+          onClick={() => onActivate(sha)}
+        >
+          {label}
+        </button>
+        <button
+          type="button"
+          className={`citation-badge citation-badge--copy-mini citation-badge--${copy}`}
+          title="Copy full SHA"
+          aria-label={`Commit ${shortSha(sha)}. Copy full SHA`}
+          onClick={doCopy}
+        >
+          {copy === "copied" ? "✓" : copy === "failed" ? "!" : "⧉"}
+          <span className="citation-badge__sr" aria-live="polite">
+            {copy === "copied" ? "Full SHA copied" : ""}
+          </span>
+        </button>
+      </span>
+    );
+  }
 
   if (repoBaseUrl) {
     return (

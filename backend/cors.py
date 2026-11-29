@@ -19,5 +19,5 @@ def configure_cors(app: FastAPI) -> None:
         allow_origins=ALLOWED_ORIGINS,
         allow_methods=["GET", "POST", "DELETE"],
         allow_headers=["*"],
-        expose_headers=VOICE_METADATA_HEADERS,
+        expose_headers=[*VOICE_METADATA_HEADERS, "X-Turn-Id", "X-Repo-Id"],
     )

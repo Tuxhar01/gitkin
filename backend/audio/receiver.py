@@ -13,6 +13,7 @@ from audio.metadata import build_voice_headers, citation_objects
 from audio.transcription import TranscriptionUpstreamError, transcribe
 from errors import ServiceError, to_http
 from rag.engine import NOT_INGESTED_TEXT, RAG_Engine, RAGResponse
+from rag.turns import TurnStore, turn_record
 from security.redaction import redact_text
 from tts.service import TTS_Service, TTSUpstreamError
 
@@ -39,6 +40,13 @@ class TranscribeResponse(BaseModel):
 _rag_engine: RAG_Engine | None = None
 _engine_resolver: Callable[[str | None], RAG_Engine | None] | None = None
 _tts_service: TTS_Service | None = None
+_turn_store: TurnStore | None = None
+
+
+def set_turn_store(store: TurnStore | None) -> None:
+    """Register the store that keeps each turn's structured evidence (GET /turns/{id})."""
+    global _turn_store
+    _turn_store = store
 
 
 def set_rag_engine(engine: RAG_Engine) -> None:
@@ -75,6 +83,36 @@ def get_tts_service() -> TTS_Service:
 # ---------------------------------------------------------------------------
 # Endpoint
 # ---------------------------------------------------------------------------
+
+async def _read_webm(file: UploadFile) -> bytes:
+    audio_bytes = await file.read(MAX_UPLOAD_BYTES + 1)
+    if not audio_bytes:
+        raise HTTPException(status_code=400, detail="Audio payload is empty")
+    if len(audio_bytes) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="Audio recording is too large")
+    if not audio_bytes.startswith(WEBM_MAGIC):
+        raise HTTPException(status_code=400, detail="Audio payload is not a valid WebM file")
+    return audio_bytes
+
+
+async def _transcribe_or_raise(audio_bytes: bytes) -> str:
+    try:
+        question = await transcribe(audio_bytes)
+    except TranscriptionUpstreamError as exc:
+        logger.error("Transcription upstream error: %s", exc)
+        if getattr(exc, "status", 502) == 429:
+            raise HTTPException(status_code=429, detail="Transcription is rate-limited. Try again shortly.",
+                                headers={"Retry-After": str(exc.retry_after or 30)})
+        raise HTTPException(status_code=502, detail="Transcription service unavailable")
+    return redact_text(question)
+
+
+@router.post("/stt", response_model=TranscribeResponse)
+async def speech_to_text(file: UploadFile) -> TranscribeResponse:
+    """Transcribe a WebM recording only. The browser then asks POST /rag/answer and
+    POST /tts/stream itself, so it can show transcribing / investigating / speaking."""
+    return TranscribeResponse(question=await _transcribe_or_raise(await _read_webm(file)))
+
 
 @router.post("/transcribe")
 async def transcribe_audio(file: UploadFile, repo_id: str | None = Form(None)) -> StreamingResponse:
@@ -140,4 +178,10 @@ async def transcribe_audio(file: UploadFile, repo_id: str | None = Form(None)) -
     headers = build_voice_headers(question, rag_response.text, citations,
                                   status=getattr(rag_response, "status", "answered"),
                                   timeline=getattr(rag_response, "timeline", None))
+    if _turn_store is not None:
+        repo_id = getattr(rag, "repo_id", None) if rag is not None else None
+        headers["X-Turn-Id"] = _turn_store.put(turn_record(question, rag_response,
+                                                           repo_id if isinstance(repo_id, str) else None))
+        if isinstance(repo_id, str):
+            headers["X-Repo-Id"] = repo_id
     return StreamingResponse(audio_stream, media_type="audio/mpeg", headers=headers)

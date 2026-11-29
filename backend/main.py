@@ -10,11 +10,15 @@ from pydantic import BaseModel, ValidationError
 
 from config import Settings
 from cors import configure_cors
-from audio.receiver import router as audio_router, set_engine_resolver, set_tts_service
+from audio.receiver import router as audio_router, set_engine_resolver, set_tts_service, set_turn_store
 from errors import RepoSelectionError, ServiceError, from_store_error, to_http
 from ingestion.pipeline import get_embedding_function, ingest_repository
 from ingestion.repos import RepoPathError, RepoStore, validate_repo_path
+import re
+
 from rag.engine import NOT_INGESTED_TEXT, RAG_Engine, RAGResponse, PersonaFileNotFoundError, _load_persona
+from rag.forensics import commit_detail
+from rag.turns import TurnStore, turn_record
 from tts.router import router as tts_router
 from tts.router import set_tts_service as set_tts_router_service
 from tts.service import TTS_Service
@@ -82,7 +86,9 @@ def resolve_engine(repo_id: str | None) -> RAG_Engine | None:
 
 
 _tts_service = TTS_Service(voice=settings.tts_voice)
+turns = TurnStore()
 set_engine_resolver(resolve_engine)
+set_turn_store(turns)
 set_tts_service(_tts_service)
 set_tts_router_service(_tts_service)
 
@@ -177,4 +183,51 @@ async def rag_answer(request: RAGRequest) -> RAGResponse:
         raise to_http(err)
     if result.fallback and result.text.startswith("Response contained unverifiable"):
         raise HTTPException(status_code=422, detail=result.text)
+    repo_id = engine.repo_id if isinstance(engine.repo_id, str) else ""
+    result.repo_id = repo_id
+    result.turn_id = turns.put(turn_record(request.question, result, repo_id or None))
     return result
+
+
+@app.get("/turns/{turn_id}")
+def get_turn(turn_id: str) -> dict:
+    """Structured evidence of an answered turn (claims, quotes, timeline, unknowns, excerpts). 404 once expired."""
+    record = turns.get(turn_id) if re.fullmatch(r"[0-9a-f]{16}", turn_id or "") else None
+    if record is None:
+        raise HTTPException(status_code=404, detail="Unknown or expired turn.")
+    return record
+
+
+_SHA = re.compile(r"[0-9a-f]{40}")
+
+
+@app.get("/repos/{repo_id}/commits/{sha}")
+def get_commit(repo_id: str, sha: str, turn_id: str | None = None) -> dict:
+    """One commit of one repository for the forensics drawer: metadata, files, hunks and lines.
+
+    With ``turn_id`` (same repository), lines matching that turn's verified quotes are
+    highlighted and the evidence shown to the model is included separately.
+    """
+    if not _SHA.fullmatch(sha or ""):
+        raise HTTPException(status_code=400, detail="sha must be a full 40-character lowercase SHA.")
+    collection = store.collection(repo_id)
+    if collection is None:
+        raise HTTPException(status_code=404, detail="Unknown repository.")
+    record = turns.get(turn_id) if turn_id and re.fullmatch(r"[0-9a-f]{16}", turn_id) else None
+    if record is not None and record.get("repo_id") != repo_id:
+        record = None  # a turn from another repository never highlights this one
+    claims = [c for c in (record or {}).get("claims", []) if sha in c.get("commits", [])]
+    try:
+        detail = commit_detail(collection, sha, [c["quote"] for c in claims if c.get("quote")])
+    except Exception as exc:
+        raise to_http(from_store_error(exc))
+    if detail is None:
+        raise HTTPException(status_code=404, detail="Commit not found in this repository.")
+    detail["evidence"] = None if record is None else {
+        "turn_id": record["turn_id"],
+        "cited": sha in record.get("cited_shas", []),
+        "retrieved": sha in record.get("retrieved_shas", []),
+        "claims": [{"text": c["text"], "basis": c.get("basis"), "quote": c.get("quote")} for c in claims],
+        "excerpt": (record.get("evidence", {}).get(sha) or {}).get("excerpt"),
+    }
+    return detail

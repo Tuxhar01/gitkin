@@ -1,0 +1,159 @@
+/* Timeline: compact, horizontally scrollable chain of commit nodes. */
+
+.timeline {
+  margin-top: 8px;
+  max-width: 100%;
+  font-size: 12px;
+  color: var(--text, #a7a3b5);
+}
+
+.timeline__list {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0 0 6px;
+  list-style: none;
+  overflow-x: auto;
+}
+
+.timeline__item {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: stretch;
+}
+
+.timeline__item + .timeline__item::before {
+  content: "";
+  align-self: center;
+  width: 8px;
+  height: 1px;
+  margin-right: 6px;
+  background: var(--border-strong, rgba(255, 255, 255, 0.12));
+}
+
+.timeline__node {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 168px;
+  padding: 7px 9px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: var(--surface-2, #18151f);
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.07));
+  border-radius: var(--radius-sm, 9px);
+  cursor: pointer;
+  transition:
+    background 0.15s var(--ease, ease),
+    border-color 0.15s var(--ease, ease);
+}
+
+.timeline__node:hover {
+  background: var(--surface-hover, #1d1a26);
+  border-color: var(--border-accent, rgba(167, 139, 250, 0.38));
+}
+
+.timeline__node:focus-visible {
+  outline: 2px solid var(--accent-3, #c4b5fd);
+  outline-offset: 2px;
+}
+
+.timeline__meta {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.timeline__sha {
+  font-family: var(--mono, ui-monospace, Consolas, monospace);
+  font-weight: 600;
+  color: var(--accent-3, #c4b5fd);
+}
+
+.timeline__date {
+  font-size: 11px;
+  color: var(--text-muted, #6e6a7d);
+}
+
+.timeline__subject {
+  width: 100%;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-height: 1.35;
+  color: var(--text-h, #f3f1f8);
+}
+
+.timeline__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.timeline__stage,
+.timeline__basis {
+  padding: 1px 6px;
+  font-size: 10.5px;
+  line-height: 1.5;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  text-transform: lowercase;
+}
+
+/* Stage colours: subtle tinted fills with light text. */
+.timeline__stage--introduced { color: #bbf7d0; background: rgba(74, 222, 128, 0.12); border-color: rgba(74, 222, 128, 0.35); }
+.timeline__stage--modified   { color: #bfdbfe; background: rgba(96, 165, 250, 0.12); border-color: rgba(96, 165, 250, 0.35); }
+.timeline__stage--fixed      { color: #fde68a; background: rgba(251, 191, 36, 0.12); border-color: rgba(251, 191, 36, 0.35); }
+.timeline__stage--replaced   { color: #ddd6fe; background: rgba(139, 92, 246, 0.16); border-color: rgba(167, 139, 250, 0.4); }
+.timeline__stage--removed    { color: #fecaca; background: rgba(248, 113, 113, 0.12); border-color: rgba(248, 113, 113, 0.35); }
+.timeline__stage--reverted   { color: #fed7aa; background: rgba(251, 146, 60, 0.12); border-color: rgba(251, 146, 60, 0.35); }
+.timeline__stage--other      { color: var(--text, #a7a3b5); background: rgba(255, 255, 255, 0.05); border-color: var(--border-strong, rgba(255, 255, 255, 0.12)); }
+
+/* Basis: documented is solid, inferred is dashed. */
+.timeline__basis--documented {
+  color: var(--text, #a7a3b5);
+  border-color: var(--border-strong, rgba(255, 255, 255, 0.12));
+}
+
+.timeline__basis--inferred {
+  color: var(--text-muted, #8a869a);
+  border: 1px dashed var(--border-strong, rgba(255, 255, 255, 0.2));
+}
+
+.timeline__note {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  font-style: italic;
+  color: var(--text-muted, #6e6a7d);
+}
+
+.timeline__unknowns {
+  margin-top: 6px;
+  padding: 6px 9px;
+  background: var(--inset, #0c0b10);
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.07));
+  border-radius: var(--radius-sm, 9px);
+}
+
+.timeline__unknowns-title {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--warn, #fbbf24);
+}
+
+.timeline__unknowns ul {
+  margin: 3px 0 0;
+  padding-left: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .timeline__node {
+    transition: none;
+  }
+}

@@ -4,7 +4,13 @@ import "./StatusIndicator.css";
 // Types
 // ---------------------------------------------------------------------------
 
-export type StatusState = "idle" | "recording" | "processing" | "speaking" | "error";
+export type StatusState =
+  | "idle"
+  | "listening"
+  | "transcribing"
+  | "investigating"
+  | "speaking"
+  | "error";
 
 export interface StatusIndicatorProps {
   status: StatusState;
@@ -109,15 +115,20 @@ const WAVE_BARS = [0, 1, 2, 3, 4, 5, 6];
 const STATE_CONFIG: Record<StatusState, StateConfig> = {
   idle: {
     icon: <IdleIcon />,
-    label: "The ghost is listening",
+    label: "The ghost is waiting",
     modifier: "idle",
   },
-  recording: {
+  listening: {
     icon: <RecordingIcon />,
-    label: "Speak your question…",
+    label: "Listening… speak your question",
     modifier: "recording",
   },
-  processing: {
+  transcribing: {
+    icon: <ProcessingIcon />,
+    label: "Transcribing your question…",
+    modifier: "processing",
+  },
+  investigating: {
     icon: <ProcessingIcon />,
     label: "Consulting the commit history…",
     modifier: "processing",
@@ -141,8 +152,8 @@ const STATE_CONFIG: Record<StatusState, StateConfig> = {
 /**
  * StatusIndicator
  *
- * Displays one of four distinct states — idle, recording, processing, error —
- * each with a coloured dot, an SVG icon, and a primary label. An optional
+ * Displays exactly one of six states (idle, listening, transcribing,
+ * investigating, speaking, error), each with a coloured dot, an SVG icon, and a primary label. An optional
  * `message` prop renders supplementary text beneath the label (useful for
  * surfacing error details).
  *
@@ -161,6 +172,7 @@ export default function StatusIndicator({
     <div
       className={`status-indicator status-indicator--${modifier}`}
       role="status"
+      data-status={status}
     >
       {/* Coloured dot + icon */}
       <span
@@ -173,7 +185,7 @@ export default function StatusIndicator({
       {/* Text region — polite live region so screen readers announce changes */}
       <span className="status-indicator__text" aria-live="polite">
         <span className="status-indicator__label">{label}</span>
-        {status === "processing" && (
+        {(status === "transcribing" || status === "investigating") && (
           <span className="status-indicator__shimmer" aria-hidden="true" />
         )}
         {status === "speaking" && (

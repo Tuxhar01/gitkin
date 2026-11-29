@@ -12,7 +12,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import AudioPlayer, { type AudioPlayerHandle } from "./components/AudioPlayer";
 import ChatBubble from "./components/ChatBubble";
+import CommitDrawer from "./components/CommitDrawer";
 import MicRecorder from "./components/MicRecorder";
+import Timeline from "./components/Timeline";
+import TypedInput from "./components/TypedInput";
 import StatusIndicator from "./components/StatusIndicator";
 import { useVoiceChat } from "./hooks/useVoiceChat";
 import "./App.css";
@@ -364,11 +367,21 @@ export default function App() {
   const [repo, setRepo] = useState<RepoState>({ kind: "unknown" });
   const activeRepoId = repo.kind === "ingested" ? repo.repoId : null;
 
-  const { status, errorMessage, turns, onBlobReady, replay } = useVoiceChat(audioPlayerRef, activeRepoId);
+  const { status, errorMessage, notice, turns, onBlobReady, askTyped, stop, replay } = useVoiceChat(
+    audioPlayerRef,
+    activeRepoId,
+  );
 
+  // Recording state lives in MicRecorder; mirror it here for status and Stop.
+  const [isRecording, setIsRecording] = useState(false);
+  const [discardToken, setDiscardToken] = useState(0);
 
-  // True while ghost audio is audibly playing (drives the waveform).
-  const [speaking, setSpeaking] = useState(false);
+  // Commit drawer: one instance for the whole app.
+  const [drawer, setDrawer] = useState<{ sha: string; turnId: string; repoId: string } | null>(null);
+  useEffect(() => {
+    setDrawer(null);
+  }, [activeRepoId]);
+
 
   // Microphone and playback errors are shown alongside the hook's own errors.
   const [micError, setMicError] = useState<string | null>(null);
@@ -389,8 +402,26 @@ export default function App() {
   // Compose the status and message for StatusIndicator, merging hook + mic error.
   const rawError = errorMessage ?? micError;
   const displayError = rawError ? ghostlyError(rawError) : null;
-  const baseStatus = displayError && status === "idle" ? "error" : status;
-  const displayStatus = baseStatus === "idle" && speaking ? "speaking" : baseStatus;
+  const displayStatus = isRecording
+    ? "listening"
+    : displayError && status === "idle"
+      ? "error"
+      : status;
+  const busy = status === "transcribing" || status === "investigating";
+  const canStop = isRecording || (status !== "idle" && status !== "error");
+
+  const handleStop = useCallback(() => {
+    setDiscardToken((n) => n + 1);
+    stop();
+  }, [stop]);
+
+  const handleAskTyped = useCallback(
+    (question: string) => {
+      setMicError(null);
+      askTyped(question);
+    },
+    [askTyped],
+  );
 
   // Smoothly scroll the newest turn into view as soon as it is appended,
   // so the transcript is visible while its audio plays.
@@ -443,14 +474,29 @@ export default function App() {
               <div className="voice-panel__controls">
                 <StatusIndicator
                   status={displayStatus}
-                  message={displayError ?? undefined}
+                  message={displayError ?? notice ?? undefined}
                 />
                 <MicRecorder
                   onRecordingComplete={handleBlobReady}
                   onError={handleMicError}
-                  disabled={status === "processing"}
+                  disabled={busy}
+                  onRecordingChange={setIsRecording}
+                  discardToken={discardToken}
                 />
               </div>
+              <TypedInput
+                onSubmit={handleAskTyped}
+                disabled={activeRepoId === null || busy || isRecording}
+              />
+              <button
+                type="button"
+                className="voice-panel__stop"
+                onClick={handleStop}
+                disabled={!canStop}
+                aria-label="Stop the ghost and cancel the current request"
+              >
+                Stop
+              </button>
             </section>
           </aside>
 
@@ -468,7 +514,12 @@ export default function App() {
                 aria-label="Conversation history"
                 aria-live="polite"
               >
-                {turns.map((turn, i) => (
+                {turns.map((turn, i) => {
+                  const turnRepoId = turn.repoId ?? activeRepoId;
+                  const openDrawer = (sha: string) => {
+                    if (turnRepoId) setDrawer({ sha, turnId: turn.turnId, repoId: turnRepoId });
+                  };
+                  return (
                   <ChatBubble
                     key={turn.id}
                     ref={i === turns.length - 1 ? latestTurnRef : undefined}
@@ -476,10 +527,21 @@ export default function App() {
                     ghostText={turn.ghostText}
                     citations={turn.citations}
                     repoBaseUrl={REPO_BASE_URL || undefined}
-                    onReplay={() => replay(turn.id)}
-                    replayReady={turn.audio !== null}
-                  />
-                ))}
+                    onReplay={() => replay(turn.turnId ?? turn.ghostText)}
+                    replayReady={!busy}
+                    onCitationActivate={openDrawer}
+                  >
+                    {turn.timeline.length > 0 && (
+                      <Timeline
+                        entries={turn.timeline}
+                        unknowns={turn.unknowns}
+                        orderNote={turn.timelineNote}
+                        onNodeClick={openDrawer}
+                      />
+                    )}
+                  </ChatBubble>
+                  );
+                })}
               </div>
             )}
 
@@ -499,11 +561,18 @@ export default function App() {
         </div>
       </main>
 
+      <CommitDrawer
+        open={drawer !== null}
+        repoId={drawer?.repoId ?? ""}
+        sha={drawer?.sha ?? ""}
+        turnId={drawer?.turnId}
+        onClose={() => setDrawer(null)}
+      />
+
       {/* AudioPlayer is invisible; it only pumps audio to the browser. */}
       <AudioPlayer
         ref={audioPlayerRef}
         onError={handlePlayerError}
-        onPlaybackChange={setSpeaking}
       />
     </div>
   );

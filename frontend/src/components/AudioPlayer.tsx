@@ -7,18 +7,14 @@
  *
  * Usage:
  *   const ref = useRef<AudioPlayerHandle>(null);
- *   <AudioPlayer ref={ref} onError={(e) => console.error(e)} />
- *   ref.current?.play(stream);
+ *   <AudioPlayer ref={ref} />
+ *   await ref.current?.play(stream);   // resolves when playback ends or is stopped
+ *   ref.current?.stop();               // halts playback and releases resources
  *
- * Requirements: 4.1, 4.3, 4.5
+ * Requirements: 4.1, 4.3, 4.5, 12.2, 12.6
  */
 
-import {
-  forwardRef,
-  useImperativeHandle,
-  useRef,
-  useCallback,
-} from "react";
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef } from "react";
 
 // ---------------------------------------------------------------------------
 // Public handle type (exposed via forwardRef)
@@ -26,16 +22,17 @@ import {
 
 export interface AudioPlayerHandle {
   /**
-   * Begin streaming and playing audio from the given ReadableStream.
-   * If a stream is already playing it is aborted cleanly before the new
-   * one starts.
+   * Stream and play audio from the given ReadableStream. Any audio already
+   * playing is stopped first.
+   *
+   * The promise resolves when playback finishes or is stopped, and rejects
+   * when the stream cannot be played (unsupported MediaSource, stream error,
+   * or the browser rejecting `audio.play()`).
    */
-  play(stream: ReadableStream<Uint8Array>): void;
+  play(stream: ReadableStream<Uint8Array>): Promise<void>;
+  /** Abort the current stream, pause the element and release its resources. */
+  stop(): void;
 }
-
-// ---------------------------------------------------------------------------
-// Props
-// ---------------------------------------------------------------------------
 
 export interface AudioPlayerProps {
   onError?: (error: Error) => void;
@@ -43,239 +40,201 @@ export interface AudioPlayerProps {
   onPlaybackChange?: (playing: boolean) => void;
 }
 
-// ---------------------------------------------------------------------------
-// MIME type for the SourceBuffer
 // MediaSource requires an exact codec string; audio/mpeg covers MP3.
-// ---------------------------------------------------------------------------
-
 const MIME_TYPE = "audio/mpeg";
 
-// ---------------------------------------------------------------------------
-// Component
-// ---------------------------------------------------------------------------
+interface Session {
+  ctrl: AbortController;
+  mediaSource: MediaSource | null;
+  url: string | null;
+  resolve: () => void;
+  reject: (err: Error) => void;
+  settled: boolean;
+}
 
 const AudioPlayer = forwardRef<AudioPlayerHandle, AudioPlayerProps>(
   function AudioPlayer({ onError, onPlaybackChange }, ref) {
     const audioRef = useRef<HTMLAudioElement | null>(null);
+    const sessionRef = useRef<Session | null>(null);
+    const onErrorRef = useRef(onError);
+    onErrorRef.current = onError;
 
-    /**
-     * Each play() call gets its own AbortController. When a new play() arrives
-     * while the previous stream is still running, we abort the old controller
-     * which signals the pump loop to stop and tears down the old MediaSource.
-     */
-    const abortCtrlRef = useRef<AbortController | null>(null);
-
-    // -----------------------------------------------------------------------
-    // Core streaming logic
-    // -----------------------------------------------------------------------
-
-    const startStream = useCallback(
-      (stream: ReadableStream<Uint8Array>) => {
-        // Abort any in-flight stream from a prior play() call.
-        if (abortCtrlRef.current) {
-          abortCtrlRef.current.abort();
+    /** Tear down a session: abort the pump, release the element, MediaSource and URL. */
+    const teardown = useCallback((session: Session) => {
+      session.ctrl.abort();
+      const audio = audioRef.current;
+      if (audio && sessionRef.current === session) {
+        audio.pause();
+        audio.removeAttribute("src");
+        try {
+          audio.load();
+        } catch {
+          // jsdom and some browsers do not implement load(); ignore.
         }
-        const ctrl = new AbortController();
-        abortCtrlRef.current = ctrl;
-        const { signal } = ctrl;
-
-        const audio = audioRef.current;
-        if (!audio) {
-          onError?.(new Error("AudioPlayer: <audio> element is not mounted"));
-          return;
+      }
+      const ms = session.mediaSource;
+      if (ms && ms.readyState === "open") {
+        try {
+          ms.endOfStream();
+        } catch {
+          // Already closed or a SourceBuffer is mid-update.
         }
+      }
+      session.mediaSource = null;
+      if (session.url) {
+        URL.revokeObjectURL(session.url);
+        session.url = null;
+      }
+      if (sessionRef.current === session) sessionRef.current = null;
+      if (!session.settled) {
+        session.settled = true;
+        session.resolve();
+      }
+    }, []);
 
-        // Check MediaSource support before proceeding.
-        if (typeof MediaSource === "undefined") {
-          onError?.(new Error("AudioPlayer: MediaSource API is not supported in this browser"));
-          return;
-        }
+    const fail = useCallback(
+      (session: Session, error: Error) => {
+        if (session.settled) return;
+        if (session.ctrl.signal.aborted) return;
+        onErrorRef.current?.(error);
+        // Mark settled first so teardown() does not resolve the promise.
+        session.settled = true;
+        teardown(session);
+        session.reject(error);
+      },
+      [teardown],
+    );
 
-        if (!MediaSource.isTypeSupported(MIME_TYPE)) {
-          onError?.(new Error(`AudioPlayer: MIME type "${MIME_TYPE}" is not supported`));
-          return;
-        }
+    const stop = useCallback(() => {
+      const session = sessionRef.current;
+      if (session) teardown(session);
+    }, [teardown]);
 
-        // Revoke any previous object URL to avoid memory leaks.
-        const prevSrc = audio.src;
-        if (prevSrc && prevSrc.startsWith("blob:")) {
-          URL.revokeObjectURL(prevSrc);
-        }
+    const play = useCallback(
+      (stream: ReadableStream<Uint8Array>): Promise<void> => {
+        stop();
 
-        const mediaSource = new MediaSource();
-        audio.src = URL.createObjectURL(mediaSource);
+        return new Promise<void>((resolve, reject) => {
+          const ctrl = new AbortController();
+          const { signal } = ctrl;
+          const session: Session = {
+            ctrl,
+            mediaSource: null,
+            url: null,
+            resolve,
+            reject,
+            settled: false,
+          };
 
-        // ----------------------------------------------------------------
-        // Pump: reads chunks from the ReadableStream and feeds them into
-        // the SourceBuffer one at a time, waiting for each `updateend`
-        // event before appending the next chunk to avoid InvalidStateError.
-        // ----------------------------------------------------------------
+          const audio = audioRef.current;
+          if (!audio) {
+            const err = new Error("AudioPlayer: <audio> element is not mounted");
+            onErrorRef.current?.(err);
+            session.settled = true;
+            stream.cancel().catch(() => undefined);
+            reject(err);
+            return;
+          }
+          if (typeof MediaSource === "undefined" || !MediaSource.isTypeSupported(MIME_TYPE)) {
+            const err = new Error("AudioPlayer: audio/mpeg streaming is not supported in this browser");
+            onErrorRef.current?.(err);
+            session.settled = true;
+            stream.cancel().catch(() => undefined);
+            reject(err);
+            return;
+          }
 
-        const pump = async () => {
-          let sourceBuffer: SourceBuffer | null = null;
+          sessionRef.current = session;
+          const mediaSource = new MediaSource();
+          session.mediaSource = mediaSource;
+          session.url = URL.createObjectURL(mediaSource);
+          audio.src = session.url;
 
-          try {
-            // Wait for MediaSource to become open before adding a SourceBuffer.
-            await new Promise<void>((resolve, reject) => {
-              if (mediaSource.readyState === "open") {
-                resolve();
-                return;
-              }
-              const onOpen = () => {
-                mediaSource.removeEventListener("sourceopen", onOpen);
-                mediaSource.removeEventListener("error", onErr);
-                resolve();
-              };
-              const onErr = () => {
-                mediaSource.removeEventListener("sourceopen", onOpen);
-                mediaSource.removeEventListener("error", onErr);
-                reject(new Error("AudioPlayer: MediaSource failed to open"));
-              };
-              mediaSource.addEventListener("sourceopen", onOpen);
-              mediaSource.addEventListener("error", onErr);
+          // Resolve when the element finishes naturally.
+          const onEnded = () => {
+            audio.removeEventListener("ended", onEnded);
+            teardown(session);
+          };
+          audio.addEventListener("ended", onEnded);
+          signal.addEventListener("abort", () => audio.removeEventListener("ended", onEnded));
+
+          const startPlayback = () => {
+            if (signal.aborted || !audio.paused) return;
+            audio.play().catch((err: unknown) => {
+              fail(session, err instanceof Error ? err : new Error("Audio playback was rejected"));
             });
+          };
 
-            if (signal.aborted) return;
+          const pump = async () => {
+            await new Promise<void>((res, rej) => {
+              if (mediaSource.readyState === "open") return res();
+              mediaSource.addEventListener("sourceopen", () => res(), { once: true });
+              mediaSource.addEventListener(
+                "error",
+                () => rej(new Error("AudioPlayer: MediaSource failed to open")),
+                { once: true },
+              );
+            });
+            if (signal.aborted) {
+              stream.cancel().catch(() => undefined);
+              return;
+            }
 
-            sourceBuffer = mediaSource.addSourceBuffer(MIME_TYPE);
-
-            // Helper: wait for the SourceBuffer to finish its current update.
+            const sourceBuffer = mediaSource.addSourceBuffer(MIME_TYPE);
             const waitForUpdateEnd = () =>
-              new Promise<void>((resolve, reject) => {
-                if (!sourceBuffer!.updating) {
-                  resolve();
-                  return;
-                }
-                const onEnd = () => {
-                  sourceBuffer!.removeEventListener("updateend", onEnd);
-                  sourceBuffer!.removeEventListener("error", onErr);
-                  resolve();
-                };
-                const onErr = () => {
-                  sourceBuffer!.removeEventListener("updateend", onEnd);
-                  sourceBuffer!.removeEventListener("error", onErr);
-                  reject(new Error("AudioPlayer: SourceBuffer update error"));
-                };
-                sourceBuffer!.addEventListener("updateend", onEnd);
-                sourceBuffer!.addEventListener("error", onErr);
+              new Promise<void>((res, rej) => {
+                if (!sourceBuffer.updating) return res();
+                sourceBuffer.addEventListener("updateend", () => res(), { once: true });
+                sourceBuffer.addEventListener(
+                  "error",
+                  () => rej(new Error("AudioPlayer: SourceBuffer update error")),
+                  { once: true },
+                );
               });
 
             const reader = stream.getReader();
-
+            const onAbort = () => {
+              reader.cancel().catch(() => undefined);
+            };
+            signal.addEventListener("abort", onAbort);
             try {
-              while (true) {
-                if (signal.aborted) break;
-
+              while (!signal.aborted) {
                 const { done, value } = await reader.read();
-
-                if (signal.aborted) {
-                  reader.cancel();
-                  break;
-                }
-
-                if (done) break;
-
-                // Wait for any pending update before appending the next chunk.
+                if (done || signal.aborted) break;
                 await waitForUpdateEnd();
-                if (signal.aborted) {
-                  reader.cancel();
-                  break;
-                }
-
-                // Slice to guarantee a plain ArrayBuffer (TypeScript strict
-                // lib rejects Uint8Array<ArrayBufferLike> as BufferSource).
-                sourceBuffer.appendBuffer(value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength) as ArrayBuffer);
-
-                // Start playback as soon as the first chunk is buffered.
-                if (audio.paused && audio.readyState >= 2 /* HAVE_CURRENT_DATA */) {
-                  audio.play().catch(() => {
-                    // Autoplay may be blocked; not fatal — user can interact.
-                  });
-                }
+                if (signal.aborted) break;
+                sourceBuffer.appendBuffer(
+                  value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength) as ArrayBuffer,
+                );
+                if (audio.readyState >= 2) startPlayback();
               }
-
-              // All chunks consumed — wait for the last update to finish then
-              // signal end-of-stream so the browser knows the response is complete.
               if (!signal.aborted && mediaSource.readyState === "open") {
                 await waitForUpdateEnd();
                 mediaSource.endOfStream();
-              }
-
-              // Trigger playback if it hasn't started yet (small responses).
-              if (!signal.aborted && audio.paused) {
-                audio.play().catch(() => {
-                  // Autoplay policy; non-fatal.
-                });
+                startPlayback();
               }
             } finally {
-              reader.releaseLock();
-            }
-          } catch (err) {
-            if (signal.aborted) {
-              // Intentional abort — not an error worth surfacing.
-              return;
-            }
-            const error =
-              err instanceof Error
-                ? err
-                : new Error("AudioPlayer: unknown streaming error");
-            onError?.(error);
-
-            // Try to end the stream cleanly so the <audio> element is not
-            // left in a broken state.
-            try {
-              if (mediaSource.readyState === "open") {
-                mediaSource.endOfStream("decode");
+              signal.removeEventListener("abort", onAbort);
+              try {
+                reader.releaseLock();
+              } catch {
+                // A cancel may still be pending.
               }
-            } catch {
-              // Ignore secondary errors during cleanup.
             }
-          }
-        };
+          };
 
-        // Start pumping. Errors surface via onError, not unhandled rejections.
-        pump().catch((err: unknown) => {
-          if (!signal.aborted) {
-            onError?.(
-              err instanceof Error
-                ? err
-                : new Error("AudioPlayer: pump failure")
-            );
-          }
-        });
-
-        // If the caller aborts mid-stream, also pause the audio element.
-        signal.addEventListener("abort", () => {
-          audio.pause();
-          if (mediaSource.readyState === "open") {
-            try {
-              mediaSource.endOfStream();
-            } catch {
-              // Already closed.
-            }
-          }
+          pump().catch((err: unknown) => {
+            fail(session, err instanceof Error ? err : new Error("AudioPlayer: streaming failure"));
+          });
         });
       },
-      [onError]
+      [stop, teardown, fail],
     );
 
-    // -----------------------------------------------------------------------
-    // Expose play() to the parent via ref
-    // -----------------------------------------------------------------------
+    useImperativeHandle(ref, () => ({ play, stop }), [play, stop]);
 
-    useImperativeHandle(
-      ref,
-      () => ({
-        play(stream: ReadableStream<Uint8Array>) {
-          startStream(stream);
-        },
-      }),
-      [startStream]
-    );
-
-    // -----------------------------------------------------------------------
-    // Render — a plain <audio> element; styling is left to the parent.
-    // -----------------------------------------------------------------------
+    // Release everything when the component unmounts.
+    useEffect(() => stop, [stop]);
 
     return (
       <audio
@@ -288,7 +247,7 @@ const AudioPlayer = forwardRef<AudioPlayerHandle, AudioPlayerProps>(
         onEmptied={() => onPlaybackChange?.(false)}
       />
     );
-  }
+  },
 );
 
 AudioPlayer.displayName = "AudioPlayer";

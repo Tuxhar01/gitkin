@@ -44,6 +44,29 @@ button.citation-badge {
   font-weight: 600;
 }
 
+.citation-badge-group {
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+}
+
+button.citation-badge--open {
+  cursor: pointer;
+  margin-right: 0;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+button.citation-badge--copy-mini {
+  cursor: copy;
+  margin-left: 0;
+  padding: 0 5px;
+  border-left: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  font-size: 11px;
+}
+
 a.citation-badge:hover,
 button.citation-badge:hover {
   background: #3b2873;

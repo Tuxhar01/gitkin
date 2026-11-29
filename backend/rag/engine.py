@@ -56,6 +56,13 @@ class RAGResponse:
     unknowns: list[str] = field(default_factory=list)
     # True when the question asked about history, so evidence was expanded and ordered by date.
     history: bool = False
+    # Per cited SHA: the (sanitized) excerpt shown to the model, its message and files.
+    evidence: dict[str, dict] = field(default_factory=dict)
+    # Every commit given to the model, in prompt order (cited or not).
+    retrieved_shas: list[str] = field(default_factory=list)
+    # Set by the API layer: id of the stored turn (GET /turns/{id}) and the repository answered.
+    turn_id: str = ""
+    repo_id: str = ""
 
 
 def _load_persona(persona_path: str) -> str:
@@ -194,6 +201,11 @@ class RAG_Engine:
         )
         self.last_retrieval = None
 
+    @property
+    def repo_id(self) -> str | None:
+        meta = getattr(self._collection, "metadata", None)
+        return meta.get("repo_id") if isinstance(meta, dict) else None
+
     def describe_commits(self, shas: list[str]) -> list[dict]:
         """Display details for each commit of THIS repository in *shas*; others are omitted."""
         unique = list(dict.fromkeys(shas))
@@ -322,4 +334,7 @@ class RAG_Engine:
             timeline=build_timeline(result.claims, {c.sha: retrieval.meta.get(c.sha, {}) for c in commits}),
             unknowns=result.unknowns,
             history=retrieval.history,
+            evidence={c.sha: {"excerpt": c.diff, "message": c.message, "files": c.file_paths}
+                      for c in commits if c.sha in result.cited_shas},
+            retrieved_shas=[c.sha for c in commits],
         )

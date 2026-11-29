@@ -564,3 +564,27 @@
     flex-direction: column;
   }
 }
+
+/* Stop control and per-turn timeline spacing */
+.voice-panel__stop {
+  margin-top: 12px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: rgba(255, 255, 255, 0.04);
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.voice-panel__stop:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.voice-panel__stop:focus-visible {
+  outline: 2px solid #a78bfa;
+  outline-offset: 2px;
+}
