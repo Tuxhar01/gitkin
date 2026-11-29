@@ -41,7 +41,10 @@ except PersonaFileNotFoundError as exc:
     logger.error("Persona prompt file missing: %s", exc)
     sys.exit(1)
 
-app = FastAPI(title="NecroCommit")
+app = FastAPI(
+    title="GitKin",
+    description="GitKin: Your codebase. Your companion. Ask a repository's Git history questions by voice or text and get answers backed by verified commit evidence.",
+)
 configure_cors(app)
 app.include_router(audio_router)
 app.include_router(tts_router)

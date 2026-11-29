@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Secret leak scanner for NecroCommit.
+"""Secret leak scanner for GitKin.
 
 Accepts a file path as sys.argv[1], reads it line by line, and scans for
 patterns that commonly indicate leaked secrets:
-  - sk-  (OpenAI-style API key prefix)
+  - sk-  (secret-key prefix followed by an alphanumeric character)
   - Bearer  (Authorization header token)
   - hex strings of 32 or more characters
 

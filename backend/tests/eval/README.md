@@ -1,6 +1,6 @@
 # Phase 1 evaluation harness
 
-A reproducible baseline for NecroCommit's ingestion, retrieval and grounded answers.
+A reproducible baseline for GitKin's ingestion, retrieval and grounded answers.
 It measures the pipeline as it is; it does not change ingestion, retrieval,
 citation validation or grounding logic.
 

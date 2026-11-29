@@ -89,7 +89,7 @@ const ChatBubble = forwardRef<HTMLDivElement, ChatBubbleProps>(function ChatBubb
       <div className="chat-bubble__turn chat-bubble__turn--user">
         <div className="chat-bubble__bubble chat-bubble__bubble--user">
           <p className="chat-bubble__text">
-            {userText || <em className="chat-bubble__muted">(the ghost caught no words)</em>}
+            {userText || <em className="chat-bubble__muted">(Kin caught no words)</em>}
           </p>
         </div>
         <span className="chat-bubble__label" aria-hidden="true">
@@ -99,14 +99,14 @@ const ChatBubble = forwardRef<HTMLDivElement, ChatBubbleProps>(function ChatBubb
 
       <div className="chat-bubble__turn chat-bubble__turn--ghost">
         <span className="chat-bubble__label" aria-hidden="true">
-          Ghost
+          Kin
         </span>
-        <div className="chat-bubble__bubble chat-bubble__bubble--ghost" aria-label="Ghost response">
+        <div className="chat-bubble__bubble chat-bubble__bubble--ghost" aria-label="Kin response">
           <p className="chat-bubble__text">
             {ghostNodes.length > 0 ? (
               ghostNodes
             ) : (
-              <em className="chat-bubble__muted">(the ghost answered only in sound)</em>
+              <em className="chat-bubble__muted">(Kin answered only in sound)</em>
             )}
           </p>
           {children}
@@ -117,7 +117,7 @@ const ChatBubble = forwardRef<HTMLDivElement, ChatBubbleProps>(function ChatBubb
                 className="chat-bubble__replay"
                 onClick={onReplay}
                 disabled={!replayReady}
-                aria-label="Replay the ghost's answer"
+                aria-label="Replay Kin's answer"
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                   <path d="M8 5v14l11-7z" />

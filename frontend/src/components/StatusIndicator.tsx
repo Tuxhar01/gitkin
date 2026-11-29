@@ -115,7 +115,7 @@ const WAVE_BARS = [0, 1, 2, 3, 4, 5, 6];
 const STATE_CONFIG: Record<StatusState, StateConfig> = {
   idle: {
     icon: <IdleIcon />,
-    label: "The ghost is waiting",
+    label: "Kin is ready",
     modifier: "idle",
   },
   listening: {
@@ -135,12 +135,12 @@ const STATE_CONFIG: Record<StatusState, StateConfig> = {
   },
   speaking: {
     icon: <SpeakingIcon />,
-    label: "The ghost is speaking…",
+    label: "Kin is speaking…",
     modifier: "speaking",
   },
   error: {
     icon: <ErrorIcon />,
-    label: "The séance failed",
+    label: "Something went wrong",
     modifier: "error",
   },
 };

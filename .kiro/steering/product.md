@@ -1,0 +1,23 @@
+## GitKin Product
+
+GitKin lets a user question a Git repository's history by voice or text. Tagline: "Your codebase. Your companion." The first-person answerer is the Kin persona, the voice of GitKin. Never show the old name "NecroCommit" in user-visible copy.
+
+### Brand palette
+- Accent: lavender `#A18AE2`
+- Background: obsidian `#0D0B14`
+- Wordmark: "Git" filled `#F5F5F7`; "K" filled with a vertical linear gradient from `#EEEAF7` to `#9478D9`
+- No glow, neon, drop shadow, metallic effect, `filter`, or vertical divider on brand elements
+- Keep contrast high. The logo renders only on dark surfaces.
+
+### Non-negotiables
+- **Per-repo isolation.** Each repository has its own ChromaDB collection. Retrieval, citation checks and commit lookups see only the active repository.
+- **Evidence contract.** Every claim cites retrieved commits with a verbatim quote. The server verifies SHAs, quotes and numbers, drops what fails, and refuses when nothing survives. Order never implies causation.
+- **No committed secrets.** `GROQ_API_KEY` lives in `backend/.env`, which is git-ignored. Never print or commit keys. Credentials in commit text are redacted.
+- **Never touch `backend/chroma_data/`.** Do not edit, delete or rename it, or any collection name.
+- **Persistent identifiers stay.** Routes, response fields, headers (`X-Transcript` and the rest), env var names and `repo_id` logic do not change with branding.
+
+### Data disclosure (keep the README accurate)
+- Embeddings are local (ChromaDB all-MiniLM-L6-v2 ONNX). Nothing is sent for embeddings.
+- Groq receives the recorded audio (Whisper), the question text and the retrieved commit or diff excerpts (LLM).
+- edge-tts sends answer text to Microsoft's Edge online TTS service.
+- `REPO_ALLOWED_ROOTS` optionally restricts which folders `/ingest` may read.

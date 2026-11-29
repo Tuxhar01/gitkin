@@ -204,7 +204,7 @@ export default function MicRecorder({
     ? "Listening… press again to send"
     : isRequesting
       ? "Waiting for microphone permission…"
-      : "Press to ask the ghost";
+      : "Press to ask Kin";
 
   const ariaLabel = isRecording ? "Stop recording" : "Start recording";
 

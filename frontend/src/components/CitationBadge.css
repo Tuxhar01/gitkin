@@ -91,7 +91,7 @@ button.citation-badge:active {
 }
 
 .citation-badge:focus-visible {
-  outline: 2px solid var(--accent-3, #c4b5fd);
+  outline: 2px solid var(--accent, #A18AE2);
   outline-offset: 2px;
 }
 

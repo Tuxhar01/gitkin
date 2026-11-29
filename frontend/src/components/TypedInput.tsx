@@ -43,7 +43,7 @@ export default function TypedInput({ onSubmit, disabled = false }: TypedInputPro
           type="submit"
           className="typed-input__submit"
           disabled={!canSubmit}
-          aria-label="Ask the ghost this question"
+          aria-label="Ask Kin this question"
         >
           Ask
         </button>

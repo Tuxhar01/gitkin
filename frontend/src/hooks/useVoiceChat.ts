@@ -94,6 +94,11 @@ export interface VoiceChatState {
   stop: () => void;
   /** Speak a prior answer again (by turn id) or arbitrary text. Calls only `speak`. */
   replay: (turnIdOrText: string) => void;
+  /**
+   * Replace the conversation with restored turns (e.g. from storage).
+   * Cancels anything in flight and never plays audio.
+   */
+  hydrate: (restored: VoiceTurn[]) => void;
 }
 
 // ---------------------------------------------------------------------------
@@ -103,7 +108,7 @@ export interface VoiceChatState {
 const SHA_MARKER_RE = /\[SHA:[0-9a-f]{40}\]/g;
 /** Server limit for POST /tts/stream. */
 const MAX_SPEECH_CHARS = 6000;
-const NO_AUDIO_NOTICE = "The ghost's voice failed, so the answer is shown as text only.";
+const NO_AUDIO_NOTICE = "Kin's voice failed, so the answer is shown as text only.";
 
 function isAbort(err: unknown): boolean {
   return err instanceof Error && err.name === "AbortError";
@@ -334,6 +339,17 @@ export function useVoiceChat(
     setErrorMessage(null);
   }, [cancelCurrent]);
 
+  const hydrate = useCallback(
+    (restored: VoiceTurn[]) => {
+      cancelCurrent();
+      setTurns(restored);
+      setStatus("idle");
+      setErrorMessage(null);
+      setNotice(null);
+    },
+    [cancelCurrent],
+  );
+
   const startRecording = useCallback(() => {
     if (statusRef.current !== "idle" && statusRef.current !== "error") return;
     cancelCurrent();
@@ -385,5 +401,6 @@ export function useVoiceChat(
     askTyped,
     stop,
     replay,
+    hydrate,
   };
 }

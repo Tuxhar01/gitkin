@@ -31,7 +31,7 @@
 
 .typed-input__field:focus-visible,
 .typed-input__submit:focus-visible {
-  outline: 2px solid #a78bfa;
+  outline: 2px solid var(--accent, #A18AE2);
   outline-offset: 2px;
 }
 

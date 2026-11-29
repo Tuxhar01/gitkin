@@ -140,7 +140,7 @@
 }
 
 .chat-bubble__replay:focus-visible {
-  outline: 2px solid var(--accent-2, #a78bfa);
+  outline: 2px solid var(--accent, #A18AE2);
   outline-offset: 2px;
 }
 

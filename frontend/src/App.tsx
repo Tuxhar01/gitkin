@@ -1,7 +1,7 @@
 /**
  * App.tsx
  *
- * Root component for NecroCommit. Composes all frontend pieces:
+ * Root component for GitKin. Composes all frontend pieces:
  *
  *  - Ingest panel: repo_path input → POST /api/ingest
  *  - Voice panel:  MicRecorder + AudioPlayer + StatusIndicator + conversation history
@@ -9,15 +9,32 @@
  * Requirements: 2.1, 3.3, 4.1
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
 import AudioPlayer, { type AudioPlayerHandle } from "./components/AudioPlayer";
 import ChatBubble from "./components/ChatBubble";
 import CommitDrawer from "./components/CommitDrawer";
+import Logo from "./components/Logo";
 import MicRecorder from "./components/MicRecorder";
 import Timeline from "./components/Timeline";
 import TypedInput from "./components/TypedInput";
 import StatusIndicator from "./components/StatusIndicator";
-import { useVoiceChat } from "./hooks/useVoiceChat";
+import { listRepos, type CitedCommit } from "./api/client";
+import { useVoiceChat, type VoiceTurn } from "./hooks/useVoiceChat";
+import {
+  loadActiveRepo,
+  loadTurns,
+  resolveActiveRepo,
+  saveActiveRepo,
+  saveTurns,
+  type StoredTurn,
+} from "./lib/storage";
+import {
+  describeIngestPhase,
+  ingestPhaseReducer,
+  initialIngestState,
+  isIngestRunning,
+  mapIngestError,
+} from "./lib/ingestPhase";
 import "./App.css";
 
 // ---------------------------------------------------------------------------
@@ -44,66 +61,70 @@ interface IngestResult {
 // ---------------------------------------------------------------------------
 
 /**
- * Turn raw backend / browser error text into ghostly but still actionable copy.
+ * Turn raw backend / browser error text into friendly, actionable copy in the Kin voice.
  * Unknown messages are passed through with a friendly prefix so no detail is lost.
  */
-function ghostlyError(message: string): string {
+function kinError(message: string): string {
   switch (message) {
     case "Audio payload is empty":
-      return "The ghost heard only silence. Hold the mic a little longer, then press it again to send.";
+      return "Kin heard only silence. Hold the mic a little longer, then press it again to send.";
     case "Audio payload is not a valid WebM file":
       return "That recording was unreadable. Press the mic and ask again.";
     case "Transcription service unavailable":
-      return "The ghost could not make out your words. Try again in a moment.";
+      return "Kin could not make out your words. Try again in a moment.";
     case "Speech synthesis service unavailable":
-      return "The ghost has lost its voice. Try again in a moment.";
+      return "Kin has lost its voice. Try again in a moment.";
     case "Response contained unverifiable citations; no answer produced":
-      return "The ghost won't answer without proof. Try rephrasing your question.";
+      return "Kin won't answer without proof. Try rephrasing your question.";
     case "The language model is rate-limited. Try again shortly.":
-      return "The ghost is out of breath (rate-limited). Wait a minute, then ask again.";
+      return "Kin is rate-limited. Wait a minute, then ask again.";
     case "Transcription is rate-limited. Try again shortly.":
-      return "The ghost needs a breather before it can listen again. Wait a minute, then ask.";
+      return "Kin needs a short break before it can listen again. Wait a minute, then ask.";
     case "The language model is unavailable right now. Try again shortly.":
-      return "The ghost can't reach its oracle right now. Try again in a moment.";
+      return "Kin can't reach its language model right now. Try again in a moment.";
     case "The commit store is unavailable right now. Try again shortly.":
-      return "The crypt of commits is sealed right now. Try again in a moment.";
+      return "The commit store is unavailable right now. Try again in a moment.";
     case "Several repositories are ingested. Choose one with repo_id.":
-      return "Several haunted repositories are on file. Ingest the one you want again to select it, then ask.";
+      return "Several repositories are on file. Ingest the one you want again to select it, then ask.";
     case "Unknown repository. Ingest it first or choose one from GET /repos.":
-      return "That repository has been exorcised. Ingest it again, then ask.";
+      return "Kin does not know that repository. Ingest it again, then ask.";
     case "Audio recording is too large":
-      return "That recording is too long for the ghost. Keep your question short and try again.";
+      return "That recording is too long for Kin. Keep your question short and try again.";
     case "repo_path is required":
       return "Enter the repository's full path first.";
     case "Network and device paths are not allowed":
-      return "The ghost only haunts local folders. Use a local path.";
+      return "Kin only reads local folders. Use a local path.";
     case "repo_path is outside the allowed repository roots":
       return "That folder is outside the repositories this server is allowed to read.";
     case "Failed to fetch":
     case "Network error.":
-      return "The ghost can't reach its crypt. Check that the backend is running on port 8000, then try again.";
+      return "Kin can't reach the backend. Check that the backend is running on port 8000, then try again.";
   }
   if (message.startsWith("repo_path must be an absolute path")) {
     return "Use the repository's full path, for example C:\\Users\\you\\code\\project.";
   }
   if (/permission|NotAllowed|denied/i.test(message)) {
-    return "The ghost can't hear you. Allow microphone access in your browser, then press the mic again.";
+    return "Kin can't hear you. Allow microphone access in your browser, then press the mic again.";
   }
-  return `The séance hit a snag: ${message}`;
+  return `Kin hit a snag: ${message}`;
 }
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
-async function postIngest(
-  repoPath: string,
-): Promise<{ ok: true; result: IngestResult } | { ok: false; message: string }> {
+type IngestOutcome =
+  | { ok: true; result: IngestResult }
+  | { ok: false; aborted: true }
+  | { ok: false; aborted?: false; status: number; message: string };
+
+async function postIngest(repoPath: string, signal?: AbortSignal): Promise<IngestOutcome> {
   try {
     const response = await fetch("/api/ingest", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ repo_path: repoPath }),
+      signal,
     });
 
     if (!response.ok) {
@@ -116,17 +137,68 @@ async function postIngest(
       } catch {
         // body was not JSON
       }
-      return { ok: false, message: detail };
+      return { ok: false, status: response.status, message: detail };
     }
 
     const result = (await response.json()) as IngestResult;
     return { ok: true, result };
   } catch (err) {
+    if (signal?.aborted || (err instanceof Error && err.name === "AbortError")) {
+      return { ok: false, aborted: true };
+    }
     return {
       ok: false,
+      status: 0,
       message: err instanceof Error ? err.message : "Network error.",
     };
   }
+}
+
+// ---------------------------------------------------------------------------
+// Turn persistence helpers (text and metadata only, never audio)
+// ---------------------------------------------------------------------------
+
+function toStoredTurn(turn: VoiceTurn, repoId: string): StoredTurn {
+  return {
+    turnId: turn.turnId,
+    repoId,
+    question: turn.userText,
+    answer: turn.ghostText,
+    citations: turn.citations.map((c) => c.sha),
+    timeline: turn.timeline,
+    at: Date.now(),
+    status: turn.status,
+    timelineNote: turn.timelineNote,
+    unknowns: turn.unknowns,
+  };
+}
+
+function fromStoredTurn(stored: StoredTurn): VoiceTurn {
+  const bySha = new Map(stored.timeline.map((t) => [t.sha, t]));
+  const citations: CitedCommit[] = stored.citations.map((sha) => {
+    const entry = bySha.get(sha);
+    return {
+      sha,
+      short_sha: sha.slice(0, 7),
+      message: entry?.subject,
+      author: entry?.author,
+      timestamp: entry?.timestamp,
+    };
+  });
+  return {
+    id: stored.turnId,
+    turnId: stored.turnId,
+    repoId: stored.repoId,
+    userText: stored.question,
+    ghostText: stored.answer,
+    citations,
+    status: stored.status ?? "answered",
+    timeline: stored.timeline,
+    timelineNote: stored.timelineNote ?? "",
+    unknowns: stored.unknowns ?? [],
+    // No audio is stored; replay fetches speech again through speak(text).
+    audioState: "none",
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -191,23 +263,8 @@ function TopBar({ repo }: { repo: RepoState }) {
     <header className="topbar">
       <div className="topbar__inner">
         <div className="topbar__brand">
-          <svg className="topbar__mark" viewBox="0 0 28 28" aria-hidden="true" focusable="false">
-            <defs>
-              <linearGradient id="nc-mark" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stopColor="#a78bfa" />
-                <stop offset="1" stopColor="#6d28d9" />
-              </linearGradient>
-            </defs>
-            <rect width="28" height="28" rx="8" fill="url(#nc-mark)" />
-            <path
-              d="M14 6.5a6 6 0 0 0-6 6V21l2-1.4 2 1.4 2-1.4 2 1.4 2-1.4 2 1.4v-8.5a6 6 0 0 0-6-6z"
-              fill="#fff"
-              fillOpacity="0.95"
-            />
-            <circle cx="11.6" cy="12.8" r="1.25" fill="#4c1d95" />
-            <circle cx="16.4" cy="12.8" r="1.25" fill="#4c1d95" />
-          </svg>
-          <span className="topbar__name">NecroCommit</span>
+          <Logo variant="wordmark" size={24} className="topbar__logo" />
+          <span className="topbar__tagline">Your codebase. Your companion.</span>
         </div>
 
         <div className="topbar__actions">
@@ -232,40 +289,73 @@ function TopBar({ repo }: { repo: RepoState }) {
 // ---------------------------------------------------------------------------
 
 interface IngestPanelProps {
+  repo: RepoState;
   onRepoChange: (repo: RepoState) => void;
 }
 
-function IngestPanel({ onRepoChange }: IngestPanelProps) {
+function IngestPanel({ repo, onRepoChange }: IngestPanelProps) {
   const [repoPath, setRepoPath] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [ingest, dispatch] = useReducer(ingestPhaseReducer, initialIngestState);
+  const loading = isIngestRunning(ingest);
   const [feedback, setFeedback] = useState<{
     kind: "success" | "error";
     text: string;
     stats?: IngestResult;
   } | null>(null);
 
+  // The in-flight request's controller, and the repo state to restore on cancel.
+  const abortRef = useRef<AbortController | null>(null);
+  const repoRef = useRef(repo);
+  repoRef.current = repo;
+  const previousRepoRef = useRef<RepoState>(repo);
+
+  // Elapsed seconds: one interval while a request is in flight, always cleaned up.
+  useEffect(() => {
+    if (!loading) return;
+    const id = window.setInterval(() => dispatch({ type: "tick" }), 1000);
+    return () => window.clearInterval(id);
+  }, [loading]);
+
+  // Stop waiting if the panel unmounts mid-request.
+  useEffect(() => () => abortRef.current?.abort(), []);
+
+  const handleCancel = useCallback(() => {
+    abortRef.current?.abort();
+  }, []);
+
   const handleSubmit = useCallback(
     async (e: React.FormEvent) => {
       e.preventDefault();
       const path = repoPath.trim();
-      if (!path) return;
+      if (!path || loading) return;
 
-      setLoading(true);
+      const controller = new AbortController();
+      abortRef.current = controller;
+      previousRepoRef.current = repoRef.current;
+
+      dispatch({ type: "submit" });
       setFeedback(null);
       onRepoChange({ kind: "ingesting" });
 
-      const res = await postIngest(path);
+      // /ingest is synchronous, so the client has no real progress to report.
+      // "Validating path" is shown briefly while the request goes out, then "indexing".
+      const pending = postIngest(path, controller.signal);
+      const phaseTimer = window.setTimeout(() => dispatch({ type: "dispatched" }), 250);
+      const res = await pending;
+      window.clearTimeout(phaseTimer);
+      if (abortRef.current === controller) abortRef.current = null;
 
       if (res.ok) {
+        dispatch({ type: "succeeded", commits: res.result.ingested + res.result.skipped });
         const { ingested, skipped, errors } = res.result;
         const summary =
-          `The ghost absorbed ${ingested} new commit${ingested !== 1 ? "s" : ""}, ` +
-          `skipped ${skipped} it already knew` +
+          `Kin read ${ingested} new commit${ingested !== 1 ? "s" : ""}, ` +
+          `skipped ${skipped} already known` +
           (errors.length > 0 ? `, and ${errors.length} could not be read` : "") +
           ".";
         setFeedback({
           kind: "success",
-          text: `${summary} Now press the mic below and ask away.`,
+          text: `${summary} Now ask Kin about this repository.`,
           stats: res.result,
         });
         onRepoChange({
@@ -275,20 +365,25 @@ function IngestPanel({ onRepoChange }: IngestPanelProps) {
           repoId: res.result.repo_id ?? null,
         });
       } else {
-        setFeedback({ kind: "error", text: ghostlyError(res.message) });
-        onRepoChange({ kind: "error" });
+        if (res.aborted) {
+          dispatch({ type: "cancelled" });
+          onRepoChange(previousRepoRef.current);
+        } else {
+          const error = mapIngestError(res.status, res.message);
+          dispatch({ type: "failed", error });
+          setFeedback({ kind: "error", text: error.message });
+          onRepoChange({ kind: "error" });
+        }
       }
-
-      setLoading(false);
     },
-    [repoPath, onRepoChange],
+    [repoPath, loading, onRepoChange],
   );
 
   return (
     <section className="card ingest-panel" aria-label="Ingest repository">
       <div className="card__header">
         <span className="card__step" aria-hidden="true">01</span>
-        <h2 className="ingest-panel__heading">Step 1: Feed the ghost a repository</h2>
+        <h2 className="ingest-panel__heading">Step 1: Give Kin a repository</h2>
       </div>
       <form className="ingest-panel__form" onSubmit={handleSubmit}>
         <label className="ingest-panel__label" htmlFor="repo-path">
@@ -316,10 +411,35 @@ function IngestPanel({ onRepoChange }: IngestPanelProps) {
               .join(" ")}
             disabled={loading || repoPath.trim() === ""}
           >
-            {loading ? "Digging up commits…" : "Ingest"}
+            {loading ? "Reading commits…" : "Ingest"}
           </button>
         </div>
       </form>
+
+      {/* Announces phase changes. Errors are announced by their own role="alert". */}
+      <div className="sr-only" role="status" aria-live="polite" data-testid="ingest-live">
+        {ingest.phase === "failed" ? "" : describeIngestPhase(ingest)}
+      </div>
+
+      {loading && (
+        <div className="ingest-progress">
+          <p className="ingest-progress__text">
+            {describeIngestPhase(ingest)} <span className="ingest-progress__elapsed">{ingest.elapsed}s elapsed</span>
+          </p>
+          <p className="ingest-progress__note">
+            Cancel only stops Kin from waiting. The server may finish indexing in the background.
+          </p>
+          <button type="button" className="ingest-progress__cancel" onClick={handleCancel}>
+            Cancel
+          </button>
+        </div>
+      )}
+
+      {ingest.phase === "cancelled" && (
+        <p className="ingest-panel__feedback ingest-panel__feedback--error ingest-panel__feedback-text">
+          {describeIngestPhase(ingest)}
+        </p>
+      )}
 
       {feedback && (
         <div
@@ -367,10 +487,58 @@ export default function App() {
   const [repo, setRepo] = useState<RepoState>({ kind: "unknown" });
   const activeRepoId = repo.kind === "ingested" ? repo.repoId : null;
 
-  const { status, errorMessage, notice, turns, onBlobReady, askTyped, stop, replay } = useVoiceChat(
-    audioPlayerRef,
-    activeRepoId,
-  );
+  const { status, errorMessage, notice, turns, onBlobReady, askTyped, stop, replay, hydrate } =
+    useVoiceChat(audioPlayerRef, activeRepoId);
+
+  // On load, restore the saved repository only if GET /repos still lists it.
+  // A failure here is silent: the app behaves as if nothing was saved.
+  useEffect(() => {
+    const ctrl = new AbortController();
+    listRepos(ctrl.signal)
+      .then((repos) => {
+        const saved = loadActiveRepo();
+        if (saved === null) return;
+        const resolved = resolveActiveRepo(saved, repos.map((r) => r.repo_id));
+        if (resolved === null) {
+          saveActiveRepo(null);
+          return;
+        }
+        const entry = repos.find((r) => r.repo_id === resolved);
+        // Never override what the user did while the request was in flight.
+        setRepo((prev) =>
+          prev.kind === "unknown"
+            ? {
+                kind: "ingested",
+                name: entry?.name ?? null,
+                commits: entry?.commit_count ?? null,
+                repoId: resolved,
+              }
+            : prev,
+        );
+      })
+      .catch(() => undefined);
+    return () => ctrl.abort();
+  }, []);
+
+  // Remember the selected repository.
+  useEffect(() => {
+    if (activeRepoId !== null) saveActiveRepo(activeRepoId);
+  }, [activeRepoId]);
+
+  // Show only the active repository's turns. Layout effect so the previous
+  // repository's turns are never painted under the new one.
+  useLayoutEffect(() => {
+    hydrate(activeRepoId === null ? [] : loadTurns(activeRepoId).map(fromStoredTurn));
+  }, [activeRepoId, hydrate]);
+
+  // Save the active repository's turns whenever they change. Turns of another
+  // repository (still in state for one render during a switch) are skipped.
+  useEffect(() => {
+    if (activeRepoId === null) return;
+    const own = turns.filter((t) => t.repoId === activeRepoId && t.status !== "not_ingested");
+    if (own.length === 0) return;
+    saveTurns(activeRepoId, own.map((t) => toStoredTurn(t, activeRepoId)));
+  }, [turns, activeRepoId]);
 
   // Recording state lives in MicRecorder; mirror it here for status and Stop.
   const [isRecording, setIsRecording] = useState(false);
@@ -401,7 +569,7 @@ export default function App() {
 
   // Compose the status and message for StatusIndicator, merging hook + mic error.
   const rawError = errorMessage ?? micError;
-  const displayError = rawError ? ghostlyError(rawError) : null;
+  const displayError = rawError ? kinError(rawError) : null;
   const displayStatus = isRecording
     ? "listening"
     : displayError && status === "idle"
@@ -452,19 +620,22 @@ export default function App() {
 
   return (
     <div className="app">
+      <a className="skip-link" href="#main">
+        Skip to main content
+      </a>
       <TopBar repo={repo} />
 
-      <main className="workspace">
+      <main className="workspace" id="main" tabIndex={-1}>
         <div className="workspace__intro">
-          <h1 className="app__title">Question the ghost in your git history</h1>
+          <h1 className="app__title">Ask Kin about your git history</h1>
           <p className="app__subtitle">
-            Every repository is haunted by the engineer who wrote it. Ingest a repo, then ask the ghost why things are the way they are.
+            Every repository remembers why it changed. Ingest a repo, then ask Kin and get answers that cite the commits.
           </p>
         </div>
 
         <div className="workspace__grid">
           <aside className="workspace__rail">
-            <IngestPanel onRepoChange={setRepo} />
+            <IngestPanel repo={repo} onRepoChange={setRepo} />
 
             <section className="card voice-panel" aria-label="Voice chat">
               <div className="card__header">
@@ -493,7 +664,7 @@ export default function App() {
                 className="voice-panel__stop"
                 onClick={handleStop}
                 disabled={!canStop}
-                aria-label="Stop the ghost and cancel the current request"
+                aria-label="Stop Kin and cancel the current request"
               >
                 Stop
               </button>
@@ -547,13 +718,11 @@ export default function App() {
 
             {turns.length === 0 && (
               <div className="transcript__empty">
-                <svg className="transcript__ghost" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
-                  <path d="M24 6c-8.3 0-15 6.7-15 15v21l5-3.5 5 3.5 5-3.5 5 3.5 5-3.5 5 3.5V21c0-8.3-6.7-15-15-15z" />
-                  <circle cx="18.5" cy="21" r="2.4" />
-                  <circle cx="29.5" cy="21" r="2.4" />
-                </svg>
+                <div className="transcript__mark" aria-hidden="true">
+                  <Logo variant="mark" size={32} />
+                </div>
                 <p className="voice-panel__empty">
-                  The ghost is waiting. Ingest a repository in step 1, then press the microphone in step 2 and ask your question aloud.
+                  Ask Kin about your repository's history. Ingest a repository in step 1, then press the microphone or type your question in step 2.
                 </p>
               </div>
             )}

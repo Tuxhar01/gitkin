@@ -209,3 +209,130 @@ NecroCommit is a RAG-powered developer tool that lets a user voice-chat with a "
 3. THE Frontend_Test_Suite SHALL be executable with an `npm test` script backed by `vitest run`.
 4. THE Frontend_Test_Suite SHALL include tests covering the typed-question input, the timeline-to-drawer interaction, and playback stop/cleanup races using mocked `fetch` and mocked audio playback.
 5. THE Backend SHALL pass all `pytest` runs from the `backend/` directory, and THE Frontend SHALL pass `npm run build` and `npm test` from the `frontend/` directory, before Phase 4 is considered complete.
+
+## Phase 5: GitKin Rebrand, Product Polish & Kiro Alignment
+
+### Phase 5 Introduction
+
+Phase 5 renames the user-facing product from NecroCommit to GitKin (tagline "Your codebase. Your companion."), polishes persistence, ingestion feedback, keyboard accessibility and responsive layout, and aligns the README and `.kiro` artifacts with the real stack and its external service disclosures. The spec folder name `necrocommit` is kept for task-tooling continuity. Persistent identifiers are out of scope for renaming.
+
+### Phase 5 Glossary
+
+- **GitKin**: The product name shown to users, replacing "NecroCommit" in user-visible copy.
+- **Kin_Persona**: The existing ghost persona retained as the companion voice character of GitKin.
+- **Persistent_Identifier**: Any name that other code, stored data or tests depend on: Chroma collection names, `backend/chroma_data/`, `repo_id` hashing, API paths, response field names, HTTP headers such as `X-Transcript`, test-asserted `aria-label` values, and environment variable names.
+- **Logo_Component**: The reusable React component that renders the GitKin monogram or wordmark as inline SVG.
+- **Brand_Palette**: Accent `#A18AE2`, K gradient `#EEEAF7` to `#9478D9`, "Git" text `#F5F5F7`, background `#0D0B14`.
+- **Storage_Module**: The frontend module `src/lib/storage.ts` that wraps `localStorage` and `sessionStorage` access.
+- **Ingest_Panel**: The frontend panel in `App.tsx` that submits `POST /ingest`.
+- **Ingest_Phase**: A client-side stage of an ingestion attempt: validating, indexing, done, failed, or cancelled.
+- **Skip_Link**: A visually hidden link that becomes visible on focus and moves focus to the main content region.
+- **Disclosure_Section**: The README and steering text that states which data leaves the local machine and to which service.
+
+### Requirement 14: GitKin Brand Identity in the User Interface
+
+**User Story:** As a user, I want the app to present itself as GitKin, so that the product identity is consistent and clear.
+
+#### Acceptance Criteria
+
+1. THE Frontend SHALL display the name "GitKin" and the tagline "Your codebase. Your companion." in the page title, the top bar and the empty-state copy.
+2. THE `index.html` SHALL set the document title to a GitKin title, a meta description that mentions GitKin, and a `theme-color` of `#0D0B14`.
+3. THE Frontend SHALL keep every Persistent_Identifier unchanged by the rebrand.
+4. WHERE the Kin_Persona is shown, THE Frontend SHALL present the Kin_Persona as the voice of GitKin without displaying the name "NecroCommit".
+5. THE Backend SHALL set the FastAPI application title and description to GitKin wording.
+6. THE Backend SHALL leave `backend/chroma_data/` and all collection names unmodified.
+
+### Requirement 15: Logo Assets and Palette
+
+**User Story:** As a user, I want a clean, high-contrast GitKin logo and palette, so that the brand is legible on the dark interface.
+
+#### Acceptance Criteria
+
+1. THE Frontend SHALL provide static SVG files in `frontend/public/` for a `GK` monogram, a `GitKin` wordmark, a favicon, and an apple-touch icon.
+2. THE Logo_Component SHALL render the wordmark with "Git" filled `#F5F5F7` and "K" filled with a vertical linear gradient from `#EEEAF7` to `#9478D9`.
+3. THE Logo_Component SHALL expose the accessible name "GitKin" through a single `role="img"` with an `aria-label`.
+4. THE Logo_Component SHALL render without any `filter` element, `filter` attribute, drop shadow, glow, or vertical divider between the monogram and the wordmark.
+5. THE Frontend stylesheet SHALL define the accent color token as `#A18AE2` and the background token as `#0D0B14`.
+6. THE Frontend stylesheet SHALL contain no glow or shadow declarations on brand elements.
+7. THE Logo_Component SHALL render only on dark surfaces so that light text is never placed on a white background.
+
+### Requirement 16: Selection and Turn Persistence
+
+**User Story:** As a returning user, I want GitKin to remember my active repository and recent turns, so that I can resume without re-selecting.
+
+#### Acceptance Criteria
+
+1. WHEN the user selects a repository, THE Storage_Module SHALL save the `repo_id` in `localStorage`.
+2. WHEN the Frontend loads, THE Frontend SHALL request `GET /repos` and restore the saved `repo_id` only if the list contains that `repo_id`.
+3. IF the saved `repo_id` is absent from the `GET /repos` result, THEN THE Frontend SHALL remove the saved value and select no repository.
+4. WHEN a turn completes, THE Storage_Module SHALL save the turn's text, citations and timeline metadata in `sessionStorage` under a key scoped to that turn's `repo_id`.
+5. THE Storage_Module SHALL retain at most 20 turns per `repo_id` and SHALL store no audio data.
+6. WHEN the active repository changes, THE Frontend SHALL display only the turns stored under the new `repo_id`.
+7. IF `localStorage` or `sessionStorage` access throws an error, THEN THE Storage_Module SHALL catch the error and continue operating without persistence.
+8. IF stored data fails to parse as the expected shape, THEN THE Storage_Module SHALL discard that entry and return an empty list.
+
+### Requirement 17: Ingestion Progress and Error Clarity
+
+**User Story:** As a user ingesting a repository, I want clear phases and actionable errors, so that I know what is happening and how to fix failures.
+
+#### Acceptance Criteria
+
+1. WHEN the user submits a path, THE Ingest_Panel SHALL display the Ingest_Phase "validating path", then "indexing", then "done" with the commit count returned by `POST /ingest`.
+2. WHILE an ingestion request is in flight, THE Ingest_Panel SHALL display the elapsed time in seconds, updated once per second.
+3. THE Ingest_Panel SHALL describe progress by phase and elapsed time only, and SHALL display no percentage value.
+4. WHEN an ingestion request fails, THE Ingest_Panel SHALL map the failure to one of these messages: invalid path, not a git repository, path not allowed by `REPO_ALLOWED_ROOTS`, or upstream or store error.
+5. THE Ingest_Panel SHALL announce each Ingest_Phase change and each error through an `aria-live` region.
+6. WHILE an ingestion request is in flight, THE Ingest_Panel SHALL display a Cancel button.
+7. WHEN the user activates Cancel, THE Ingest_Panel SHALL abort the client fetch and display the Ingest_Phase "cancelled".
+
+### Requirement 18: Keyboard Accessibility and Motion
+
+**User Story:** As a keyboard user, I want visible focus and a logical tab order, so that I can operate GitKin without a mouse.
+
+#### Acceptance Criteria
+
+1. THE Frontend SHALL render a Skip_Link as the first focusable element, targeting the main content region.
+2. WHEN a focusable control receives keyboard focus, THE Frontend SHALL display a focus ring using the accent color `#A18AE2`.
+3. THE Frontend SHALL place all interactive controls in the tab order following the visual reading order.
+4. WHERE a keyboard shortcut for the microphone is provided, THE Frontend SHALL ignore the shortcut while focus is in a text input, textarea or contenteditable element, and SHALL document the shortcut in the README.
+5. WHILE the user agent reports `prefers-reduced-motion: reduce`, THE Frontend SHALL disable non-essential animations and transitions.
+6. WHEN the Status_Indicator state changes, THE Frontend SHALL announce the new state through an `aria-live` region.
+
+### Requirement 19: Responsive Layout
+
+**User Story:** As a mobile or narrow-window user, I want the layout to adapt, so that GitKin remains usable on small screens.
+
+#### Acceptance Criteria
+
+1. WHILE the viewport width is below 900px, THE Frontend SHALL render the two workspace columns as a single column.
+2. WHILE the viewport width is below 640px, THE Commit_Drawer SHALL occupy the full viewport width.
+3. WHILE the viewport width is below 900px, THE Top_Bar SHALL wrap its contents onto additional lines without horizontal overflow.
+4. WHEN the Timeline is wider than its container, THE Timeline SHALL scroll horizontally within its container.
+
+### Requirement 20: External Service Disclosure and Kiro Alignment
+
+**User Story:** As a user and reviewer, I want accurate disclosure of data flows and accurate Kiro artifacts, so that I can judge privacy impact and trust the project documentation.
+
+#### Acceptance Criteria
+
+1. THE README SHALL contain a Disclosure_Section stating that embeddings are computed locally with ChromaDB and the all-MiniLM-L6-v2 ONNX model and that no data is sent to an external embedding service.
+2. THE Disclosure_Section SHALL state that transcription and answer generation use Groq, and that audio, question text and retrieved diff excerpts are sent to Groq.
+3. THE Disclosure_Section SHALL state that speech synthesis uses edge-tts, which sends answer text to Microsoft's Edge text-to-speech service.
+4. THE `.kiro/steering/tech-stack.md` file SHALL describe the actual stack, naming Groq, local MiniLM embeddings, edge-tts and the current Vite version, and SHALL contain no reference to OpenAI embeddings, gpt-4o or OpenAI TTS.
+5. THE `.kiro/steering/product.md` file SHALL describe the GitKin brand, the Brand_Palette rules, and the non-negotiables of repository isolation, the evidence contract and no committed secrets.
+6. THE design document SHALL record the Phase 5 stack note and the statement that the spec folder name is kept for continuity.
+7. THE `.kiro/hooks/security-check.json` descriptions and the `secret_scan.py` documentation SHALL accurately describe the patterns scanned and the exit behavior.
+8. THE README SHALL describe the product as GitKin and SHALL document the `REPO_ALLOWED_ROOTS` setting and the Phase 5 features.
+
+### Requirement 21: Phase 5 Automated Test Coverage
+
+**User Story:** As a developer, I want automated tests for the Phase 5 changes, so that regressions in branding, persistence, ingestion feedback and accessibility are caught.
+
+#### Acceptance Criteria
+
+1. THE Frontend_Test_Suite SHALL include tests asserting that the Logo_Component exposes the accessible name "GitKin" and contains no `filter` element, `filter` attribute or shadow style.
+2. THE Frontend_Test_Suite SHALL include tests asserting that a saved repository is restored when present in `GET /repos`, is dropped when absent, and that turns stored for one `repo_id` are never returned for another.
+3. THE Frontend_Test_Suite SHALL include tests asserting the Ingest_Phase sequence, the error-message mapping, and that Cancel aborts the request.
+4. THE Frontend_Test_Suite SHALL include a test asserting that the Skip_Link is the first focusable element and targets the main region.
+5. WHERE the FastAPI title or description changed, THE Test_Suite SHALL include a backend test asserting the new values.
+6. THE Backend SHALL pass `pytest` from `backend/`, and THE Frontend SHALL pass `npm test` and `npm run build` from `frontend/`, before Phase 5 is considered complete.

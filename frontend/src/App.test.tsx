@@ -7,8 +7,13 @@ import { SHA_A, SHA_B, jsonResponse, makeAnswer, makeCommit } from "./test/fixtu
 type Call = { url: string; method: string; body: unknown };
 let calls: Call[];
 
+let listedRepos: { repo_id: string; name: string; path: string; commit_count: number }[] = [];
+
 function installFetch() {
   calls = [];
+  listedRepos = [];
+  window.localStorage.clear();
+  window.sessionStorage.clear();
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -19,6 +24,7 @@ function installFetch() {
       if (url === "/api/ingest") {
         return jsonResponse({ ingested: 2, skipped: 0, errors: [], repo_id: "r1", repo_name: "demo", commit_count: 2 });
       }
+      if (url === "/api/repos") return jsonResponse({ repos: listedRepos });
       if (url === "/api/rag/answer") return jsonResponse(makeAnswer());
       if (url === "/api/tts/stream") return new Response("audio");
       if (url.startsWith("/api/repos/")) {
@@ -38,7 +44,7 @@ async function ingest(user: ReturnType<typeof userEvent.setup>) {
 
 async function ask(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText("Or type your question"), "why the lock?");
-  await user.click(screen.getByRole("button", { name: "Ask the ghost this question" }));
+  await user.click(screen.getByRole("button", { name: "Ask Kin this question" }));
   await screen.findByRole("region", { name: "Commit timeline" });
 }
 
@@ -91,5 +97,50 @@ describe("App typed-question flow", () => {
 
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("App persistence", () => {
+  beforeEach(installFetch);
+
+  const stored = {
+    turnId: "turn-9",
+    repoId: "r1",
+    question: "why the cache?",
+    answer: "Because of load.",
+    citations: [] as string[],
+    timeline: [] as unknown[],
+    at: 1,
+  };
+
+  it("restores a listed repo and its turns without playing audio", async () => {
+    listedRepos = [{ repo_id: "r1", name: "demo", path: "/tmp/demo", commit_count: 2 }];
+    window.localStorage.setItem("gitkin.activeRepo", "r1");
+    window.sessionStorage.setItem("gitkin.turns.r1", JSON.stringify([stored]));
+    render(<App />);
+
+    await screen.findByText("demo");
+    const history = await screen.findByLabelText("Conversation history");
+    expect(within(history).getByText("why the cache?")).toBeTruthy();
+    expect(calls.some((c) => c.url === "/api/tts/stream")).toBe(false);
+  });
+
+  it("drops a saved repo that is no longer listed", async () => {
+    window.localStorage.setItem("gitkin.activeRepo", "gone");
+    render(<App />);
+
+    await waitFor(() => expect(window.localStorage.getItem("gitkin.activeRepo")).toBeNull());
+    expect(screen.queryByLabelText("Conversation history")).toBeNull();
+  });
+
+  it("shows only the new repo's turns after ingesting a different repo", async () => {
+    listedRepos = [{ repo_id: "r1", name: "demo", path: "/tmp/demo", commit_count: 2 }];
+    window.localStorage.setItem("gitkin.activeRepo", "other");
+    window.sessionStorage.setItem("gitkin.turns.other", JSON.stringify([{ ...stored, repoId: "other" }]));
+    const user = userEvent.setup();
+    render(<App />);
+    await ingest(user);
+    expect(screen.queryByText("why the cache?")).toBeNull();
+    expect(window.localStorage.getItem("gitkin.activeRepo")).toBe("r1");
   });
 });

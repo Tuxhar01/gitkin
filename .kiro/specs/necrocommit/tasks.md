@@ -271,7 +271,7 @@ Build NecroCommit incrementally: scaffold → config → ingestion → audio →
   - Write tests for `useVoiceChat` using mocked `fetch` and a mocked audio element: `stop()` mid-request aborts and no later `.then` mutates state; a stale response arriving after a generation bump does not update `ghostText`; switching `repoId` aborts the in-flight controller; a rejected `speak()`/`play()` leaves answer text rendered with status `idle`/`error` instead of throwing.
   - _Requirements: 13.3, 13.4_
 
-- [-] 21. Final checkpoint — Phase 4 complete
+- [x] 21. Final checkpoint — Phase 4 complete
   - Run `pytest` from `backend/` and confirm all tests pass, including the Phase 4 additions.
   - Run `npm run build` and `npm test` from `frontend/` and confirm both succeed.
   - Add a "Phase 4" section to the README describing the Commit Drawer, Timeline, typed-input fallback, and Stop/Replay controls.
@@ -279,8 +279,101 @@ Build NecroCommit incrementally: scaffold → config → ingestion → audio →
   - Ensure all tests pass, ask the user if questions arise.
   - _Requirements: 13.5_
 
+## Phase 5: GitKin Rebrand, Product Polish & Kiro Alignment
+
+- [x] 22. Brand assets, Logo component and palette tokens
+  - Create static SVGs in `frontend/public/`: `gk-monogram.svg`, `gitkin-wordmark.svg`, a replacement `favicon.svg`, and `apple-touch-icon.svg`; update `icons.svg` only if still referenced. Flat fills, one vertical `linearGradient` (`#EEEAF7` to `#9478D9`) on the "K", "Git" in `#F5F5F7`, no filters, shadows, glow or divider.
+  - Create `frontend/src/components/Logo.tsx` with `variant` of `monogram` or `wordmark`, a single `role="img"` and `aria-label="GitKin"`, and a unique gradient id per instance.
+  - Update the global CSS tokens to `--accent: #A18AE2`, background `#0D0B14`, and add the related brand tokens; remove glow and shadow declarations on brand elements.
+  - Update `frontend/index.html` with the GitKin title, meta description, `theme-color` `#0D0B14`, favicon and apple-touch links.
+  - _Requirements: 14.2, 15.1, 15.2, 15.3, 15.4, 15.5, 15.6, 15.7_
+
+- [x] 23. UI rebrand in the frontend
+  - Use the `Logo` wordmark in the TopBar and show the tagline "Your codebase. Your companion.".
+  - Replace user-visible "NecroCommit" copy with GitKin, and rewrite empty states to read well while keeping the Kin_Persona as the companion voice.
+  - Keep all Persistent_Identifiers, API paths, response fields, `X-Transcript` and test-asserted `aria-label` values unchanged; update existing test text assertions only where branding legitimately changes.
+  - Depends on task 22.
+  - _Requirements: 14.1, 14.3, 14.4, 15.6_
+
+- [x] 24. Persistence of active repository and recent turns
+  - Create `frontend/src/lib/storage.ts` with `loadActiveRepo`, `saveActiveRepo`, `loadTurns`, `saveTurns` and the pure `resolveActiveRepo`, all guarded by try/catch and shape-checked on load.
+  - Wire `App.tsx` to validate the saved repo against `GET /repos` on load, drop stale values, load and save per-repo turns (cap 20, no audio), and show only the active repo's turns.
+  - Runs after task 23 because both edit `App.tsx`.
+  - _Requirements: 16.1, 16.2, 16.3, 16.4, 16.5, 16.6, 16.7, 16.8_
+
+- [x] 25. Ingestion progress, error clarity and cancel
+  - Create `frontend/src/lib/ingestPhase.ts` with the phase reducer and `mapIngestError`.
+  - Update the IngestPanel in `App.tsx` to show validating, indexing and done phases with the commit count, an elapsed-seconds indicator, an `aria-live` announcement region, and a Cancel button that aborts the fetch. Use honest copy and no percentages.
+  - Runs after task 24 because both edit `App.tsx`.
+  - _Requirements: 17.1, 17.2, 17.3, 17.4, 17.5, 17.6, 17.7_
+
+- [x] 26. Keyboard accessibility and responsive layout
+  - Add the Skip_Link as the first focusable element and `id="main"` with `tabIndex={-1}` on the main region.
+  - Add lavender `:focus-visible` rings, a logical tab order, a status `aria-live` region for Status_Indicator changes, and `prefers-reduced-motion` handling. If a mic shortcut is added, ignore it while typing and document it in the README.
+  - Add responsive CSS: single column under 900px, full-width drawer under 640px, wrapping top bar, horizontally scrolling Timeline.
+  - Depends on tasks 23, 24 and 25 because it touches shared CSS and `App.tsx`.
+  - _Requirements: 18.1, 18.2, 18.3, 18.4, 18.5, 18.6, 19.1, 19.2, 19.3, 19.4_
+
+- [x] 27. Backend metadata, README disclosure and Kiro alignment
+  - Set the FastAPI `title` and `description` in `backend/main.py` to GitKin wording; change user-facing log strings only; do not touch routes, models, headers, env names or `backend/chroma_data/`.
+  - Rewrite `README.md` for GitKin with a Disclosure_Section covering local MiniLM embeddings, Groq for transcription and LLM (audio, question text and retrieved diff excerpts), and edge-tts sending answer text to Microsoft's Edge TTS service; document `REPO_ALLOWED_ROOTS` and the Phase 5 features.
+  - Rewrite `.kiro/steering/tech-stack.md` to match the real stack, and add `.kiro/steering/product.md` with the brand, palette rules, and the non-negotiables of repository isolation, the evidence contract and no committed secrets.
+  - Review `.kiro/hooks/security-check.json` and `.kiro/hooks/secret_scan.py` descriptions and make only minimal accuracy fixes.
+  - Check `backend/prompts/persona.txt` for user-visible product naming and update only if needed.
+  - Can run in parallel with task 22.
+  - _Requirements: 14.5, 14.6, 20.1, 20.2, 20.3, 20.4, 20.5, 20.6, 20.7, 20.8_
+
+- [x] 28. Phase 5 tests
+  - [x] 28.1 Add `fast-check` as a frontend devDependency and write the property test for repo selection resolution
+    - **Property 14: Repo selection resolution**
+    - **Validates: Requirements 16.2, 16.3**
+    - File: `frontend/src/lib/__tests__/resolveActiveRepo.props.test.ts`; at least 100 runs; tag `// Feature: necrocommit, Property 14: repo selection resolution`.
+
+  - [x] 28.2 Write property test for per-repo turn isolation and cap
+    - **Property 15: Per-repo turn isolation and cap**
+    - **Validates: Requirements 16.4, 16.5, 16.6**
+    - File: `frontend/src/lib/__tests__/turnIsolation.props.test.ts`; at least 100 runs.
+
+  - [x] 28.3 Write property test for turn storage round trip
+    - **Property 16: Turn storage round trip**
+    - **Validates: Requirements 16.4, 16.8**
+    - File: `frontend/src/lib/__tests__/turnRoundTrip.props.test.ts`; at least 100 runs.
+
+  - [x] 28.4 Write property test for corrupt storage handling
+    - **Property 17: Corrupt storage is discarded**
+    - **Validates: Requirements 16.7, 16.8**
+    - File: `frontend/src/lib/__tests__/corruptStorage.props.test.ts`; at least 100 runs.
+
+  - [x] 28.5 Write property test for ingest error mapping
+    - **Property 18: Ingest error mapping is total**
+    - **Validates: Requirements 17.4**
+    - File: `frontend/src/lib/__tests__/mapIngestError.props.test.ts`; at least 100 runs.
+
+  - [x] 28.6 Write component tests for Logo and Skip_Link
+    - Logo accessible name "GitKin", no `filter` element or attribute, no shadow style, no divider; Skip_Link is the first tabbable element and targets `#main`.
+    - Files: `frontend/src/components/__tests__/Logo.test.tsx`, `frontend/src/__tests__/skipLink.test.tsx`.
+    - _Requirements: 15.3, 15.4, 18.1, 21.1, 21.4_
+
+  - [x] 28.7 Write App tests for persistence and ingestion
+    - Saved repo restored when listed and dropped when stale; throwing storage does not crash; switching repos shows only that repo's turns; ingestion phase sequence, elapsed counter, error-message mapping per class, live region announcements, Cancel aborts the request, no percentage shown.
+    - Files: `frontend/src/__tests__/persistence.test.tsx`, `frontend/src/__tests__/ingestPanel.test.tsx`.
+    - _Requirements: 16.2, 16.3, 16.6, 16.7, 17.1, 17.2, 17.3, 17.4, 17.5, 17.7, 21.2, 21.3_
+
+  - [x] 28.8 Write backend test for FastAPI metadata
+    - Assert the FastAPI app `title` and `description` equal the new GitKin values.
+    - File: `backend/tests/test_app_metadata.py`.
+    - _Requirements: 14.5, 21.5_
+
+- [-] 29. Final checkpoint - Phase 5 complete
+  - Run `pytest` from `backend/` and confirm all tests pass.
+  - Run `npm test` and `npm run build` from `frontend/` and confirm both succeed.
+  - Commit the working tree with a descriptive message, without modifying git config, without printing any secret values, and without touching `backend/chroma_data/`.
+  - Ensure all tests pass, ask the user if questions arise.
+  - _Requirements: 21.6_
+
 ## Notes
 
+- Phase 5 tasks 22–29 are appended after task 21; tasks 1–21 are unchanged. No Phase 5 task is marked optional. The spec folder name `necrocommit` is kept for task-tooling continuity.
 - Tasks marked with `*` are optional and can be skipped for a faster MVP.
 - Each task references specific requirements for traceability.
 - Property tests use `hypothesis` with `@settings(max_examples=100)` and tag comments `# Feature: necrocommit, Property <N>: <text>`.
@@ -319,7 +412,15 @@ Build NecroCommit incrementally: scaffold → config → ingestion → audio →
     { "id": 21, "tasks": ["16", "17", "18"] },
     { "id": 22, "tasks": ["19"] },
     { "id": 23, "tasks": ["20"] },
-    { "id": 24, "tasks": ["21"] }
+    { "id": 24, "tasks": ["21"] },
+    { "id": 25, "tasks": ["22", "27"] },
+    { "id": 26, "tasks": ["23"] },
+    { "id": 27, "tasks": ["24"] },
+    { "id": 28, "tasks": ["25"] },
+    { "id": 29, "tasks": ["26"] },
+    { "id": 30, "tasks": ["28.1", "28.8"] },
+    { "id": 31, "tasks": ["28.2", "28.3", "28.4", "28.5", "28.6", "28.7"] },
+    { "id": 32, "tasks": ["29"] }
   ]
 }
 ```

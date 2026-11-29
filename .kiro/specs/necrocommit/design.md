@@ -839,3 +839,139 @@ For all strings that do not match the 40-character hexadecimal SHA pattern, `GET
 - Vector store: ChromaDB PersistentClient (local disk), per-repo collections `repo_<16hex>` and `repo_<id>_chunks`
 - Secrets: python-dotenv + pydantic-settings; GROQ_API_KEY in backend/.env; .env in .gitignore
 ```
+
+---
+
+## Phase 5: GitKin Rebrand, Product Polish & Kiro Alignment
+
+### Overview (Phase 5)
+
+Phase 5 renames the product to GitKin ("Your codebase. Your companion."), adds persistence, honest ingestion progress, keyboard accessibility and a responsive layout, and brings the README and `.kiro` files in line with the real stack. No backend endpoint, response field or stored data changes.
+
+**Continuity note:** the spec folder `.kiro/specs/necrocommit` keeps its name. Renaming would break task tooling that references the folder. Existing property tags such as `# Feature: necrocommit, Property N` also stay as written.
+
+**Stack note (Phase 5):** the authoritative stack is Groq (Whisper STT and `openai/gpt-oss-120b` via the OpenAI SDK), local ChromaDB MiniLM embeddings, edge-tts, FastAPI, and a Vite 8 + React 18 + TypeScript frontend with plain CSS and vitest. The "Vite 5" wording in the Phase 4 stack list above is superseded.
+
+### Architecture (Phase 5)
+
+```mermaid
+flowchart LR
+    Brand[Logo + Brand tokens] --> TopBar
+    Storage[lib/storage.ts] --> App
+    App --> IngestPanel
+    App --> Workspace[Chat / Timeline / Drawer]
+    IngestPanel -->|AbortController| Ingest[POST /ingest]
+    App -->|validate saved repo| Repos[GET /repos]
+    Storage -.localStorage: active repo_id.-> App
+    Storage -.sessionStorage: turns per repo_id.-> App
+```
+
+Frontend-only changes except FastAPI metadata strings. Data flows are unchanged.
+
+### Components and Interfaces (Phase 5)
+
+**Brand assets** (`frontend/public/`): `gk-monogram.svg`, `gitkin-wordmark.svg`, `favicon.svg` (monogram), `apple-touch-icon.svg` (monogram on `#0D0B14`), and an updated `icons.svg` if still referenced. Flat fills only. "K" uses one `linearGradient` (vertical, `#EEEAF7` to `#9478D9`). No `filter`, no shadow, no divider between monogram and wordmark.
+
+**`Logo` component** (`src/components/Logo.tsx`): props `variant: "monogram" | "wordmark"` and optional `className`. Renders inline SVG with `role="img"` and `aria-label="GitKin"`. Gradient `id` is unique per instance to avoid collisions when rendered twice. Decorative children carry `aria-hidden`.
+
+**Tokens** (`src/index.css` or the existing global stylesheet): `--accent: #A18AE2`, `--accent-strong: #9478D9`, `--accent-soft: #EEEAF7`, `--text-brand: #F5F5F7`, `--bg: #0D0B14`. Brand glow and `box-shadow`/`text-shadow` declarations on brand elements are removed. A shared `:focus-visible` rule draws a 2px outline in `--accent`.
+
+**`src/lib/storage.ts`**:
+
+- `loadActiveRepo(): string | null` and `saveActiveRepo(id: string | null): void` use `localStorage` key `gitkin.activeRepo`.
+- `loadTurns(repoId): StoredTurn[]` and `saveTurns(repoId, turns): void` use `sessionStorage` key `gitkin.turns.<repoId>`. `saveTurns` keeps the last 20. `StoredTurn` holds question text, answer text, citations, timeline entries, `turnId` and `repoId`, with no audio.
+- Every access is wrapped in try/catch. Parse results are shape-checked; a mismatch returns `[]` and removes the key.
+- `resolveActiveRepo(saved, repos)` is a pure function returning `saved` if present in `repos`, else `null`.
+
+**App wiring:** on mount, App calls `GET /repos`, applies `resolveActiveRepo`, and clears storage when it returns `null` for a saved value. Changing `repoId` loads that repo's turns only. Turns are saved when a turn completes.
+
+**Ingestion state** (`src/lib/ingestPhase.ts` plus the Ingest_Panel): a reducer with phases `idle | validating | indexing | done | failed | cancelled`. Because `/ingest` is synchronous, the client moves from `validating` to `indexing` as soon as the request is dispatched, and to `done` with `ingested + skipped` commit counts when the response arrives. An elapsed-seconds counter runs from a 1-second interval cleared on completion. No percentage is shown. Copy states that indexing time depends on repository size. Cancel calls `AbortController.abort()`; the `AbortError` maps to `cancelled`.
+
+**Error mapping** (`mapIngestError(status, detail)`): 400 with "not a valid" or "does not exist" text maps to invalid path. Text containing "git" and "repository" maps to not a git repo. 403 or text containing `REPO_ALLOWED_ROOTS` maps to path not allowed, naming the setting. Other 4xx and 5xx, and network failures, map to upstream or store error. Matching is on the backend `detail` strings found during implementation; the fallback is the upstream message.
+
+**Accessibility:** `<a class="skip-link" href="#main">` is the first child of the app root and the main region has `id="main"` and `tabIndex={-1}`. One visually hidden `role="status"` `aria-live="polite"` region announces Status_Indicator changes and ingest phases; errors use `role="alert"`. An optional mic shortcut is bound at the document level and ignored when `event.target` is an input, textarea, select or contenteditable element, or when a modifier key is held. `@media (prefers-reduced-motion: reduce)` sets animation and transition durations to near zero.
+
+**Responsive CSS:** under 900px the workspace grid becomes one column and the top bar uses `flex-wrap`. Under 640px the drawer is `width: 100vw`. The Timeline container uses `overflow-x: auto`.
+
+**Backend metadata:** FastAPI `title="GitKin"` and a one-sentence GitKin `description`. Log strings change only where they are user-facing. Routes, models, headers and env names stay.
+
+**Persona:** the Kin_Persona stays as the companion voice. The prompt file is checked for the product name and updated only if it says "NecroCommit" in text the user sees.
+
+**Kiro alignment:** `.kiro/steering/tech-stack.md` is rewritten from the real stack. `.kiro/steering/product.md` is added with the brand, palette rules and non-negotiables. Hook JSON descriptions and the `secret_scan.py` docstring are corrected only where inaccurate.
+
+### Data Models (Phase 5)
+
+- `StoredTurn { turnId: string; repoId: string; question: string; answer: string; citations: string[]; timeline: TimelineEntry[]; at: number }`.
+- `IngestState { phase: "idle" | "validating" | "indexing" | "done" | "failed" | "cancelled"; elapsedSec: number; commitCount?: number; message?: string }`.
+- Storage keys: `gitkin.activeRepo` (local), `gitkin.turns.<repoId>` (session).
+
+### Disclosure Design
+
+The README Disclosure_Section is a table of data flows:
+
+| Data | Destination | Purpose |
+|---|---|---|
+| Commit text and diffs | Local ChromaDB, MiniLM ONNX | Embeddings; nothing leaves the machine |
+| Recorded audio | Groq (Whisper) | Transcription |
+| Question text and retrieved diff excerpts | Groq (LLM) | Answer generation |
+| Answer text | Microsoft Edge TTS service via edge-tts | Speech synthesis |
+
+### Error Handling (Phase 5)
+
+- Storage exceptions (private mode, quota, disabled) are swallowed; the app runs without persistence.
+- Corrupt stored JSON is discarded.
+- A stale saved repo is dropped after `GET /repos` rather than causing a failed request later. If `GET /repos` itself fails, the saved value is kept unselected and the existing error path is shown.
+- Ingestion errors map to the four actionable messages; unknown errors show the upstream text with a generic hint.
+- Cancel never reports an error.
+
+### Correctness Properties
+
+*A property is a characteristic or behavior that should hold true across all valid executions of a system-essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
+
+Only the pure logic in `storage.ts` and the error mapper is suited to property tests. Logo rendering, CSS, layout, copy, focus behavior and live regions use example-based tests.
+
+### Property 14: Repo selection resolution
+
+*For any* saved repo id (or none) and any list of repo ids, `resolveActiveRepo` returns the saved id if and only if the list contains it, and otherwise returns `null`.
+
+**Validates: Requirements 16.2, 16.3**
+
+### Property 15: Per-repo turn isolation and cap
+
+*For any* two distinct repo ids and any sequences of turns saved for each, loading turns for one repo id returns only turns saved under that id, in order, and never more than the last 20.
+
+**Validates: Requirements 16.4, 16.5, 16.6**
+
+### Property 16: Turn storage round trip
+
+*For any* valid list of up to 20 stored turns, saving then loading for the same repo id returns an equivalent list.
+
+**Validates: Requirements 16.4, 16.8**
+
+### Property 17: Corrupt storage is discarded
+
+*For any* string that is not a valid serialized turn list, loading turns returns an empty list without throwing.
+
+**Validates: Requirements 16.7, 16.8**
+
+### Property 18: Ingest error mapping is total
+
+*For any* HTTP status and detail string, `mapIngestError` returns exactly one of the four defined categories with a non-empty message.
+
+**Validates: Requirements 17.4**
+
+### Testing Strategy (Phase 5)
+
+**Frontend (vitest, @testing-library/react, jsdom):**
+
+- Property tests for Properties 14 to 18 use `fast-check` added as a devDependency (no hand-rolled generators), each configured for at least 100 runs and tagged `// Feature: necrocommit, Property N: <text>`. Each property is one test.
+- `Logo`: accessible name "GitKin" via `getByRole("img", { name: "GitKin" })`; the rendered markup contains no `filter` element or attribute, and no inline shadow style; the wordmark contains no divider element.
+- Persistence: App with mocked `fetch` restores a saved repo present in `/repos`, drops a stale one and clears storage; storage access that throws does not crash; switching repos shows only that repo's turns.
+- Ingestion: phase sequence validating, indexing, done with the commit count; elapsed counter with fake timers; each error class maps to its message; Cancel aborts the signal and shows cancelled; the live region receives announcements; no `%` appears.
+- Accessibility: the Skip_Link is the first tabbable element and targets `#main`; the mic shortcut is ignored when typing in the input.
+- Existing 36 tests continue to pass; text assertions change only where branding legitimately changes.
+- CSS-only behavior (breakpoints, reduced motion, focus ring) is verified by reviewing the stylesheet and `npm run build`; jsdom does not evaluate media queries.
+
+**Backend:** one test asserts the FastAPI `title` and `description`. The existing 204 pytest tests must pass unchanged. No test touches `backend/chroma_data/`.
+
+**Verification:** `pytest` in `backend/`, then `npm test` and `npm run build` in `frontend/`.

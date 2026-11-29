@@ -18,7 +18,7 @@ describe("TypedInput", () => {
     const onSubmit = vi.fn();
     const user = userEvent.setup();
     render(<TypedInput onSubmit={onSubmit} />);
-    const ask = screen.getByRole("button", { name: "Ask the ghost this question" }) as HTMLButtonElement;
+    const ask = screen.getByRole("button", { name: "Ask Kin this question" }) as HTMLButtonElement;
     expect(ask.disabled).toBe(true);
     await user.type(screen.getByLabelText("Or type your question"), "   {Enter}");
     expect(onSubmit).not.toHaveBeenCalled();
@@ -27,6 +27,6 @@ describe("TypedInput", () => {
   it("is disabled when told to be", () => {
     render(<TypedInput onSubmit={vi.fn()} disabled />);
     expect((screen.getByLabelText("Or type your question") as HTMLInputElement).disabled).toBe(true);
-    expect((screen.getByRole("button", { name: "Ask the ghost this question" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Ask Kin this question" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

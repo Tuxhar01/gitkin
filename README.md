@@ -1,15 +1,36 @@
-# NecroCommit
+﻿# GitKin
 
-> Summon the ghost of a codebase and ask it why things are the way they are.
+> Your codebase. Your companion.
+
+GitKin ingests a Git repository's history and lets you question it out loud. The repository folder and the spec folder (`.kiro/specs/necrocommit`) keep the earlier name "necrocommit" for continuity, so paths, property tags such as `# Feature: necrocommit`, and the API behave exactly as before.
 
 ## 30-second pitch
 
-Every repository is haunted by the engineer who wrote it. Their reasoning is buried in commit messages and diffs that nobody reads. NecroCommit ingests a Git repository's history and lets you question it out loud. You press a mic button and ask something like "why did we rewrite the retry logic?". A brooding first-person ghost developer answers in a spoken voice, and every factual claim carries an inline `[SHA:<40-char-sha>]` citation. A Citation Validator checks each cited SHA against the database, and an answer that cites a SHA that does not exist is rejected instead of spoken.
+A repository's reasoning is buried in commit messages and diffs that nobody reads. You press a mic button, or type, and ask something like "why did we rewrite the retry logic?". The Kin, a first-person developer persona, answers in a spoken voice, and every factual claim carries an inline `[SHA:<40-char-sha>]` citation. The server checks each citation against the stored commits and verifies each quote against the cited evidence. An answer that cites a SHA that does not exist is rejected instead of spoken.
 
 **Who it is for:** engineers who inherit legacy code, maintainers onboarding new contributors, and anyone who has muttered "who wrote this and what were they thinking?"
 
-**Why it fits the Frankenstein category:** NecroCommit stitches together parts that were never meant to share a body: a version-control history (the corpse), a local vector database, Groq-hosted speech-to-text and LLM, a citation validator, and Microsoft Edge's neural text-to-speech. The whole stack runs on free tiers. Together they raise a dead developer's reasoning back to life, one commit at a time.
+**Why it fits the Frankenstein category:** GitKin stitches together parts that were never meant to share a body: version-control history, a local vector database, Groq-hosted speech-to-text and LLM, a citation validator, and Microsoft Edge's neural text-to-speech, all on free tiers.
 
+## Data & external services
+
+Know what leaves your machine before you ingest a private repository.
+
+| Step | Where it runs | What is sent |
+|---|---|---|
+| Embeddings | Locally. ChromaDB's default all-MiniLM-L6-v2 ONNX model | Nothing. No data leaves the machine for embeddings, and there is no embedding API. |
+| Transcription (Whisper `whisper-large-v3-turbo`) | **Groq** API | The recorded audio |
+| Answer generation (`openai/gpt-oss-120b`) | **Groq** API | The question text and the retrieved commit messages and diff excerpts (credentials are redacted first) |
+| Speech synthesis | **edge-tts**, which calls Microsoft's Edge online text-to-speech service | The answer text |
+
+- A `GROQ_API_KEY` is required. Get one at https://console.groq.com/keys. edge-tts needs no key.
+- Set `REPO_ALLOWED_ROOTS` (`;`-separated folders) to restrict which local paths `/ingest` may read.
+- Your key lives in `backend/.env`, which is git-ignored and never committed. `.env.example` holds names only.
+- Stored commits, vectors and turn state stay on local disk (`CHROMA_PERSIST_DIR`) or in backend memory.
+
+## Brand
+
+Dark UI on obsidian `#0D0B14` with lavender accent `#A18AE2`. The wordmark is "Git" in `#F5F5F7` and a "K" with a vertical gradient from `#EEEAF7` to `#9478D9`. No glow, neon, shadow, metallic effect or divider, and contrast stays high.
 ## Architecture
 
 ```
@@ -24,7 +45,7 @@ Every repository is haunted by the engineer who wrote it. Their reasoning is bur
    ChromaDB (top-k retrieval, local DefaultEmbeddingFunction)
         |
         v
-   Groq openai/gpt-oss-120b + ghost persona prompt (backend/prompts/persona.txt)
+   Groq openai/gpt-oss-120b + Kin persona prompt (backend/prompts/persona.txt)
         |
         v
    Citation Validator (every [SHA:...] must exist in ChromaDB)
@@ -44,7 +65,7 @@ Every repository is haunted by the engineer who wrote it. Their reasoning is bur
 | Guardrail | Citation Validator (rejects unverifiable SHAs) |
 | Text to speech | `edge-tts` (`en-GB-RyanNeural`), streamed MP3 |
 | API | FastAPI, pydantic-settings, OpenAI SDK pointed at `https://api.groq.com/openai/v1` |
-| Frontend | React 18, Vite, TypeScript, plain CSS |
+| Frontend | React 18, Vite 8, TypeScript, plain CSS, vitest |
 
 ### Backend endpoints
 
@@ -53,9 +74,13 @@ Every repository is haunted by the engineer who wrote it. Their reasoning is bur
 | `POST /ingest` | Ingest a local repo (`{"repo_path": "<absolute path>"}`) into its own collection; returns `repo_id` |
 | `GET /repos` | List ingested repositories |
 | `DELETE /repos/{repo_id}` | Delete one repository's stored commits |
-| `POST /rag/answer` | Text question to verified answer (`{"question": "...", "repo_id": "..."}`) |
+| `POST /rag/answer` | Text question to verified answer (`{"question": "...", "repo_id": "..."}`); returns `turn_id`, `repo_id`, `claims`, `timeline` |
 | `POST /audio/transcribe` | WebM audio (plus optional `repo_id` form field) in, spoken `audio/mpeg` answer out, with metadata headers |
+| `POST /audio/stt` | Audio in, transcript out (no answer) |
 | `GET /tts/stream?text=...` | Stream synthesized speech |
+| `POST /tts/stream` | JSON `{"text": "..."}` (up to 6000 characters), streamed `audio/mpeg` |
+| `GET /turns/{id}` | Stored turn (answer, claims, timeline) |
+| `GET /repos/{repo_id}/commits/{sha}?turn_id=` | Full commit for the forensics drawer, scoped to the turn's evidence |
 
 The frontend calls these through the `/api` prefix, which the Vite dev server proxies to `http://localhost:8000`.
 
@@ -64,7 +89,7 @@ The voice response body is plain MP3 audio. Its metadata travels in headers, eac
 ### Grounding, isolation and security
 
 - **One repository per question.** Each ingested repository has its own ChromaDB collection. Retrieval, citation checks and commit lookups only see that collection, so another repository's commits cannot be cited. `repo_id` is optional when exactly one repository is ingested; otherwise the API answers 400.
-- **Evidence contract.** The model must return JSON claims, each with the commits it relies on, a verbatim quote, and a basis: `documented` (the commit says it) or `inferred` (hedged when spoken). The server drops claims whose citations were not retrieved, whose quote is not in the cited commit, or whose numbers or identifiers are not in the evidence. Undocumented causes and "now/currently" claims are downgraded to inferred. When nothing survives, the ghost refuses. `/rag/answer` returns `status` (`answered`, `partial`, `unknown`, `not_ingested`), the verified `claims`, and the `dropped` ones with reasons.
+- **Evidence contract.** The model must return JSON claims, each with the commits it relies on, a verbatim quote, and a basis: `documented` (the commit says it) or `inferred` (hedged when spoken). The server drops claims whose citations were not retrieved, whose quote is not in the cited commit, or whose numbers or identifiers are not in the evidence. Undocumented causes and "now/currently" claims are downgraded to inferred. When nothing survives, the Kin refuses. `/rag/answer` returns `status` (`answered`, `partial`, `unknown`, `not_ingested`), the verified `claims`, and the `dropped` ones with reasons.
 - **Untrusted commit text.** Credentials (API keys, tokens, bearer credentials, private keys, secret assignments) are redacted before commits are embedded, stored or sent to Groq, and answers are redacted again before leaving the server. Instruction-like sentences in commit text are removed before prompting, evidence is wrapped in per-request nonce delimiters, and answers are rebuilt only from verified claims.
 - **Paths.** `/ingest` requires a non-empty absolute local path to a git repository. Network and device paths are rejected, the server's working directory is never used as a fallback, and `REPO_ALLOWED_ROOTS` can restrict ingestion to chosen folders.
 - **Upstream failures.** Groq rate limits return 429 and timeouts, connection errors and store failures return 503, each with `Retry-After`. Timeouts and retries are bounded by `LLM_TIMEOUT_S` and `LLM_MAX_RETRIES`. Recordings over 25 MB return 413.
@@ -80,6 +105,7 @@ The voice response body is plain MP3 audio. Its metadata travels in headers, eac
 ### Voice metadata transport limits
 
 The voice body is MP3; metadata rides in headers (Base64 of UTF-8): `X-Transcript`, `X-Answer`, `X-Citations` (JSON), `X-Timeline` (JSON, up to the 1,200-byte budget), plus ASCII `X-Answer-Status` and `X-Metadata-Truncated`. Budgets are measured in encoded bytes: the metadata headers together stay under 12,288 bytes so the full response stays under the 16,384-byte header limit of Node's HTTP parser (the Vite dev proxy). Clipping never splits a character or a `[SHA:...]` tag, and `X-Metadata-Truncated: 1` reports it; the spoken audio always carries the full answer. Headers are sized for a short spoken answer with up to 20 citation summaries. Larger structured payloads (claim lists with quotes, timelines) should move to a JSON turn endpoint that returns metadata plus an audio stream id, or to SSE, rather than growing these headers.
+
 ## Phase 4: forensics drawer, timeline UI and audio controls
 
 - **Commit Forensics drawer.** Clicking a citation badge or a timeline node opens it. It shows the evidence the answer relied on separately from the full commit, highlights the verified lines, renders diffs as plain text only (never as HTML), offers a copy-SHA button, and links to the commit on GitHub when `VITE_REPO_BASE_URL` is set.
@@ -112,15 +138,28 @@ cd frontend
 npm test
 ```
 
+The suite has 105 vitest tests across 15 files. It includes fast-check property tests for design properties 14 to 18: repo selection resolution, per-repo turn isolation and cap, turn storage round trip, corrupt storage discard, and total ingest error mapping.
+
+## Phase 5: GitKin rebrand and polish
+
+- **Rebrand.** User-visible copy says GitKin with the tagline "Your codebase. Your companion." Persistent identifiers (routes, headers, env names, collection names, `repo_id`) are unchanged.
+- **Logo.** The `Logo` component renders the wordmark: "Git" in solid `#F5F5F7` and a "K" filled with the vertical lavender gradient. The gradient applies to the K only.
+- **Persistence.** The active `repo_id` is kept in `localStorage` under `gitkin.activeRepo` and restored only if `GET /repos` still lists it. Up to 20 recent turns per repository are kept in `sessionStorage` under `gitkin.turns.<repoId>` (text only: answer, citations and timeline metadata, never audio). Corrupt stored data is discarded.
+- **Ingestion feedback.** The ingest panel shows phases (validating path, indexing, done), an elapsed-seconds counter, a Cancel button, and mapped errors (invalid path, not a git repository, path not allowed by `REPO_ALLOWED_ROOTS`, upstream or store error). It shows no percentage. Cancel aborts the browser request and keeps the previous repository, but the server may still finish indexing in the background.
+- **Accessibility and layout.** A skip link, lavender focus rings, `aria-live` status announcements, reduced-motion support, a single-column layout at 899px and below, and a full-width drawer at 640px and below. There is no keyboard shortcut for the microphone.
+- **Backend.** Only the FastAPI title and description changed to GitKin wording.
+
 ## How Kiro was used
 
-NecroCommit was built spec-first with Kiro.
+GitKin (built as NecroCommit, then rebranded in Phase 5) was built spec-first with Kiro. The spec folder keeps the name `necrocommit`.
 
 - **`.kiro/specs/necrocommit/requirements.md`**: the numbered, testable requirements (ingestion, voice input, grounded RAG answers, streamed TTS, configuration, security). Tasks and tests trace back to these requirement numbers.
 - **`.kiro/specs/necrocommit/design.md`**: the architecture, component interfaces, data models, error handling, and the formal correctness properties (for example "every cited SHA exists in the store").
 - **`.kiro/specs/necrocommit/tasks.md`**: the dependency-ordered implementation plan, executed wave by wave by Kiro's task runner, with each task delegated to a sub-agent.
-- **`.kiro/steering/tech-stack.md`**: steering that keeps generated code on one stack (Python 3.11+, FastAPI, ChromaDB, Groq, edge-tts, React, Vite, TypeScript, plain CSS).
-- **`.kiro/hooks/secret_scan.py`** with **`.kiro/hooks/security-check.json`**: a PostFileSave hook that scans saved `.py`, `.ts`, `.tsx`, and `.js` files for `sk-` keys, `Bearer` tokens, and long hex strings. It exits with code 2 when it finds a match, which blocks the save.
+- **`.kiro/steering/tech-stack.md`**: steering that keeps generated code on the real stack (Python 3.11+, FastAPI, ChromaDB with local MiniLM, Groq, edge-tts, React 18, Vite 8, TypeScript, plain CSS).
+- **`.kiro/steering/product.md`**: steering for the GitKin brand, the palette rules and the non-negotiables (per-repo isolation, the evidence contract, no committed secrets, data disclosure).
+- **`.kiro/hooks/secret_scan.py`** with **`.kiro/hooks/security-check.json`**: a PostFileSave hook that scans saved `.py`, `.ts`, `.tsx`, and `.js` files for `sk-` key prefixes, `Bearer` tokens, and hex strings of 32 or more characters. It prints a warning and exits with code 2 when it finds a match.
+- **Phase 5** was specified the same way: requirements 14 to 21, a design section, and tasks that ran in parallel on the backend/docs and the frontend.
 - **Hypothesis property-based testing**: the design's correctness properties are `hypothesis` tests (100 examples each) in `backend/tests/test_*_props.py`. They cover SHA round-trips, idempotent ingestion, citation grounding and extraction, prompt construction, audio passthrough, config errors, and the secret scanner. Unit tests with mocked external calls cover the error paths.
 
 ## Local setup
@@ -142,7 +181,7 @@ Edit `backend/.env` and set `GROQ_API_KEY`. Older files that keep the Groq key i
 | `GROQ_API_KEY` | Groq Whisper and chat completions | required |
 | `TTS_VOICE` | edge-tts voice name | `en-GB-RyanNeural` |
 | `CHROMA_PERSIST_DIR` | ChromaDB storage folder | `./chroma_data` |
-| `PERSONA_PROMPT_PATH` | Ghost persona prompt | `prompts/persona.txt` |
+| `PERSONA_PROMPT_PATH` | Kin persona prompt | `prompts/persona.txt` |
 | `TOP_K` | Commits retrieved per question | `5` |
 | `LLM_TIMEOUT_S` | Per-request timeout for Groq calls (seconds) | `25` |
 | `LLM_MAX_RETRIES` | SDK retries for Groq calls | `1` |
@@ -172,7 +211,7 @@ Open the URL Vite prints (usually http://localhost:5173). Optionally set `VITE_R
 
 1. Enter the path of a local Git repository and press **Ingest**.
 2. Press the microphone, ask your question, and press it again to send.
-3. Listen to the ghost's answer.
+3. Listen to the Kin's answer.
 
 ## Verification
 

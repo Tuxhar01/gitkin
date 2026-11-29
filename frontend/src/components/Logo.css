@@ -1,0 +1,7 @@
+/* GitKin logo: flat fills only. No filters, shadows or glow. Dark surfaces only. */
+.logo {
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: middle;
+  overflow: visible;
+}

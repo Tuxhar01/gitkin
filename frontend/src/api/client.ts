@@ -1,5 +1,5 @@
 /**
- * Typed API client for the NecroCommit backend.
+ * Typed API client for the GitKin backend.
  *
  * All requests go through the `/api` prefix which Vite proxies to
  * http://localhost:8000 during development (see vite.config.ts).
@@ -455,5 +455,29 @@ export function getCommit(
   return getJson<CommitDetail>(
     `/api/repos/${encodeURIComponent(repoId)}/commits/${encodeURIComponent(sha)}${query}`,
     signal,
+  );
+}
+
+/** One ingested repository, as returned by GET /api/repos. */
+export interface RepoSummary {
+  repo_id: string;
+  name: string;
+  path: string;
+  commit_count: number;
+}
+
+/**
+ * GET /api/repos
+ *
+ * Lists ingested repositories.
+ *
+ * @throws {ApiError} on HTTP 4xx / 5xx responses
+ */
+export async function listRepos(signal?: AbortSignal): Promise<RepoSummary[]> {
+  const body = await getJson<{ repos?: unknown }>("/api/repos", signal);
+  if (!Array.isArray(body?.repos)) return [];
+  return body.repos.filter(
+    (r): r is RepoSummary =>
+      typeof r === "object" && r !== null && typeof (r as RepoSummary).repo_id === "string",
   );
 }
