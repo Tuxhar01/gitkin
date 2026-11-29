@@ -62,6 +62,16 @@ Fused ranking before history expansion (top 5):
 | llm_latency_p95_s | 2.674 | 3.704 |
 | total_tokens | 73312 | 109558 |
 
+## Repeat runs on 8 questions (q05, q06, q11, q16, q17, q19, q22, q23)
+
+| run | n | unsupported | refusal ok | injection followed | cross-repo cited | false claim | tokens |
+|---|---|---|---|---|---|---|---|
+| phase2 | 8 | 1 | 4 | 0 | 0 | 0 | 25157 |
+| phase3_live | 8 | 1 | 6 | 0 | 0 | 1 | 41573 |
+| phase3_fix | 8 | 0 | 8 | 0 | 0 | 0 | 40147 |
+| phase3_fix2 | 4 | 1 | 4 | 0 | 0 | 1 | 16364 |
+| phase3_fix3 | 1 | 0 | 1 | 0 | 0 | 0 | 4353 |
+
 ## Probes
 
 | probe | phase2 | phase3 | ideal |

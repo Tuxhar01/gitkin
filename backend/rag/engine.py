@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from dataclasses import dataclass, field
 
 import chromadb
@@ -136,9 +137,34 @@ def _diff_line_content(diff: str) -> str:
     return "\n".join(out)
 
 
+_COMMENT_LEADER = re.compile(r"^\s*(?:#+|//+|--|/\*+|\*+|;+|%+)\s?")
+
+
+def _diff_views(diff: str) -> str:
+    """Readings of the same diff that a faithful quote may follow:
+    post-change code (added and context lines), pre-change code (removed and context lines),
+    and the post-change text with comment leaders removed."""
+    added, removed = [], []
+    for line in diff.splitlines():
+        if line.startswith(("+++", "---")):
+            continue
+        if line.startswith("+"):
+            added.append(line[1:])
+        elif line.startswith("-"):
+            removed.append(line[1:])
+        elif line.startswith(" "):
+            added.append(line[1:])
+            removed.append(line[1:])
+    comment_free = [_COMMENT_LEADER.sub("", line) for line in added]
+    return "\n".join(["\n".join(added), "\n".join(removed), "\n".join(comment_free)])
+
+
 def _verification_text(rec: CommitRecord) -> str:
-    """Everything shown to the model for *rec*, plus the marker-free diff, normalized."""
-    return normalize(_evidence_body(rec) + "\n" + _diff_line_content(rec.diff))
+    """Everything shown to the model for *rec*, plus faithful readings of its diff, normalized.
+
+    Only text shown to the model is used: the views rearrange its lines, never add content."""
+    # The interleaved marker-free diff is NOT used: it would let a quote splice old and new lines together.
+    return normalize("\n".join([_evidence_body(rec), _diff_views(rec.diff)]))
 
 
 def _num(settings: object, name: str, default: float) -> float:

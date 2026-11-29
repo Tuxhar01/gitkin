@@ -125,11 +125,53 @@ def _resolve(ref: object, retrieved: list[str]) -> str | None:
 
 
 def _clean_sentence(text: object) -> str:
+    """Drop citation tags and markdown, but never touch identifiers such as REQUEST_TIMEOUT."""
     if not isinstance(text, str):
         return ""
-    text = _TAG.sub("", text)
-    text = re.sub(r"[`*#_]{1,3}(?=\S)|(?<=\S)[`*#_]{1,3}", "", text)
+    text = _TAG.sub("", text).replace("`", "")
+    text = re.sub(r"\*\*(?=\S)(.+?)(?<=\S)\*\*", r"\1", text)                 # **bold**
+    text = re.sub(r"(?<![\w*])\*(?=\S)([^*]+?)(?<=\S)\*(?![\w*])", r"\1", text)  # *italic*
+    text = re.sub(r"^\s*#{1,6}\s+", "", text)                                  # heading marks
     return re.sub(r"\s+", " ", text).strip()
+
+
+_HEX_TOKEN = re.compile(r"\b[0-9a-fA-F]{7,40}\b")
+
+
+def _strip_sha_mentions(text: str, retrieved: list[str]) -> str:
+    """SHAs belong in citation tags, not prose that a voice reads aloud."""
+    def repl(m: re.Match) -> str:
+        tok = m.group(0).lower()
+        return "" if any(s.startswith(tok) for s in retrieved) else m.group(0)
+    text = _HEX_TOKEN.sub(repl, text)
+    return re.sub(r"\s+([,.;:!?])", r"\1", re.sub(r"\s{2,}", " ", text)).strip()
+
+
+# Quotes may elide with "..." and keep diff line markers. Each piece must still be verbatim and in order.
+_QUOTE_BREAK = re.compile(r"\s*(?:\.\.\.|\u2026)\s*|\s*@@(?:\s*-\d+(?:,\d+)?\s+\+\d+(?:,\d+)?\s*@@)?\s*|(?:^|\s)[+-]+(?=\S)|(?:^|\s)[+-]+(?=\s|$)")
+MIN_SEGMENT_CHARS = 4
+
+
+def quote_in_evidence(quote: str, evidence: str) -> bool:
+    """True if *quote* (normalized) appears in *evidence*, or all of its pieces do, in order."""
+    q = normalize(quote)
+    if len(q) < MIN_QUOTE_CHARS:
+        return False
+    if q in evidence:
+        return True
+    parts = [part.strip().lstrip("+-").strip() for part in _QUOTE_BREAK.split(q) if part and part.strip()]
+    parts = [part for part in parts if part]
+    if len(parts) < 2 or any(len(part) < MIN_SEGMENT_CHARS for part in parts):
+        return False
+    if sum(len(part) for part in parts) < MIN_QUOTE_CHARS:
+        return False
+    pos = 0
+    for part in parts:
+        i = evidence.find(part, pos)
+        if i < 0:
+            return False
+        pos = i + len(part)
+    return True
 
 
 def _capitalize(text: str) -> str:
@@ -182,7 +224,7 @@ def _verify_claim(item: object, retrieved: list[str], evidence: dict[str, str],
                   messages: dict[str, str], chronology: dict[str, float] | None = None) -> tuple[dict | None, str | None]:
     if not isinstance(item, dict):
         return None, "malformed"
-    text = _clean_sentence(item.get("text"))
+    text = _strip_sha_mentions(_clean_sentence(item.get("text")), retrieved)
     if not text:
         return None, "empty"
     if len(text) > MAX_SENTENCE_CHARS:
@@ -199,7 +241,7 @@ def _verify_claim(item: object, retrieved: list[str], evidence: dict[str, str],
     qn = normalize(quote) if isinstance(quote, str) else ""
     if not (MIN_QUOTE_CHARS <= len(qn) <= MAX_QUOTE_CHARS):
         return None, "quote_missing_or_short"
-    if not any(qn in evidence[s] for s in commits):
+    if not any(quote_in_evidence(quote, evidence[s]) for s in commits):
         return None, "quote_not_in_cited_evidence"
     reason = _unsupported_detail(text, " ".join(evidence[s] for s in commits))
     if reason:
@@ -281,7 +323,7 @@ def _verify_json(data: dict, retrieved, evidence, messages, max_claims: int = MA
             quote = item.get("quote") if isinstance(item, dict) else None
             dropped.append({"text": _clean_sentence(raw_text)[:200], "reason": why,
                             # diagnostics only; never spoken or shown as an answer
-                            "quote": _clean_sentence(quote)[:120] if isinstance(quote, str) else None})
+                            "quote": quote.strip()[:240] if isinstance(quote, str) else None})
     unknowns = _verify_unknowns(data.get("unknown") or data.get("unknowns"), " ".join(evidence.values()))
     return _compose(claims, unknowns, dropped, data.get("status"), "json")
 

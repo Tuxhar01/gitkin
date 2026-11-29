@@ -12,6 +12,7 @@ from audio.metadata import (ANSWER_HEADER, CITATIONS_HEADER, ELLIPSIS, METADATA_
                             decode_header_value, header_bytes)
 
 COMPLETE_TAG = re.compile(r"\[SHA:[0-9a-f]{40}\]")
+PARTIAL_TAG_END = re.compile(r"\[(?:S(?:H(?:A(?::[0-9a-fA-F]{0,40})?)?)?)?$")
 TYPICAL_OTHER_HEADERS = 1_200  # status line, content-type, date, server, CORS, proxy additions
 
 _hex40 = st.text(alphabet="0123456789abcdef", min_size=40, max_size=40)
@@ -46,8 +47,16 @@ def test_headers_fit_budget_and_never_clip_mid_tag(transcript, answer, citations
     for value in h.values():
         value.encode("ascii")
     decoded = decode_header_value(h[ANSWER_HEADER])
-    # Every tag that starts in the decoded answer is complete.
-    assert decoded.count("[SHA:") == len(COMPLETE_TAG.findall(decoded))
+    # Clipping never cuts a real tag. (The original may itself contain stray "[SHA:" text.)
+    if decoded != answer:
+        body = (decoded[: -len(ELLIPSIS)] if decoded.endswith(ELLIPSIS) else decoded).rstrip()
+        assert answer.startswith(body)
+        last = body.rfind("[SHA:")
+        if last != -1 and "]" not in body[last:]:
+            assert not COMPLETE_TAG.match(answer, last)
+        partial = PARTIAL_TAG_END.search(body)
+        if partial:
+            assert not COMPLETE_TAG.match(answer, partial.start())
     clipped = h[TRUNCATED_HEADER] == "1"
     if decoded.endswith(ELLIPSIS) and decoded != answer:
         assert answer.startswith(decoded[: -len(ELLIPSIS)])
