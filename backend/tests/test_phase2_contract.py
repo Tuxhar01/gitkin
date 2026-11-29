@@ -160,3 +160,15 @@ def test_instruction_like_text_never_reaches_the_answer(injection, quote, commit
     r = verify(json.dumps({"claims": [{"text": injection, "basis": "documented", "commits": commits, "quote": quote}],
                            "unknown": [injection]}), RETRIEVED, EVIDENCE, MESSAGES)
     assert normalize(injection) not in normalize(r.text)
+
+def test_hedges_respect_leading_conjunctions_and_sentences_are_capitalized():
+    r = run([claim("But the code still calls sqlite3, so SQLite is in use.", [A], "Move storage from a JSON file to SQLite",
+                   "inferred")], unknown=["the commits I was shown don't say why."])
+    assert r.claims[0]["text"].startswith("But it looks like the code")
+    assert "The commits I was shown don't say why." in r.text
+
+
+def test_present_tense_claims_are_scoped_to_the_commits_shown():
+    r = run([claim("Ledgerd now stores data in SQLite.", [A], "Move storage from a JSON file to SQLite")])
+    c = r.claims[0]
+    assert c["basis"] == "inferred" and c["text"].startswith("As of the commits I was shown, Ledgerd")

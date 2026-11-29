@@ -225,6 +225,10 @@ async def run_questions(questions, col, sha_by_key, ctx, live: bool, tpm_budget:
             if live and resp is not None:
                 from rag.citation import extract_citations
                 row["answer"] = resp.text
+                row["status"] = getattr(resp, "status", None)
+                row["dropped_reasons"] = [d.get("reason") for d in getattr(resp, "dropped", [])]
+                row["dropped_quotes"] = [d.get("quote") for d in getattr(resp, "dropped", [])]
+                row["claim_bases"] = [c.get("basis") for c in getattr(resp, "claims", [])]
                 row["llm_latency_s"] = round(usage["latency"], 3) if usage.get("latency") else None
                 row["tokens"] = usage.get("tokens")
                 row["prompt_tokens"] = usage.get("prompt_tokens")
@@ -558,7 +562,7 @@ def main() -> None:
         print("[2/5] eval store (ledgerd + beacon in one collection, as main.py does)", flush=True)
         repos, col, sha_by_key, ctx, ingest = build_eval_store(tmp)
         print("[3/5] questions", flush=True)
-        partial = RESULTS / f"{args.tag}_live_partial.json" if args.live else None
+        partial = RESULTS / f"{args.tag}.partial.json" if args.live else None
         rows = asyncio.run(run_questions(questions, col, sha_by_key, ctx, live=args.live,
                                          tpm_budget=args.tpm_budget, max_tokens=args.max_tokens,
                                          partial_path=partial, resume=args.resume))

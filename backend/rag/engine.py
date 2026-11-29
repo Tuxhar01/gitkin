@@ -74,6 +74,22 @@ def _evidence_body(rec: CommitRecord) -> str:
             f"Date: {rec.timestamp}\nFiles: {files}\nMessage: {rec.message}\nDiff:\n{rec.diff}")
 
 
+def _diff_line_content(diff: str) -> str:
+    """The diff with +/-/space line markers removed, so quotes spanning code lines can be verified."""
+    out = []
+    for line in diff.splitlines():
+        if line[:1] in "+- " and not line.startswith(("+++", "---")):
+            out.append(line[1:])
+        else:
+            out.append(line)
+    return "\n".join(out)
+
+
+def _verification_text(rec: CommitRecord) -> str:
+    """Everything shown to the model for *rec*, plus the marker-free diff, normalized."""
+    return normalize(_evidence_body(rec) + "\n" + _diff_line_content(rec.diff))
+
+
 def _build_prompt(question: str, commits: list[CommitRecord], persona: str,
                   nonce: str | None = None) -> list[dict]:
     """Chat messages: persona, evidence contract, then nonce-delimited evidence and the question."""
@@ -212,9 +228,11 @@ class RAG_Engine:
         result = verify(
             response_text,
             retrieved=[c.sha for c in commits],
-            evidence={c.sha: normalize(_evidence_body(c)) for c in commits},
+            evidence={c.sha: _verification_text(c) for c in commits},
             messages={c.sha: c.message for c in commits},
         )
+        result.dropped = [{k: (neutralize(redact_text(v))[0] if isinstance(v, str) else v) for k, v in d.items()}
+                          for d in result.dropped]
         if result.dropped:
             logger.info("Dropped %d unverifiable claims: %s", len(result.dropped),
                         [d["reason"] for d in result.dropped])

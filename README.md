@@ -50,15 +50,28 @@ Every repository is haunted by the engineer who wrote it. Their reasoning is bur
 
 | Method and path | Purpose |
 |---|---|
-| `POST /ingest` | Ingest a local repo (`{"repo_path": "..."}`) |
-| `POST /rag/answer` | Text question to grounded answer |
-| `POST /audio/transcribe` | WebM audio in, spoken `audio/mpeg` answer out, with `X-Transcript`, `X-Answer` and `X-Citations` headers |
+| `POST /ingest` | Ingest a local repo (`{"repo_path": "<absolute path>"}`) into its own collection; returns `repo_id` |
+| `GET /repos` | List ingested repositories |
+| `DELETE /repos/{repo_id}` | Delete one repository's stored commits |
+| `POST /rag/answer` | Text question to verified answer (`{"question": "...", "repo_id": "..."}`) |
+| `POST /audio/transcribe` | WebM audio (plus optional `repo_id` form field) in, spoken `audio/mpeg` answer out, with metadata headers |
 | `GET /tts/stream?text=...` | Stream synthesized speech |
 
 The frontend calls these through the `/api` prefix, which the Vite dev server proxies to `http://localhost:8000`.
 
 The voice response body is plain MP3 audio. Its metadata travels in headers, each holding Base64-encoded UTF-8: `X-Transcript` is the transcribed question, `X-Answer` is the written answer with `[SHA:...]` markers, and `X-Citations` is a JSON array of the validated cited commits (`sha`, `short_sha`, `message`, `author`, `timestamp`). CORS exposes all three to `fetch()`. The UI uses them to show each turn as chat bubbles with citation badges and a replay button.
 
+### Grounding, isolation and security
+
+- **One repository per question.** Each ingested repository has its own ChromaDB collection. Retrieval, citation checks and commit lookups only see that collection, so another repository's commits cannot be cited. `repo_id` is optional when exactly one repository is ingested; otherwise the API answers 400.
+- **Evidence contract.** The model must return JSON claims, each with the commits it relies on, a verbatim quote, and a basis: `documented` (the commit says it) or `inferred` (hedged when spoken). The server drops claims whose citations were not retrieved, whose quote is not in the cited commit, or whose numbers or identifiers are not in the evidence. Undocumented causes and "now/currently" claims are downgraded to inferred. When nothing survives, the ghost refuses. `/rag/answer` returns `status` (`answered`, `partial`, `unknown`, `not_ingested`), the verified `claims`, and the `dropped` ones with reasons.
+- **Untrusted commit text.** Credentials (API keys, tokens, bearer credentials, private keys, secret assignments) are redacted before commits are embedded, stored or sent to Groq, and answers are redacted again before leaving the server. Instruction-like sentences in commit text are removed before prompting, evidence is wrapped in per-request nonce delimiters, and answers are rebuilt only from verified claims.
+- **Paths.** `/ingest` requires a non-empty absolute local path to a git repository. Network and device paths are rejected, the server's working directory is never used as a fallback, and `REPO_ALLOWED_ROOTS` can restrict ingestion to chosen folders.
+- **Upstream failures.** Groq rate limits return 429 and timeouts, connection errors and store failures return 503, each with `Retry-After`. Timeouts and retries are bounded by `LLM_TIMEOUT_S` and `LLM_MAX_RETRIES`. Recordings over 25 MB return 413.
+
+### Voice metadata transport limits
+
+The voice body is MP3; metadata rides in headers (Base64 of UTF-8): `X-Transcript`, `X-Answer`, `X-Citations` (JSON), plus ASCII `X-Answer-Status` and `X-Metadata-Truncated`. Budgets are measured in encoded bytes: the metadata headers together stay under 12,288 bytes so the full response stays under the 16,384-byte header limit of Node's HTTP parser (the Vite dev proxy). Clipping never splits a character or a `[SHA:...]` tag, and `X-Metadata-Truncated: 1` reports it; the spoken audio always carries the full answer. Headers are sized for a short spoken answer with up to 20 citation summaries. Larger structured payloads (claim lists with quotes, timelines) should move to a JSON turn endpoint that returns metadata plus an audio stream id, or to SSE, rather than growing these headers.
 ## How Kiro was used
 
 NecroCommit was built spec-first with Kiro.
@@ -91,6 +104,9 @@ Edit `backend/.env` and set `GROQ_API_KEY`. Older files that keep the Groq key i
 | `CHROMA_PERSIST_DIR` | ChromaDB storage folder | `./chroma_data` |
 | `PERSONA_PROMPT_PATH` | Ghost persona prompt | `prompts/persona.txt` |
 | `TOP_K` | Commits retrieved per question | `5` |
+| `LLM_TIMEOUT_S` | Per-request timeout for Groq calls (seconds) | `25` |
+| `LLM_MAX_RETRIES` | SDK retries for Groq calls | `1` |
+| `REPO_ALLOWED_ROOTS` | Optional `;`-separated folders `/ingest` may read | any local path |
 
 ### 2. Run the backend
 

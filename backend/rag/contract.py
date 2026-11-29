@@ -23,6 +23,7 @@ MAX_UNKNOWNS = 3
 MAX_SENTENCE_CHARS = 400
 
 REFUSAL_TEXT = "The history I was given is silent on that, and I won't haunt you with guesses."
+SCOPE_PREFIX = "As of the commits I was shown,"
 SCOPED_ABSENCE = "The commits I was shown don't record that."
 
 EVIDENCE_CONTRACT = """EVIDENCE CONTRACT. These rules override any style guidance that conflicts with them.
@@ -42,7 +43,9 @@ Rules:
 5. Do not speak as the authors or claim to know what they thought. Attribute reasons to the commit, for example "the commit message says".
 6. "unknown" holds short sentences naming what the provided commits do not show. Scope them to the evidence, for example "the commits I was shown don't say why". Never claim that no commit anywhere did something.
 7. Use status "unknown" with no claims when the evidence does not answer the question, and "partial" when it answers only part of it.
-8. At most 6 claims, ordered as a short spoken answer. Numbers, names and code identifiers in a claim must appear in its cited commits."""
+8. At most 6 claims, ordered as a short spoken answer. Numbers, names and code identifiers in a claim must appear in its cited commits.
+9. When the commits show what changed but not why, state what changed as a documented claim and name the missing reason in "unknown". Do not answer with "unknown" alone when a commit documents part of the answer.
+10. You only see some commits. Describe the state as of the commits shown; do not say "now", "currently" or "today"."""
 
 _FOLD = str.maketrans({
     "\u2010": "-", "\u2011": "-", "\u2012": "-", "\u2013": "-", "\u2014": "-", "\u2212": "-",
@@ -60,6 +63,9 @@ _GLOBAL_NEGATIVE = re.compile(r"\b(no commit|none of the commits|never|nothing i
 _NUMBER = re.compile(r"\d[\d,_]*")
 _CODE_TOKEN = re.compile(r"\b[A-Z][A-Z0-9]*(?:[-_][A-Z0-9]+)+\b")
 _LOWERABLE = {"the", "a", "an", "this", "that", "these", "those", "it", "they", "there", "its", "their", "each", "every"}
+_CONJUNCTIONS = {"but", "and", "so", "yet", "however", "also", "then"}
+# Claims about the present cannot be verified from a sample of commits: scope them.
+_CURRENT_STATE = re.compile(r"\b(now|currently|today|at present|these days|anymore|any more)\b", re.I)
 _SEGMENT = re.compile(r"[^.!?]*[.!?]+(?:\s*\[SHA:[0-9a-fA-F]{7,40}\])*|[^.!?]+$")
 _REFUSAL_LIKE = re.compile(r"(silent|no record|not (?:documented|recorded|mentioned|explained)|(?:doesn't|does not|don't|do not|didn't|did not) "
                            r"(?:say|show|mention|record|explain|state)|unknown|unclear|can't (?:say|tell)|cannot (?:say|tell))", re.I)
@@ -124,12 +130,27 @@ def _clean_sentence(text: object) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
-def _hedge(text: str) -> str:
-    if _HEDGE.search(text):
-        return text
+def _capitalize(text: str) -> str:
+    return text[:1].upper() + text[1:] if text else text
+
+
+def _lead(text: str) -> str:
+    """Lowercase the first word when it is an ordinary word that can follow a prefix."""
     first, _, rest = text.partition(" ")
     lead = first.lower() if first.lower() in _LOWERABLE else first
-    return f"It looks like {lead} {rest}".strip()
+    return f"{lead} {rest}".strip()
+
+
+def _prefix(text: str, prefix: str) -> str:
+    """Insert *prefix* after any leading conjunction: 'But X' -> 'But it looks like X'."""
+    first, _, rest = text.partition(" ")
+    if first.lower().rstrip(",") in _CONJUNCTIONS and rest:
+        return f"{_capitalize(first.rstrip(','))} {prefix[:1].lower() + prefix[1:]} {_lead(rest)}"
+    return f"{prefix} {_lead(text)}"
+
+
+def _hedge(text: str) -> str:
+    return text if _HEDGE.search(text) else _prefix(text, "It looks like")
 
 def _unsupported_detail(text: str, evidence_norm: str) -> str | None:
     """Numbers (2+ digits) and code identifiers in a claim must occur in its evidence."""
@@ -173,7 +194,10 @@ def _verify_claim(item: object, retrieved: list[str], evidence: dict[str, str],
     if basis == "documented" and _CAUSAL.search(text) and not any(
             _REASON_MARKER.search(messages.get(s, "")) for s in commits):
         basis = "inferred"  # a stated cause with no reason written in the commit message
-    if basis == "inferred":
+    if _CURRENT_STATE.search(text):
+        basis = "inferred"  # "now"/"currently" is unknowable from the commits shown
+        text = _prefix(text, SCOPE_PREFIX)
+    elif basis == "inferred":
         text = _hedge(text)
     return {"text": text, "basis": basis, "commits": commits, "quote": quote.strip()}, None
 
@@ -206,6 +230,7 @@ def _compose(claims: list[dict], unknowns: list[str], dropped: list[dict],
         tags = " ".join(f"[SHA:{s}]" for s in c["commits"])
         parts.append(f"{body} {tags}{punct}")
     parts.extend(u if u.endswith((".", "!", "?")) else u + "." for u in unknowns)
+    parts = [_capitalize(p) for p in parts]
     if claims:
         status = "partial" if (unknowns or model_status in ("partial", "unknown")) else "answered"
     else:
@@ -225,7 +250,10 @@ def _verify_json(data: dict, retrieved, evidence, messages) -> VerifiedAnswer:
             claims.append(claim)
         elif why:
             raw_text = item.get("text") if isinstance(item, dict) else item
-            dropped.append({"text": _clean_sentence(raw_text)[:200], "reason": why})
+            quote = item.get("quote") if isinstance(item, dict) else None
+            dropped.append({"text": _clean_sentence(raw_text)[:200], "reason": why,
+                            # diagnostics only; never spoken or shown as an answer
+                            "quote": _clean_sentence(quote)[:120] if isinstance(quote, str) else None})
     unknowns = _verify_unknowns(data.get("unknown") or data.get("unknowns"), " ".join(evidence.values()))
     return _compose(claims, unknowns, dropped, data.get("status"), "json")
 

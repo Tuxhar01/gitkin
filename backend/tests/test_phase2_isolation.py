@@ -189,3 +189,13 @@ def test_api_voice_turn_with_unknown_repo_id_is_404(api, monkeypatch):
     r = client.post("/audio/transcribe", data={"repo_id": "f" * 16},
                     files={"file": ("a.webm", b"\x1a\x45\xdf\xa3" + b"\0" * 16, "audio/webm")})
     assert r.status_code == 404
+
+def test_quotes_spanning_diff_lines_are_verified_without_markers(two_repos, tmp_path):
+    _, (a_repo, _, a_col), _ = two_repos
+    a1 = a_repo.sha_by_key["a1"]
+    # The stored diff is "+import sqlite3\n+\n+DB_PATH = ..."; models quote the code without "+".
+    reply = contract_reply([{"text": "Storage opens a SQLite database file.", "basis": "documented",
+                             "commits": [a1], "quote": 'import sqlite3 DB_PATH = "alpha.db"'}])
+    engine = RAG_Engine(engine_settings(tmp_path), a_col, client=stub_client(reply))
+    result = asyncio.run(engine.answer("Which database file does storage open?"))
+    assert result.cited_shas == [a1] and not result.dropped
