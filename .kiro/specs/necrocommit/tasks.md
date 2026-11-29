@@ -418,7 +418,7 @@ Build NecroCommit incrementally: scaffold → config → ingestion → audio →
   - Create `SUBMISSION.md` at the repo root with the verified pre-push checklist, the exact commands `git remote add origin <url>`, `git branch -M main` and `git push -u origin main`, the Groq daily quota note and the disclosure summary.
   - _Requirements: 27.1, 27.2, 27.3, 27.4, 27.5, 27.6, 28.1, 28.2, 28.5_
 
-- [-] 36. Final checkpoint - Phase 6 complete
+- [x] 36. Final checkpoint - Phase 6 complete
   - Re-run `pytest`, `npm test` and `npm run build` if docs or config changed after task 32, and update counts if they differ.
   - Commit the Phase 6 changes locally with a descriptive message; do not run `git push`, change remotes or modify git config.
   - Write the final report with run results, counts, audit outcome and the commands from `SUBMISSION.md`.
