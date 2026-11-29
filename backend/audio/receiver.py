@@ -1,16 +1,19 @@
-# backend/audio/receiver.py — Audio_Receiver router
+# backend/audio/receiver.py - Audio_Receiver router
 
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 
-from fastapi import APIRouter, Depends, HTTPException, UploadFile
+from fastapi import APIRouter, Form, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 from audio.metadata import build_voice_headers, citation_objects
 from audio.transcription import TranscriptionUpstreamError, transcribe
-from rag.engine import RAG_Engine
+from errors import ServiceError, to_http
+from rag.engine import NOT_INGESTED_TEXT, RAG_Engine, RAGResponse
+from security.redaction import redact_text
 from tts.service import TTS_Service, TTSUpstreamError
 
 logger = logging.getLogger(__name__)
@@ -18,9 +21,10 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/audio")
 
 WEBM_MAGIC = b"\x1a\x45\xdf\xa3"
+MAX_UPLOAD_BYTES = 25 * 1024 * 1024  # Groq's free-tier audio file limit
 
-# Sentinel text that the RAG engine sets on a bad-citation fallback.
-# Must match the string in rag/engine.py exactly.
+# Sentinel text for a bad-citation fallback. The Phase 2 engine drops invalid
+# citations instead of producing it, but the 422 contract is kept for callers.
 _BAD_CITATION_TEXT = "Response contained unverifiable citations; no answer produced"
 
 
@@ -29,26 +33,34 @@ class TranscribeResponse(BaseModel):
 
 
 # ---------------------------------------------------------------------------
-# Dependency injectors — overridable in tests
+# Dependency injectors - overridable in tests
 # ---------------------------------------------------------------------------
 
 _rag_engine: RAG_Engine | None = None
+_engine_resolver: Callable[[str | None], RAG_Engine | None] | None = None
 _tts_service: TTS_Service | None = None
 
 
 def set_rag_engine(engine: RAG_Engine) -> None:
-    """Register the application-level RAG engine (called from main.py)."""
+    """Register a single engine (tests, or single-repository deployments)."""
     global _rag_engine
     _rag_engine = engine
 
 
+def set_engine_resolver(resolver: Callable[[str | None], RAG_Engine | None] | None) -> None:
+    """Register ``resolver(repo_id) -> engine | None`` (None: nothing ingested yet)."""
+    global _engine_resolver
+    _engine_resolver = resolver
+
+
 def set_tts_service(service: TTS_Service) -> None:
-    """Register the application-level TTS service (called from main.py)."""
     global _tts_service
     _tts_service = service
 
 
-def get_rag_engine() -> RAG_Engine:
+def get_rag_engine(repo_id: str | None = None) -> RAG_Engine | None:
+    if _engine_resolver is not None:
+        return _engine_resolver(repo_id)
     if _rag_engine is None:
         raise RuntimeError("RAG engine has not been initialised")
     return _rag_engine
@@ -65,74 +77,66 @@ def get_tts_service() -> TTS_Service:
 # ---------------------------------------------------------------------------
 
 @router.post("/transcribe")
-async def transcribe_audio(file: UploadFile) -> StreamingResponse:
+async def transcribe_audio(file: UploadFile, repo_id: str | None = Form(None)) -> StreamingResponse:
     """
-    Full voice-query pipeline:
-      1. Transcribe WebM audio → plain-text question (Whisper).
-      2. Retrieve + generate grounded answer (RAG engine + LLM).
+    Full voice-query pipeline for one repository (``repo_id`` form field; optional
+    when exactly one repository is ingested):
+      1. Transcribe WebM audio to a plain-text question (Whisper).
+      2. Retrieve and verify a grounded answer (RAG engine + evidence contract).
       3. Stream synthesised speech back to the browser (TTS).
 
     HTTP status codes:
-    - 400  empty or non-WebM payload
+    - 400  empty or non-WebM payload, or repo_id required
+    - 404  unknown repo_id
+    - 413  recording larger than 25 MB
+    - 422  unverifiable-citation sentinel (legacy contract)
+    - 429  transcription or language model rate-limited (Retry-After set)
     - 502  Whisper or TTS upstream failure
-    - 422  LLM response contained unverifiable citations
-    - 200  StreamingResponse(audio/mpeg) on success
-
-    On 200 the X-Transcript, X-Answer and X-Citations headers carry the turn's
-    question, written answer and validated citations (Base64 of UTF-8 text).
+    - 503  language model or commit store unavailable (Retry-After set)
+    - 200  StreamingResponse(audio/mpeg) with X-Transcript, X-Answer,
+           X-Citations, X-Answer-Status and X-Metadata-Truncated headers
     """
-    audio_bytes = await file.read()
-
-    # Requirement 2.4 — reject empty / zero-byte payloads
+    audio_bytes = await file.read(MAX_UPLOAD_BYTES + 1)
     if not audio_bytes:
         raise HTTPException(status_code=400, detail="Audio payload is empty")
-
-    # Requirement 2.4 — reject payloads that are not WebM
+    if len(audio_bytes) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="Audio recording is too large")
     if not audio_bytes.startswith(WEBM_MAGIC):
-        raise HTTPException(
-            status_code=400,
-            detail="Audio payload is not a valid WebM file",
-        )
+        raise HTTPException(status_code=400, detail="Audio payload is not a valid WebM file")
 
-    # Requirement 2.2 — pass raw bytes through without modification
+    # Raw bytes are passed through unmodified (Requirement 2.2).
     try:
         question = await transcribe(audio_bytes)
     except TranscriptionUpstreamError as exc:
-        # Requirement 2.5 — log full upstream error; never expose it to the client
         logger.error("Transcription upstream error: %s", exc)
-        raise HTTPException(
-            status_code=502,
-            detail="Transcription service unavailable",
-        )
+        status = getattr(exc, "status", 502)
+        if status == 429:
+            raise HTTPException(status_code=429, detail="Transcription is rate-limited. Try again shortly.",
+                                headers={"Retry-After": str(exc.retry_after or 30)})
+        raise HTTPException(status_code=502, detail="Transcription service unavailable")
 
-    # Requirement 3.1–3.5 — RAG retrieval + citation validation
-    rag = get_rag_engine()
-    rag_response = await rag.answer(question)
+    question = redact_text(question)
 
-    if rag_response.fallback:
-        if rag_response.text == _BAD_CITATION_TEXT:
-            # Requirement 3.5 — unverifiable citations → 422
-            raise HTTPException(
-                status_code=422,
-                detail="Response contained unverifiable citations; no answer produced",
-            )
-        # Empty-DB fallback → surface as a 200 streaming plain-text response
-        # so the browser still hears an audio message.
-        # Fall through to TTS with the fallback text.
+    try:
+        rag = get_rag_engine(repo_id)
+        if rag is None:
+            rag_response = RAGResponse(text=NOT_INGESTED_TEXT, fallback=True, status="not_ingested")
+        else:
+            rag_response = await rag.answer(question)
+    except ServiceError as err:
+        raise to_http(err)
 
-    # Requirement 4.1–4.3 — stream TTS audio
+    if rag_response.fallback and rag_response.text == _BAD_CITATION_TEXT:
+        raise HTTPException(status_code=422, detail=_BAD_CITATION_TEXT)
+
     tts = get_tts_service()
     try:
         audio_stream = await tts.stream_speech(rag_response.text)
     except TTSUpstreamError as exc:
         logger.error("TTS upstream error: %s", exc)
-        raise HTTPException(
-            status_code=502,
-            detail="Speech synthesis service unavailable",
-        )
+        raise HTTPException(status_code=502, detail="Speech synthesis service unavailable")
 
-    # Only a non-fallback answer has validated citations worth showing.
     citations = [] if rag_response.fallback else citation_objects(rag, rag_response.cited_shas)
-    headers = build_voice_headers(question, rag_response.text, citations)
-
+    headers = build_voice_headers(question, rag_response.text, citations,
+                                  status=getattr(rag_response, "status", "answered"))
     return StreamingResponse(audio_stream, media_type="audio/mpeg", headers=headers)

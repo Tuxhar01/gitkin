@@ -32,6 +32,8 @@ export interface VoiceTurn {
   ghostText: string;
   /** Validated commits cited in the answer. */
   citations: CitedCommit[];
+  /** Server's evidence status for this answer (X-Answer-Status). */
+  status: string | null;
   /** Full answer audio for replay; null until the stream has been fully received. */
   audio: Blob | null;
 }
@@ -66,6 +68,7 @@ export interface VoiceChatState {
  */
 export function useVoiceChat(
   audioPlayerRef?: React.RefObject<AudioPlayerHandle | null>,
+  repoId?: string | null,
 ): VoiceChatState {
   const [status, setStatus] = useState<VoiceChatState["status"]>("idle");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -75,6 +78,9 @@ export function useVoiceChat(
   const abortCtrlRef = useRef<AbortController | null>(null);
   /** Monotonic turn id; stable React keys even when two turns have identical text. */
   const nextIdRef = useRef(1);
+  /** Latest repository id, read when a recording is sent. */
+  const repoIdRef = useRef<string | null | undefined>(repoId);
+  repoIdRef.current = repoId;
 
   const setError = useCallback((message: string) => {
     setStatus("error");
@@ -96,7 +102,7 @@ export function useVoiceChat(
 
       let result;
       try {
-        result = await askByVoice(blob, ctrl.signal);
+        result = await askByVoice(blob, ctrl.signal, repoIdRef.current);
       } catch (err) {
         if ((err as Error).name === "AbortError") {
           setStatus("idle");
@@ -118,6 +124,7 @@ export function useVoiceChat(
           userText: result.transcript ?? "",
           ghostText: result.answer ?? "",
           citations: result.citations,
+          status: result.status,
           audio: null,
         },
       ]);

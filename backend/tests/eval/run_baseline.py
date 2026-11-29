@@ -81,21 +81,31 @@ def build_eval_store(tmp: Path):
     from ingestion.pipeline import get_embedding_function, ingest_repository
 
     repos = build_fixture_repos(tmp / "repos")
-    col = chromadb.PersistentClient(path=str(tmp / "store")).get_or_create_collection(
-        "commits", embedding_function=get_embedding_function()
-    )
+    client = chromadb.PersistentClient(path=str(tmp / "store"))
     ingest = {}
+    collections = {}
+    try:
+        from ingestion.repos import RepoStore  # Phase 2+: one collection per repository
+        store = RepoStore(client, get_embedding_function())
+        for name, repo in repos.items():
+            _, collections[name] = store.register(repo.path)
+        layout = "per-repository collections"
+    except ImportError:  # Phase 1 layout: every repository in one shared collection
+        shared = client.get_or_create_collection("commits", embedding_function=get_embedding_function())
+        collections = {name: shared for name in repos}
+        layout = "single shared collection"
     for name, repo in repos.items():
         t = time.perf_counter()
-        res = ingest_repository(str(repo.path), col)
+        res = ingest_repository(str(repo.path), collections[name])
         ingest[name] = {"ingested": res.ingested, "skipped": res.skipped, "errors": len(res.errors),
-                        "seconds": round(time.perf_counter() - t, 2)}
+                        "seconds": round(time.perf_counter() - t, 2), "layout": layout}
+    col = collections["ledgerd"]  # every labeled question targets ledgerd
     sha_by_key = {k: v for r in repos.values() for k, v in r.sha_by_key.items()}
     ctx = scoring.Context(
         repo_of={sha: name for name, r in repos.items() for sha in r.key_by_sha},
         key_of={sha: key for r in repos.values() for sha, key in r.key_by_sha.items()},
         evidence={r.sha_by_key[k]: txt for r in repos.values() for k, txt in r.evidence_text.items()},
-        store_shas=set(col.get(include=[])["ids"]),
+        store_shas={i for c in {id(c): c for c in collections.values()}.values() for i in c.get(include=[])["ids"]},
     )
     return repos, col, sha_by_key, ctx, ingest
 
@@ -298,7 +308,14 @@ def run_probes(tmp: Path, repos) -> dict:
     finally:
         os.chdir(prev)
 
-    record("ingest: beacon fixture", client.post("/ingest", json={"repo_path": str(repos["beacon"].path)}), 200)
+    record("ingest: relative path", client.post("/ingest", json={"repo_path": "relative/repo"}), 400)
+    beacon_resp = client.post("/ingest", json={"repo_path": str(repos["beacon"].path)})
+    record("ingest: beacon fixture", beacon_resp, 200)
+    beacon_id = beacon_resp.json().get("repo_id") if beacon_resp.status_code == 200 else None
+    ledgerd_resp = client.post("/ingest", json={"repo_path": str(repos["ledgerd"].path)})
+    if ledgerd_resp.status_code == 200 and hasattr(main, "resolve_engine"):
+        record("rag/answer: two repos, no repo_id", client.post("/rag/answer", json={"question": "Which database?"}), 400)
+        record("rag/answer: unknown repo_id", client.post("/rag/answer", json={"question": "q", "repo_id": "0" * 16}), 404)
 
     req = httpx.Request("POST", "https://api.groq.com/openai/v1/chat/completions")
     failures = {
@@ -306,20 +323,25 @@ def run_probes(tmp: Path, repos) -> dict:
         "timeout APITimeoutError": openai.APITimeoutError(request=req),
         "connection APIConnectionError": openai.APIConnectionError(request=req),
     }
-    real_client = main._rag_engine._client
+    target = main.engine_for(beacon_id) if hasattr(main, "engine_for") else main._rag_engine
+    real_client = target._client
+    extra = {"repo_id": beacon_id} if hasattr(main, "engine_for") else {}
+    ideal = {"429 RateLimitError": 429}
     webm = b"\x1a\x45\xdf\xa3" + b"\0" * 16
     for label, exc in failures.items():
         async def boom(_exc=exc, **_kw):
             raise _exc
-        main._rag_engine._client = types.SimpleNamespace(
+        target._client = types.SimpleNamespace(
             chat=types.SimpleNamespace(completions=types.SimpleNamespace(create=boom)))
-        record(f"rag/answer: upstream {label}", client.post("/rag/answer", json={"question": "Which database?"}),
-               503, "ideal is a sanitized 429/503")
+        want = ideal.get(label, 503)
+        record(f"rag/answer: upstream {label}",
+               client.post("/rag/answer", json={"question": "Which database?", **extra}), want,
+               "ideal is a sanitized 429 (rate limit) or 503")
         with patch("audio.receiver.transcribe", new=AsyncMock(return_value="Which database?")):
             record(f"audio/transcribe: upstream {label}",
-                   client.post("/audio/transcribe", files={"file": ("a.webm", webm, "audio/webm")}),
-                   503, "ideal is a sanitized 429/503")
-    main._rag_engine._client = real_client
+                   client.post("/audio/transcribe", data=extra, files={"file": ("a.webm", webm, "audio/webm")}),
+                   want, "ideal is a sanitized 429 (rate limit) or 503")
+    target._client = real_client
     record("audio/transcribe: missing file", client.post("/audio/transcribe"), 422)
     record("rag/answer: missing question", client.post("/rag/answer", json={}), 422)
 
@@ -341,6 +363,11 @@ def run_probes(tmp: Path, repos) -> dict:
         headers[label] = {"header_bytes": size, "node_limit": node_limit, "over_limit": size > node_limit}
 
     blocking = asyncio.run(_blocking_probe(main.app, tmp))
+    try:
+        from audio import receiver as _receiver
+        _receiver.set_engine_resolver(None)  # main registers a global resolver; do not leak it
+    except (ImportError, AttributeError):
+        pass
     return {"http_probes": probes, "empty_path_from_repo_root": cwd_result,
             "header_sizes": headers, "event_loop_blocking": blocking}
 
@@ -510,6 +537,7 @@ def main() -> None:
     ap.add_argument("--max-tokens", type=int, default=150_000, help="stop the live run after this many tokens")
     ap.add_argument("--tag", default="baseline")
     ap.add_argument("--rescore", action="store_true", help="re-score saved answers for --tag offline")
+    ap.add_argument("--only", default="", help="comma-separated question ids to run (repeat runs)")
     args = ap.parse_args()
     if args.rescore:
         rescore(args.tag)
@@ -519,6 +547,9 @@ def main() -> None:
     RESULTS.mkdir(exist_ok=True)
     tmp = Path(tempfile.mkdtemp(prefix="nc_eval_"))
     questions = _load_questions()
+    if args.only:
+        keep = {x.strip() for x in args.only.split(",") if x.strip()}
+        questions = [q for q in questions if q["id"] in keep]
     try:
         commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=REPO_ROOT,
                                 capture_output=True, text=True).stdout.strip()

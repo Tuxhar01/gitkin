@@ -31,6 +31,9 @@ interface IngestResult {
   ingested: number;
   skipped: number;
   errors: string[];
+  repo_id?: string;
+  repo_name?: string;
+  commit_count?: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -53,9 +56,32 @@ function ghostlyError(message: string): string {
       return "The ghost has lost its voice. Try again in a moment.";
     case "Response contained unverifiable citations; no answer produced":
       return "The ghost won't answer without proof. Try rephrasing your question.";
+    case "The language model is rate-limited. Try again shortly.":
+      return "The ghost is out of breath (rate-limited). Wait a minute, then ask again.";
+    case "Transcription is rate-limited. Try again shortly.":
+      return "The ghost needs a breather before it can listen again. Wait a minute, then ask.";
+    case "The language model is unavailable right now. Try again shortly.":
+      return "The ghost can't reach its oracle right now. Try again in a moment.";
+    case "The commit store is unavailable right now. Try again shortly.":
+      return "The crypt of commits is sealed right now. Try again in a moment.";
+    case "Several repositories are ingested. Choose one with repo_id.":
+      return "Several haunted repositories are on file. Ingest the one you want again to select it, then ask.";
+    case "Unknown repository. Ingest it first or choose one from GET /repos.":
+      return "That repository has been exorcised. Ingest it again, then ask.";
+    case "Audio recording is too large":
+      return "That recording is too long for the ghost. Keep your question short and try again.";
+    case "repo_path is required":
+      return "Enter the repository's full path first.";
+    case "Network and device paths are not allowed":
+      return "The ghost only haunts local folders. Use a local path.";
+    case "repo_path is outside the allowed repository roots":
+      return "That folder is outside the repositories this server is allowed to read.";
     case "Failed to fetch":
     case "Network error.":
       return "The ghost can't reach its crypt. Check that the backend is running on port 8000, then try again.";
+  }
+  if (message.startsWith("repo_path must be an absolute path")) {
+    return "Use the repository's full path, for example C:\\Users\\you\\code\\project.";
   }
   if (/permission|NotAllowed|denied/i.test(message)) {
     return "The ghost can't hear you. Allow microphone access in your browser, then press the mic again.";
@@ -108,7 +134,7 @@ async function postIngest(
 type RepoState =
   | { kind: "unknown" }
   | { kind: "ingesting" }
-  | { kind: "ingested"; name: string | null; commits: number | null }
+  | { kind: "ingested"; name: string | null; commits: number | null; repoId: string | null }
   | { kind: "empty" }
   | { kind: "error" };
 
@@ -239,7 +265,12 @@ function IngestPanel({ onRepoChange }: IngestPanelProps) {
           text: `${summary} Now press the mic below and ask away.`,
           stats: res.result,
         });
-        onRepoChange({ kind: "ingested", name: repoName(path), commits: ingested + skipped });
+        onRepoChange({
+          kind: "ingested",
+          name: res.result.repo_name ?? repoName(path),
+          commits: res.result.commit_count ?? ingested + skipped,
+          repoId: res.result.repo_id ?? null,
+        });
       } else {
         setFeedback({ kind: "error", text: ghostlyError(res.message) });
         onRepoChange({ kind: "error" });
@@ -329,10 +360,12 @@ export default function App() {
   const audioPlayerRef = useRef<AudioPlayerHandle>(null);
 
   // useVoiceChat runs the round-trip and owns the conversation history.
-  const { status, errorMessage, turns, onBlobReady, replay } = useVoiceChat(audioPlayerRef);
-
-  // What we know about the commit store, for the top-bar pill.
+  // What we know about the commit store, for the top-bar pill and request scoping.
   const [repo, setRepo] = useState<RepoState>({ kind: "unknown" });
+  const activeRepoId = repo.kind === "ingested" ? repo.repoId : null;
+
+  const { status, errorMessage, turns, onBlobReady, replay } = useVoiceChat(audioPlayerRef, activeRepoId);
+
 
   // True while ghost audio is audibly playing (drives the waveform).
   const [speaking, setSpeaking] = useState(false);
@@ -380,7 +413,7 @@ export default function App() {
       setRepo({ kind: "empty" });
     } else if (latestTurn.citations.length > 0) {
       setRepo((prev) =>
-        prev.kind === "ingested" ? prev : { kind: "ingested", name: null, commits: null },
+        prev.kind === "ingested" ? prev : { kind: "ingested", name: null, commits: null, repoId: null },
       );
     }
     // Keyed on the turn id: react to new turns, not to replay audio arriving later.

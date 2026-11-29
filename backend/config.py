@@ -22,6 +22,9 @@ class Settings(BaseSettings):
     chroma_persist_dir: str = "./chroma_data"
     persona_prompt_path: str = "prompts/persona.txt"
     top_k: int = 5
+    llm_timeout_s: float = 25.0     # LLM_TIMEOUT_S: per-request timeout for Groq calls
+    llm_max_retries: int = 1        # LLM_MAX_RETRIES: SDK retries on 429/5xx/connection errors
+    repo_allowed_roots: str = ""    # REPO_ALLOWED_ROOTS: optional ';'-separated roots /ingest may read
 
     model_config = SettingsConfigDict(
         env_file=".env",

@@ -130,6 +130,10 @@ export interface VoiceTurnResponse {
   answer: string | null;
   /** Validated commits cited in the answer. */
   citations: CitedCommit[];
+  /** answered | partial | unknown | not_ingested (X-Answer-Status), or null. */
+  status: string | null;
+  /** True when the server clipped any metadata header to fit size limits. */
+  truncated: boolean;
   /** The audio/mpeg body. */
   audio: ReadableStream<Uint8Array>;
 }
@@ -175,9 +179,12 @@ function parseCitations(value: string | null): CitedCommit[] {
 export async function askByVoice(
   blob: Blob,
   signal?: AbortSignal,
+  repoId?: string | null,
 ): Promise<VoiceTurnResponse> {
   const form = new FormData();
   form.append("file", blob, "recording.webm");
+  // Scope the question to one ingested repository (optional when only one exists).
+  if (repoId) form.append("repo_id", repoId);
 
   const response = await fetch("/api/audio/transcribe", {
     method: "POST",
@@ -196,6 +203,8 @@ export async function askByVoice(
     transcript: decodeBase64Utf8(response.headers.get("X-Transcript")),
     answer: decodeBase64Utf8(response.headers.get("X-Answer")),
     citations: parseCitations(response.headers.get("X-Citations")),
+    status: response.headers.get("X-Answer-Status"),
+    truncated: response.headers.get("X-Metadata-Truncated") === "1",
     audio: response.body,
   };
 }

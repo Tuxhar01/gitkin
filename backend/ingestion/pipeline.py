@@ -12,6 +12,7 @@ import git.exc
 from chromadb.utils.embedding_functions import DefaultEmbeddingFunction
 
 from ingestion.models import CommitRecord
+from security.redaction import redact
 
 logger = logging.getLogger(__name__)
 
@@ -37,11 +38,16 @@ class IngestResult:
 
 
 def _extract_diff(commit: git.Commit) -> str:
-    """Return unified diff text for the commit, or empty string for root commits."""
-    if not commit.parents:
-        return ""
+    """Return unified diff text for the commit.
+
+    Root commits are diffed against the empty tree so the code they introduce is
+    indexed too (previously they produced an empty diff).
+    """
     try:
-        diffs = commit.parents[0].diff(commit, create_patch=True)
+        if commit.parents:
+            diffs = commit.parents[0].diff(commit, create_patch=True)
+        else:
+            diffs = commit.diff(git.NULL_TREE, create_patch=True)
         parts: list[str] = []
         for diff_item in diffs:
             try:
@@ -79,9 +85,13 @@ def ingest_repository(repo_path: str, collection: chromadb.Collection) -> Ingest
     Raises ValueError if repo_path is not a valid Git repository.
     Returns an IngestResult with counts of ingested, skipped, and errored commits.
     """
-    # Open the repository — raises descriptive ValueError on invalid path
+    # An empty path must never fall back to the server's working directory.
+    if repo_path is None or not str(repo_path).strip():
+        raise ValueError("repo_path is required")
+
+    # Open the repository; raises a descriptive ValueError on an invalid path
     try:
-        repo = git.Repo(repo_path)
+        repo = git.Repo(repo_path, search_parent_directories=False)
     except git.exc.InvalidGitRepositoryError:
         raise ValueError(f"Not a valid Git repository: {repo_path}")
     except git.exc.NoSuchPathError:
@@ -109,9 +119,10 @@ def ingest_repository(repo_path: str, collection: chromadb.Collection) -> Ingest
             # Treat as not-yet-ingested and proceed
 
         try:
-            diff_text = _extract_diff(commit)
+            # Redact credentials before anything is embedded, stored or sent out.
+            diff_text, diff_redactions = redact(_extract_diff(commit))
             file_paths = _get_file_paths(commit)
-            message = commit.message.strip() if commit.message else ""
+            message, msg_redactions = redact(commit.message.strip() if commit.message else "")
             timestamp = commit.authored_datetime.isoformat()
 
             record = CommitRecord(
@@ -139,6 +150,7 @@ def ingest_repository(repo_path: str, collection: chromadb.Collection) -> Ingest
                     "timestamp": record.timestamp,
                     "message": record.message,
                     "file_paths": json.dumps(record.file_paths),
+                    "redactions": msg_redactions + diff_redactions,
                 }],
             )
 
