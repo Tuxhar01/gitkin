@@ -13,13 +13,13 @@ import rag.engine as engine_mod
 from ingestion.pipeline import ingest_repository
 from ingestion.repos import RepoPathError, repo_id_for, validate_repo_path
 from rag.engine import RAG_Engine
-from tests.phase2_support import (alpha_commits, bravo_commits, build_and_ingest, contract_reply,
+from tests.phase2_support import (patch_embeddings, alpha_commits, bravo_commits, build_and_ingest, contract_reply,
                                   engine_settings, hash_vector, make_store, stub_client)
 
 
 @pytest.fixture()
 def two_repos(tmp_path, monkeypatch):
-    monkeypatch.setattr("ingestion.pipeline._embed", hash_vector)
+    patch_embeddings(monkeypatch)
     store = make_store(tmp_path)
     alpha = build_and_ingest(store, tmp_path, "alpha", alpha_commits())
     bravo = build_and_ingest(store, tmp_path, "bravo", bravo_commits(), epoch_offset=3600)
@@ -118,7 +118,7 @@ def test_nul_files_missing_and_non_git_paths_are_rejected(tmp_path):
 
 
 def test_allowed_roots_are_enforced(tmp_path, monkeypatch):
-    monkeypatch.setattr("ingestion.pipeline._embed", hash_vector)
+    patch_embeddings(monkeypatch)
     from tests.eval.fixture_repos import build_repo
     repo = build_repo("alpha", alpha_commits(), tmp_path / "inside")
     assert validate_repo_path(str(repo.path), str(tmp_path / "inside")) == repo.path.resolve()
@@ -146,7 +146,7 @@ def test_ingest_never_falls_back_to_the_working_directory(tmp_path, monkeypatch)
 def api(tmp_path, monkeypatch):
     monkeypatch.setenv("GROQ_API_KEY", "test-key")
     monkeypatch.setenv("CHROMA_PERSIST_DIR", str(tmp_path / "api_store"))
-    monkeypatch.setattr("ingestion.pipeline._embed", hash_vector)
+    patch_embeddings(monkeypatch)
     import main
     main = importlib.reload(main)
     from tests.eval.fixture_repos import build_repo

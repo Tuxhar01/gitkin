@@ -67,17 +67,27 @@ def bravo_commits() -> list[CommitSpec]:
     ]
 
 
+def hash_many(texts: list[str]) -> list[list[float]]:
+    return [hash_vector(t) for t in texts]
+
+
+def patch_embeddings(monkeypatch) -> None:
+    """Replace the local ONNX model with deterministic hashing (single and batched paths)."""
+    monkeypatch.setattr("ingestion.pipeline._embed", hash_vector)
+    monkeypatch.setattr("ingestion.pipeline._embed_many", hash_many)
+
+
 def make_store(tmp: Path) -> RepoStore:
     return RepoStore(chromadb.PersistentClient(path=str(tmp / "store")), HashEF())
 
 
 def build_and_ingest(store: RepoStore, tmp: Path, name: str, commits: list[CommitSpec], epoch_offset: int = 0):
-    """Build a repo and ingest it into its own collection. Requires _embed patched to hash_vector."""
+    """Build a repo and ingest it (commits + hunk chunks). Requires patch_embeddings()."""
     from ingestion.pipeline import ingest_repository
 
     repo = build_repo(name, commits, tmp / "repos", epoch_offset=epoch_offset)
     info, col = store.register(repo.path)
-    ingest_repository(str(repo.path), col)
+    ingest_repository(str(repo.path), col, store.chunks(info.repo_id))
     return repo, info, col
 
 

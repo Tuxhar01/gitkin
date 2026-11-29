@@ -17,7 +17,7 @@ from audio import receiver
 from audio.transcription import TranscriptionUpstreamError
 from errors import LLM_RATE_LIMITED, LLM_UNAVAILABLE, STORE_UNAVAILABLE, ServiceError
 from rag.engine import RAG_Engine
-from tests.phase2_support import (alpha_commits, build_and_ingest, contract_reply, engine_settings,
+from tests.phase2_support import (patch_embeddings, alpha_commits, build_and_ingest, contract_reply, engine_settings,
                                   hash_vector, make_store, stub_client)
 
 REQ = httpx.Request("POST", "https://api.groq.com/openai/v1/chat/completions")
@@ -40,7 +40,7 @@ FAILURES = [
 
 @pytest.fixture()
 def repo(tmp_path, monkeypatch):
-    monkeypatch.setattr("ingestion.pipeline._embed", hash_vector)
+    patch_embeddings(monkeypatch)
     store = make_store(tmp_path)
     return build_and_ingest(store, tmp_path, "alpha", alpha_commits())
 

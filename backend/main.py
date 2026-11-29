@@ -57,7 +57,7 @@ def engine_for(repo_id: str) -> RAG_Engine | None:
         collection = store.collection(repo_id)
         if collection is None:
             return None
-        _engines[repo_id] = RAG_Engine(settings=settings, collection=collection)
+        _engines[repo_id] = RAG_Engine(settings=settings, collection=collection, chunks=store.chunks(repo_id))
         return _engines[repo_id]
 
 
@@ -130,7 +130,7 @@ def ingest(request: IngestRequest) -> IngestResponse:
     except Exception as exc:
         raise to_http(from_store_error(exc))
     try:
-        result = ingest_repository(str(path), collection)
+        result = ingest_repository(str(path), collection, store.chunks(info.repo_id))
     except ValueError as exc:
         if collection.count() == 0:
             store.delete(info.repo_id)

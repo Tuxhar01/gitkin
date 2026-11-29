@@ -27,6 +27,15 @@ def _table(rows: list[tuple], headers: tuple) -> list[str]:
     return out
 
 
+def evidence_stats(run: dict) -> dict:
+    """Mean evidence-set size and precision (gold commits / commits shown) over questions with gold."""
+    rows = [q for q in run["questions"] if q.get("gold")]
+    prec = [len(set(q["gold"]) & set(q["retrieved"])) / len(q["retrieved"]) for q in rows if q["retrieved"]]
+    sizes = [len(q["retrieved"]) for q in run["questions"]]
+    return {"evidence_size_mean": round(sum(sizes) / len(sizes), 2) if sizes else None,
+            "evidence_precision": round(sum(prec) / len(prec), 3) if prec else None}
+
+
 def _subset_counts(run: dict, ids: list[str]) -> dict:
     qs = [q for q in run["questions"] if q["id"] in ids and q.get("score")]
     s = [q["score"] for q in qs]
@@ -56,6 +65,12 @@ def main() -> None:
          "## Retrieval (local, deterministic)", ""]
     keys = [k for k in bl["retrieval"] if k != "by_category"]
     L += _table([(k, bl["retrieval"][k], al["retrieval"][k]) for k in keys], ("metric", a.before, a.after))
+    eb, ea = evidence_stats(bl), evidence_stats(al)
+    L += _table([(k, eb[k], ea[k]) for k in eb], ("evidence", a.before, a.after))
+    if al.get("retrieval_ranked_at5"):
+        L += ["", "Fused ranking before history expansion (top 5):", ""]
+        L += _table([(k, bl.get("retrieval_ranked_at5", {}).get(k, "-"), al["retrieval_ranked_at5"][k])
+                     for k in keys], ("metric", a.before, a.after + " ranked@5"))
     L += ["", "## Answers (live, full 24-question run)", ""]
     L += _table([(k, bv["answers"].get(k), av["answers"].get(k)) for k in av["answers"]], ("metric", a.before, a.after))
 

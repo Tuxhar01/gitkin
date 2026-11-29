@@ -17,7 +17,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import type { AudioPlayerHandle } from "../components/AudioPlayer";
-import { ApiError, askByVoice, type CitedCommit } from "../api/client";
+import { ApiError, askByVoice, type CitedCommit, type TimelineEntry } from "../api/client";
 
 // ---------------------------------------------------------------------------
 // Public interface
@@ -34,6 +34,8 @@ export interface VoiceTurn {
   citations: CitedCommit[];
   /** Server's evidence status for this answer (X-Answer-Status). */
   status: string | null;
+  /** Cited commits in chronological order, with stage and evidence basis. */
+  timeline: TimelineEntry[];
   /** Full answer audio for replay; null until the stream has been fully received. */
   audio: Blob | null;
 }
@@ -125,6 +127,7 @@ export function useVoiceChat(
           ghostText: result.answer ?? "",
           citations: result.citations,
           status: result.status,
+          timeline: result.timeline,
           audio: null,
         },
       ]);

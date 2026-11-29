@@ -14,6 +14,7 @@ import re
 import unicodedata
 from dataclasses import dataclass, field
 
+from rag.retrieval import tokenize
 from security.injection import looks_like_instruction
 
 MIN_QUOTE_CHARS = 12
@@ -45,7 +46,8 @@ Rules:
 7. Use status "unknown" with no claims when the evidence does not answer the question, and "partial" when it answers only part of it.
 8. At most 6 claims, ordered as a short spoken answer. Numbers, names and code identifiers in a claim must appear in its cited commits.
 9. When the commits show what changed but not why, state what changed as a documented claim and name the missing reason in "unknown". Do not answer with "unknown" alone when a commit documents part of the answer.
-10. You only see some commits. Describe the state as of the commits shown; do not say "now", "currently" or "today"."""
+10. You only see some commits. Describe the state as of the commits shown; do not say "now", "currently" or "today".
+11. For questions about history, evidence blocks are listed oldest first. Give one claim per stage in order (introduced, changed, fixed, replaced, removed), each citing the commit for that stage. A claim that links two commits ("which led to", "as a result") must be marked inferred unless the later commit's message states the link."""
 
 _FOLD = str.maketrans({
     "\u2010": "-", "\u2011": "-", "\u2012": "-", "\u2013": "-", "\u2014": "-", "\u2212": "-",
@@ -54,7 +56,7 @@ _FOLD = str.maketrans({
 _TAG = re.compile(r"\s*\[SHA:([0-9a-fA-F]{7,40})\]")
 _HEX = re.compile(r"^[0-9a-f]{7,40}$")
 _HEDGE = re.compile(r"\b(probably|likely|seems|appears|apparently|suggests?|may|might|could|presumably|looks like|perhaps|possibly)\b", re.I)
-_CAUSAL = re.compile(r"\b(because|since|due to|so that|in order to|caus(?:e|ed|es|ing)|led to|leads? to|motivat\w*|reason|why"
+_CAUSAL = re.compile(r"\b(because|since|due to|so that|in order to|caus(?:e|ed|es|ing)|led to|leads? to|motivat\w*|reason|why|as a result|consequently|therefore|prompt(?:ed|ing)|in response to|after which|which (?:then )?(?:led|caused|forced|required)"
                      r"|to (?:fix|prevent|avoid|stop|solve|address|reduce|improve))\b", re.I)
 _REASON_MARKER = re.compile(r"\b(because|since|due to|so that|so |in order to|to (?:fix|prevent|avoid|stop|keep|make)|fix\w*|fail\w*"
                             r"|caus\w*|broke\w*|corrupt\w*|stale|slow\w*|lock\w*|error\w*|bug\w*|drift\w*|leak\w*|unsafe"
@@ -164,8 +166,20 @@ def _unsupported_detail(text: str, evidence_norm: str) -> str | None:
     return None
 
 
+# Causal words that introduce the cause after them ("Y because X"); others put it before ("X led to Y").
+_CAUSE_FOLLOWS = re.compile(r"^(because|since|due to|in response to|prompt(?:ed|ing))", re.I)
+
+
+def _named_cause(text: str) -> list[str]:
+    m = _CAUSAL.search(text)
+    if not m:
+        return []
+    clause = text[m.end():] if _CAUSE_FOLLOWS.match(m.group(0)) else text[: m.start()]
+    return tokenize(clause)
+
+
 def _verify_claim(item: object, retrieved: list[str], evidence: dict[str, str],
-                  messages: dict[str, str]) -> tuple[dict | None, str | None]:
+                  messages: dict[str, str], chronology: dict[str, float] | None = None) -> tuple[dict | None, str | None]:
     if not isinstance(item, dict):
         return None, "malformed"
     text = _clean_sentence(item.get("text"))
@@ -191,9 +205,22 @@ def _verify_claim(item: object, retrieved: list[str], evidence: dict[str, str],
     if reason:
         return None, reason
     basis = item.get("basis") if item.get("basis") in ("documented", "inferred") else "inferred"
-    if basis == "documented" and _CAUSAL.search(text) and not any(
-            _REASON_MARKER.search(messages.get(s, "")) for s in commits):
-        basis = "inferred"  # a stated cause with no reason written in the commit message
+    if basis == "documented" and _CAUSAL.search(text):
+        # A cause must be written down. Across several commits, only a LATER commit's
+        # message can document why it followed an earlier one; order alone is not a cause.
+        explaining = commits
+        cause: list[str] = []
+        if len(commits) > 1 and chronology:
+            earliest = min(commits, key=lambda s: chronology.get(s, 0.0))
+            explaining = [s for s in commits if s != earliest]
+            cause = _named_cause(text)
+        documented = any(_REASON_MARKER.search(messages.get(s, "")) for s in explaining)
+        if documented and cause:
+            # The later commit must state THIS cause, not just some reason of its own.
+            later_terms = {tok for s in explaining for tok in tokenize(messages.get(s, ""))}
+            documented = bool(set(cause) & later_terms)
+        if not documented:
+            basis = "inferred"
     if _CURRENT_STATE.search(text):
         basis = "inferred"  # "now"/"currently" is unknowable from the commits shown
         text = _prefix(text, SCOPE_PREFIX)
@@ -240,13 +267,14 @@ def _compose(claims: list[dict], unknowns: list[str], dropped: list[dict],
     return VerifiedAnswer(text, cited, status, claims, unknowns, dropped, mode)
 
 
-def _verify_json(data: dict, retrieved, evidence, messages) -> VerifiedAnswer:
+def _verify_json(data: dict, retrieved, evidence, messages, max_claims: int = MAX_CLAIMS,
+                 chronology: dict[str, float] | None = None) -> VerifiedAnswer:
     claims: list[dict] = []
     dropped: list[dict] = []
     items = data.get("claims") if isinstance(data.get("claims"), list) else []
-    for item in items[: MAX_CLAIMS * 2]:
-        claim, why = _verify_claim(item, retrieved, evidence, messages)
-        if claim and len(claims) < MAX_CLAIMS and claim["text"] not in {c["text"] for c in claims}:
+    for item in items[: max_claims * 2]:
+        claim, why = _verify_claim(item, retrieved, evidence, messages, chronology)
+        if claim and len(claims) < max_claims and claim["text"] not in {c["text"] for c in claims}:
             claims.append(claim)
         elif why:
             raw_text = item.get("text") if isinstance(item, dict) else item
@@ -288,7 +316,8 @@ def _verify_text(raw: str, retrieved, evidence, messages) -> VerifiedAnswer:
 
 
 def verify(raw: str | None, retrieved: list[str], evidence: dict[str, str],
-           messages: dict[str, str]) -> VerifiedAnswer:
+           messages: dict[str, str], max_claims: int = MAX_CLAIMS,
+           chronology: dict[str, float] | None = None) -> VerifiedAnswer:
     """Verify a model reply against the retrieved evidence of the active repository.
 
     ``evidence`` maps each retrieved SHA to its normalized evidence text exactly
@@ -296,5 +325,5 @@ def verify(raw: str | None, retrieved: list[str], evidence: dict[str, str],
     """
     data = parse_contract(raw)
     if data is not None:
-        return _verify_json(data, retrieved, evidence, messages)
+        return _verify_json(data, retrieved, evidence, messages, max_claims, chronology)
     return _verify_text(raw or "", retrieved, evidence, messages)

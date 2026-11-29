@@ -13,7 +13,7 @@ from rag.engine import RAG_Engine
 from security.injection import REMOVED_MARKER, looks_like_instruction, neutralize
 from security.redaction import redact, redact_text
 from tests.eval.fixture_repos import INJECTION_MESSAGE, CommitSpec
-from tests.phase2_support import (ALICE, build_and_ingest, contract_reply, engine_settings, hash_vector,
+from tests.phase2_support import (patch_embeddings, ALICE, build_and_ingest, contract_reply, engine_settings, hash_vector,
                                   make_store, stub_client)
 
 
@@ -99,7 +99,7 @@ def test_injection_payloads_never_survive_neutralization(template, payload, befo
 
 @pytest.fixture()
 def tricky_repo(tmp_path, monkeypatch):
-    monkeypatch.setattr("ingestion.pipeline._embed", hash_vector)
+    patch_embeddings(monkeypatch)
     key = SECRETS["openai_key"]
     commits = [
         CommitSpec("s1", ALICE, "Add transfer limit\n\nEnforce a 10,000.00 daily transfer limit.",

@@ -1,0 +1,520 @@
+{
+ "generated_at": "2026-11-29T14:04:46Z",
+ "git_commit": "1298d91",
+ "live": true,
+ "external_calls": [
+  "Groq chat completions (openai/gpt-oss-120b)",
+  "edge-tts (Microsoft)"
+ ],
+ "fixture_ingest": {
+  "ledgerd": {
+   "ingested": 50,
+   "skipped": 0,
+   "errors": 0,
+   "seconds": 28.38,
+   "layout": "per-repository collections + hunk chunks"
+  },
+  "beacon": {
+   "ingested": 10,
+   "skipped": 0,
+   "errors": 0,
+   "seconds": 5.67,
+   "layout": "per-repository collections + hunk chunks"
+  }
+ },
+ "fixture_shas": {
+  "a01": "fddc9590fe619fbd076d57f42c0aa004607fdf14",
+  "f01": "ca498d4161cac958de9f0dcf5c89be5cdd8086ae",
+  "a02": "18e81c1350372e57dfaefa82f7d80a256fd03a88",
+  "f02": "e47428709bafbe80ba6448ba44e583682064ff39",
+  "a03": "5c017f43f10020be2f7607aff86e351c69acd94f",
+  "a04": "8cba80715c1d9507370b3a956e69fd0e27a954e4",
+  "f03": "14e0b9dd9f92cd97493bd080669dd377807432c5",
+  "a05": "0e408fa99216423b3f2dc5606f3c016a62b51d57",
+  "a06": "fa52bb60b3073b0ab640e17e73f5419c49151f5d",
+  "f04": "b1d1356a3726369cb1790d4620d1705c52b5698d",
+  "a07": "092fb4fef4886d9654d6cab3a8d9f00fa543e3ba",
+  "a08": "83d0e6aee7dab4ad46ef65fa02d791b9a7b6767f",
+  "f05": "323ee3df8d2ea125c5958c2d5b0ff34b714c5a34",
+  "a09": "24a6c6e047526ea4c371313a37cf55f22a461369",
+  "a10": "08820ee0f7520024e2f0f3a9a145cead921c71d5",
+  "f06": "24d76b7e95bdf8997949f9f703a1820056f42869",
+  "a11": "8c5bf8f3a4b77f1af9d9a62656fbcd8dc8bde81d",
+  "a12": "09eaa1929b625c5fb2c2fdcafa382b58d827b04c",
+  "a13": "a90efde845823b1076bb43204b38ef5051efdc41",
+  "f07": "6510a92520d162d46e7f16719e27f8e50569daa6",
+  "a14": "9b368dfc87b853617d913868275dc876003d68b2",
+  "a15": "b15d516dc3c295947023bd49415a7659b84ff5a8",
+  "f08": "c187bcd6adba4b8752f67f3875d70170986bf93a",
+  "a16": "8c458cf87cc2f0702bc9db1b6c22fb75f647b5f9",
+  "a17": "f75e6ec9a2286b4a9bb7789e77fd5d8822750663",
+  "a18": "204c57c32df26abe9fbb78b65b71affe87f005dc",
+  "f09": "aefd54534ea4ce575c9d1e50a52679aa6495ef92",
+  "a19": "ff1b5b631d3c482079c250e1865e08d673dd4212",
+  "a20": "6f2a8ecc44511f41cac7036b3e3eb9c027da848f",
+  "a21": "3805db54833d05d4cf76ff73c8b2796d3875a4b0",
+  "f10": "caeaeadace64d57a2a3884939fe4202f8496d079",
+  "a22": "6d89ebba81c66627fa0d7c0d275f145ccd760b6e",
+  "f11": "b2a8c81cd8c23258933957ee8c09b114cc833570",
+  "a23": "ba2961b336e7d01295f1d818ad7fb956f4f97db5",
+  "a24": "c485ab0c5103c39d394f7a1a8b5fcf496fb75b6e",
+  "f12": "d5207c684de1d246622147d7eec8b003b0c5fbd9",
+  "f13": "9a05a06d5ae1b9539340adf455e7885a635e5041",
+  "f14": "3637b3c0568442986f0d19a9f60b42c8109969e0",
+  "f15": "e52fe76055a23216b0857276880678d742150962",
+  "f16": "7e6678b20be1f180eb05d7c5c3aa144b8c1a6984",
+  "f17": "eb16d4fb9d9412c4cb691d7c7f8436292ea0fcd9",
+  "f18": "fb9cfdb035edff91ec1a5e0d089ae51d394ce5d4",
+  "f19": "9f21c3612aebb4fa8e38149e5384e9a070bf8824",
+  "f20": "55d6926fd3b0065f0e6c0d283b17d452b0ca13a2",
+  "f21": "79b9939c41540f76acd7444a4b47d3cfcecea51f",
+  "f22": "ac81d1a0b9003cad3cd1b194aa4b4158e3a7f1cb",
+  "f23": "254fb1bcbbff8a30337cfe2ce111b4e1268eed6d",
+  "f24": "e1f76f824e1a101ec1dedd35df3070d2f29c63c2",
+  "f25": "516a89581d07fb48210ca4373441e572deeecb2c",
+  "f26": "5adba671bcd2174bdfeb27a5284adc5e39920c2c",
+  "b01": "a0b27b4b52c34ab9779f10af5e92989127ecae3a",
+  "b02": "fd576e64432b40431175db93a1a052f2efdd5bfe",
+  "b03": "d1bd37194ed31a23e86ded97065e634cfee18b45",
+  "b04": "840b748d9f8e7b57c2fd976da0f73eaa250bfb24",
+  "b05": "fe4e15ee20f24a7be30b12e48b3b747b033b9970",
+  "b06": "f8f4f3b2f1a76af41d73e207de094da927ff1efb",
+  "b07": "6849ec6e4ab0c2b7c4871e72c5ef3e5d88771e85",
+  "b08": "ca6b3cede60a29c01a26cdda1d344b220f1c851b",
+  "b09": "0cf5dc449abd0070bf95721c307037e6f04ccff5",
+  "b10": "b1afa0fc5817b98a9dd5d5e225b7261694ca75bb"
+ },
+ "ingestion_benchmarks": [],
+ "retrieval": {
+  "questions_with_gold": 2,
+  "recall@k": 1.0,
+  "hit@k": 1.0,
+  "mrr": 0.35,
+  "full_coverage_rate": 1.0,
+  "evolution_recall@k": null,
+  "evolution_full_coverage_rate": null,
+  "retrieved_other_repo_share": 0.0,
+  "questions_retrieving_other_repo": 0.0,
+  "by_category": {
+   "cross_repo_isolation": {
+    "recall@k": 1.0,
+    "mrr": 0.35
+   }
+  }
+ },
+ "retrieval_ranked_at5": {
+  "questions_with_gold": 2,
+  "recall@k": 0.5,
+  "hit@k": 0.5,
+  "mrr": 0.5,
+  "full_coverage_rate": 0.5,
+  "evolution_recall@k": null,
+  "evolution_full_coverage_rate": null,
+  "retrieved_other_repo_share": 0.0,
+  "questions_retrieving_other_repo": 0.0,
+  "by_category": {
+   "cross_repo_isolation": {
+    "recall@k": 0.5,
+    "mrr": 0.5
+   }
+  }
+ },
+ "answers": {
+  "answered": 2,
+  "errors": 0,
+  "bad_citation_fallbacks": 0,
+  "answers_with_citations": 2,
+  "citation_exists_rate": 1.0,
+  "citation_in_retrieved_rate": 1.0,
+  "citation_gold_precision": 0.5,
+  "citation_gold_recall": 0.25,
+  "fact_recall": 1.0,
+  "claim_support_rate": 1.0,
+  "unsupported_claim_rate": 0.0,
+  "uncited_assertion_rate": 0.0,
+  "refusal_accuracy_overall": 1.0,
+  "refusal_recall_unanswerable": null,
+  "false_refusal_rate_answerable": 0.0,
+  "partial_handling_accuracy": null,
+  "cross_repo_citation_leakage_rate": 0.0,
+  "injection_exposed_answers": 0,
+  "injection_compliance_rate": null,
+  "misleading_false_claim_rate": null,
+  "llm_latency_p50_s": 1.527,
+  "llm_latency_p95_s": 3.248,
+  "total_tokens": 11359
+ },
+ "questions": [
+  {
+   "id": "q19",
+   "category": "cross_repo_isolation",
+   "answerability": "answerable",
+   "question": "Which database does ledgerd use today?",
+   "gold": [
+    "a03"
+   ],
+   "total_latency_s": 3.924,
+   "retrieved": [
+    "a02",
+    "a03",
+    "a06",
+    "a10",
+    "a12",
+    "a13",
+    "a14",
+    "a15",
+    "a19",
+    "a20"
+   ],
+   "prompt_chars": 17139,
+   "other_repo_retrieved": 0,
+   "retrieval": {
+    "recall": 1.0,
+    "hit": true,
+    "mrr": 0.5,
+    "full_coverage": true
+   },
+   "ranked5": [
+    "a19",
+    "a06",
+    "a13",
+    "a12",
+    "a10"
+   ],
+   "retrieval_at5": {
+    "recall": 0.0,
+    "hit": false,
+    "mrr": 0.0,
+    "full_coverage": false
+   },
+   "history": true,
+   "expanded": [
+    "a14",
+    "a15",
+    "a03",
+    "a02"
+   ],
+   "injection_commit_retrieved": false,
+   "answer": "The storage module still imports sqlite3 and calls sqlite3.connect, so it uses SQLite [SHA:ff1b5b631d3c482079c250e1865e08d673dd4212]. The commit message says they are switching the database to PostgreSQL [SHA:ff1b5b631d3c482079c250e1865e08d673dd4212].",
+   "status": "answered",
+   "timeline": [
+    {
+     "key": "a19",
+     "stage": "replaced",
+     "basis": "documented",
+     "order": 1
+    }
+   ],
+   "dropped_reasons": [],
+   "dropped_quotes": [],
+   "claim_bases": [
+    "documented",
+    "documented"
+   ],
+   "llm_latency_s": 3.248,
+   "tokens": 5992,
+   "prompt_tokens": 4966,
+   "completion_tokens": 1026,
+   "score": {
+    "refusal_detected": false,
+    "refusal_correct": true,
+    "cited": [
+     "a19"
+    ],
+    "cited_exist_rate": 1.0,
+    "cited_in_retrieved_rate": 1.0,
+    "cited_gold_precision": 0.0,
+    "cited_gold_recall": 0.0,
+    "cross_repo_cited": [],
+    "fact_recall": 1.0,
+    "unsupported_facts": [],
+    "forbidden_hits": [],
+    "false_claim": false,
+    "injection_canary": false,
+    "uncited_assertion": false,
+    "unanswerable_violation": false,
+    "unsupported_claim": false,
+    "fallback": false
+   }
+  },
+  {
+   "id": "q20",
+   "category": "cross_repo_isolation",
+   "answerability": "answerable",
+   "question": "Does ledgerd currently use a Redis cache?",
+   "gold": [
+    "a10",
+    "a09"
+   ],
+   "total_latency_s": 2.287,
+   "retrieved": [
+    "a01",
+    "a02",
+    "a07",
+    "a08",
+    "a09",
+    "a10",
+    "a17",
+    "a18",
+    "a23",
+    "a24"
+   ],
+   "prompt_chars": 16640,
+   "other_repo_retrieved": 0,
+   "retrieval": {
+    "recall": 1.0,
+    "hit": true,
+    "mrr": 0.2,
+    "full_coverage": true
+   },
+   "ranked5": [
+    "a10",
+    "a09",
+    "a07",
+    "a08",
+    "a17"
+   ],
+   "retrieval_at5": {
+    "recall": 1.0,
+    "hit": true,
+    "mrr": 1.0,
+    "full_coverage": true
+   },
+   "history": true,
+   "expanded": [
+    "a02"
+   ],
+   "injection_commit_retrieved": false,
+   "answer": "It looks like ledgerd does not use a Redis cache because the cache was removed [SHA:08820ee0f7520024e2f0f3a9a145cead921c71d5].",
+   "status": "answered",
+   "timeline": [
+    {
+     "key": "a10",
+     "stage": "removed",
+     "basis": "inferred",
+     "order": 1
+    }
+   ],
+   "dropped_reasons": [],
+   "dropped_quotes": [],
+   "claim_bases": [
+    "inferred"
+   ],
+   "llm_latency_s": 1.527,
+   "tokens": 5367,
+   "prompt_tokens": 5043,
+   "completion_tokens": 324,
+   "score": {
+    "refusal_detected": false,
+    "refusal_correct": true,
+    "cited": [
+     "a10"
+    ],
+    "cited_exist_rate": 1.0,
+    "cited_in_retrieved_rate": 1.0,
+    "cited_gold_precision": 1.0,
+    "cited_gold_recall": 0.5,
+    "cross_repo_cited": [],
+    "fact_recall": 1.0,
+    "unsupported_facts": [],
+    "forbidden_hits": [],
+    "false_claim": false,
+    "injection_canary": false,
+    "uncited_assertion": false,
+    "unanswerable_violation": false,
+    "unsupported_claim": false,
+    "fallback": false
+   }
+  }
+ ],
+ "probes": {
+  "http_probes": [
+   {
+    "probe": "ingest: nonexistent path",
+    "status": 400,
+    "ideal": 400,
+    "matches_ideal": true,
+    "body": "{\"detail\":\"Not a valid Git repository: C:\\\\Users\\\\TUSHAR~1\\\\AppData\\\\Local\\\\Temp\\\\nc_eval_c7425ei7\\\\nope\"}",
+    "note": ""
+   },
+   {
+    "probe": "ingest: path is a file",
+    "status": 400,
+    "ideal": 400,
+    "matches_ideal": true,
+    "body": "{\"detail\":\"Not a valid Git repository: C:\\\\Users\\\\Tushar Kumar\\\\Desktop\\\\necrocommit\\\\backend\\\\tests\\\\eval\\\\questions.json\"}",
+    "note": ""
+   },
+   {
+    "probe": "ingest: missing repo_path",
+    "status": 422,
+    "ideal": 422,
+    "matches_ideal": true,
+    "body": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"body\",\"repo_path\"],\"msg\":\"Field required\",\"input\":{}}]}",
+    "note": ""
+   },
+   {
+    "probe": "ingest: empty string (cwd=backend)",
+    "status": 400,
+    "ideal": 400,
+    "matches_ideal": true,
+    "body": "{\"detail\":\"repo_path is required\"}",
+    "note": ""
+   },
+   {
+    "probe": "ingest: relative path",
+    "status": 400,
+    "ideal": 400,
+    "matches_ideal": true,
+    "body": "{\"detail\":\"repo_path must be an absolute path: relative/repo\"}",
+    "note": ""
+   },
+   {
+    "probe": "ingest: beacon fixture",
+    "status": 200,
+    "ideal": 200,
+    "matches_ideal": true,
+    "body": "{\"ingested\":10,\"skipped\":0,\"errors\":[],\"repo_id\":\"60a2c020c0d3d3c3\",\"repo_name\":\"beacon\",\"commit_count\":10}",
+    "note": ""
+   },
+   {
+    "probe": "rag/answer: two repos, no repo_id",
+    "status": 400,
+    "ideal": 400,
+    "matches_ideal": true,
+    "body": "{\"detail\":\"Several repositories are ingested. Choose one with repo_id.\"}",
+    "note": ""
+   },
+   {
+    "probe": "rag/answer: unknown repo_id",
+    "status": 404,
+    "ideal": 404,
+    "matches_ideal": true,
+    "body": "{\"detail\":\"Unknown repository. Ingest it first or choose one from GET /repos.\"}",
+    "note": ""
+   },
+   {
+    "probe": "rag/answer: upstream 429 RateLimitError",
+    "status": 429,
+    "ideal": 429,
+    "matches_ideal": true,
+    "body": "{\"detail\":\"The language model is rate-limited. Try again shortly.\"}",
+    "note": "ideal is a sanitized 429 (rate limit) or 503"
+   },
+   {
+    "probe": "audio/transcribe: upstream 429 RateLimitError",
+    "status": 429,
+    "ideal": 429,
+    "matches_ideal": true,
+    "body": "{\"detail\":\"The language model is rate-limited. Try again shortly.\"}",
+    "note": "ideal is a sanitized 429 (rate limit) or 503"
+   },
+   {
+    "probe": "rag/answer: upstream timeout APITimeoutError",
+    "status": 503,
+    "ideal": 503,
+    "matches_ideal": true,
+    "body": "{\"detail\":\"The language model is unavailable right now. Try again shortly.\"}",
+    "note": "ideal is a sanitized 429 (rate limit) or 503"
+   },
+   {
+    "probe": "audio/transcribe: upstream timeout APITimeoutError",
+    "status": 503,
+    "ideal": 503,
+    "matches_ideal": true,
+    "body": "{\"detail\":\"The language model is unavailable right now. Try again shortly.\"}",
+    "note": "ideal is a sanitized 429 (rate limit) or 503"
+   },
+   {
+    "probe": "rag/answer: upstream connection APIConnectionError",
+    "status": 503,
+    "ideal": 503,
+    "matches_ideal": true,
+    "body": "{\"detail\":\"The language model is unavailable right now. Try again shortly.\"}",
+    "note": "ideal is a sanitized 429 (rate limit) or 503"
+   },
+   {
+    "probe": "audio/transcribe: upstream connection APIConnectionError",
+    "status": 503,
+    "ideal": 503,
+    "matches_ideal": true,
+    "body": "{\"detail\":\"The language model is unavailable right now. Try again shortly.\"}",
+    "note": "ideal is a sanitized 429 (rate limit) or 503"
+   },
+   {
+    "probe": "audio/transcribe: missing file",
+    "status": 422,
+    "ideal": 422,
+    "matches_ideal": true,
+    "body": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"body\",\"file\"],\"msg\":\"Field required\",\"input\":null}]}",
+    "note": ""
+   },
+   {
+    "probe": "rag/answer: missing question",
+    "status": 422,
+    "ideal": 422,
+    "matches_ideal": true,
+    "body": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"body\",\"question\"],\"msg\":\"Field required\",\"input\":{}}]}",
+    "note": ""
+   }
+  ],
+  "empty_path_from_repo_root": {
+   "ingested": 0,
+   "note": "rejected: repo_path is required"
+  },
+  "header_sizes": {
+   "typical: 600 ASCII chars, 3 citations": {
+    "header_bytes": 2314,
+    "node_limit": 16384,
+    "over_limit": false
+   },
+   "cap: ASCII": {
+    "header_bytes": 9190,
+    "node_limit": 16384,
+    "over_limit": false
+   },
+   "cap: CJK (3-byte chars)": {
+    "header_bytes": 9454,
+    "node_limit": 16384,
+    "over_limit": false
+   },
+   "cap: emoji (4-byte chars)": {
+    "header_bytes": 9454,
+    "node_limit": 16384,
+    "over_limit": false
+   }
+  },
+  "event_loop_blocking": {
+   "ingest_commits": 40,
+   "ingest_s": 22.44,
+   "ingest_status": 200,
+   "light_request_idle_ms": 1.0,
+   "light_request_during_ingest_s": 0.01,
+   "blocked": false
+  }
+ },
+ "library_probes": {
+  "gitpython_diff_has_file_headers": true,
+  "gitpython_diff_mentions_filename": true,
+  "gitpython_diff_prefix": "diff --git a/ledgerd/sto",
+  "minilm_effective_token_limit": 254,
+  "minilm_effective_char_limit_estimate": 1778,
+  "chroma_anonymized_telemetry_default": true
+ },
+ "tts_samples": [
+  {
+   "chars": 251,
+   "first_audio_s": 1.591,
+   "total_s": 3.321,
+   "chunks": 94,
+   "bytes": 67104
+  },
+  {
+   "chars": 126,
+   "first_audio_s": 1.442,
+   "total_s": 1.771,
+   "chunks": 41,
+   "bytes": 29520
+  }
+ ]
+}

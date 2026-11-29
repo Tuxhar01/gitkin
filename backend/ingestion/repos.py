@@ -16,6 +16,8 @@ import chromadb
 
 COLLECTION_PREFIX = "repo_"
 KIND = "repository"
+CHUNK_KIND = "repository_chunks"
+CHUNK_SUFFIX = "_chunks"
 _REPO_ID = re.compile(r"^[0-9a-f]{16}$")
 
 
@@ -88,6 +90,10 @@ class RepoStore:
     def collection_name(repo_id: str) -> str:
         return COLLECTION_PREFIX + repo_id
 
+    @staticmethod
+    def chunk_collection_name(repo_id: str) -> str:
+        return COLLECTION_PREFIX + repo_id + CHUNK_SUFFIX
+
     def register(self, path: str | Path) -> tuple[RepoInfo, chromadb.Collection]:
         resolved = Path(path).resolve()
         repo_id = repo_id_for(resolved)
@@ -96,7 +102,21 @@ class RepoStore:
             embedding_function=self._ef,
             metadata={"kind": KIND, "repo_id": repo_id, "name": resolved.name, "path": str(resolved)},
         )
+        self._client.get_or_create_collection(
+            self.chunk_collection_name(repo_id),
+            embedding_function=self._ef,
+            metadata={"kind": CHUNK_KIND, "repo_id": repo_id},
+        )
         return RepoInfo(repo_id, resolved.name, str(resolved), col.count()), col
+
+    def chunks(self, repo_id: str) -> chromadb.Collection | None:
+        """Hunk-chunk collection for *repo_id* (created on demand for older stores)."""
+        if not _REPO_ID.match(repo_id or "") or self.collection(repo_id) is None:
+            return None
+        return self._client.get_or_create_collection(
+            self.chunk_collection_name(repo_id), embedding_function=self._ef,
+            metadata={"kind": CHUNK_KIND, "repo_id": repo_id},
+        )
 
     def collection(self, repo_id: str) -> chromadb.Collection | None:
         if not _REPO_ID.match(repo_id or ""):
@@ -127,4 +147,8 @@ class RepoStore:
         if self.collection(repo_id) is None:
             return False
         self._client.delete_collection(self.collection_name(repo_id))
+        try:
+            self._client.delete_collection(self.chunk_collection_name(repo_id))
+        except Exception:
+            pass  # stores created before Phase 3 have no chunk collection
         return True

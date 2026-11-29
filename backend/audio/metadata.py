@@ -30,13 +30,16 @@ ANSWER_HEADER = "X-Answer"
 CITATIONS_HEADER = "X-Citations"
 STATUS_HEADER = "X-Answer-Status"          # ASCII: answered | partial | unknown | not_ingested
 TRUNCATED_HEADER = "X-Metadata-Truncated"  # "1" when any metadata value was clipped
-VOICE_METADATA_HEADERS = [TRANSCRIPT_HEADER, ANSWER_HEADER, CITATIONS_HEADER, STATUS_HEADER, TRUNCATED_HEADER]
+TIMELINE_HEADER = "X-Timeline"             # Base64 JSON: [{"order","sha","stage","basis","date"}]
+VOICE_METADATA_HEADERS = [TRANSCRIPT_HEADER, ANSWER_HEADER, CITATIONS_HEADER, STATUS_HEADER, TRUNCATED_HEADER,
+                          TIMELINE_HEADER]
 
 NODE_HEADER_LIMIT = 16_384
 METADATA_HEADER_BUDGET = 12_288   # leaves 4 KB for status line, content, CORS and proxy headers
 TRANSCRIPT_B64_MAX = 1_600
 CITATIONS_B64_MAX = 3_600
-ANSWER_B64_MAX = METADATA_HEADER_BUDGET - TRANSCRIPT_B64_MAX - CITATIONS_B64_MAX - 256
+TIMELINE_B64_MAX = 1_200
+ANSWER_B64_MAX = METADATA_HEADER_BUDGET - TRANSCRIPT_B64_MAX - CITATIONS_B64_MAX - TIMELINE_B64_MAX - 320
 MAX_CITATIONS = 20
 ELLIPSIS = "\u2026"
 
@@ -127,23 +130,40 @@ def _encode_citations(citations: list[dict], max_b64: int) -> tuple[str, bool]:
     return value, True
 
 
+def _encode_timeline(timeline: list[dict] | None, max_b64: int) -> tuple[str, bool]:
+    """Compact timeline for the browser; the full entries are on /rag/answer."""
+    items = [{"order": e.get("order"), "sha": e.get("sha"), "stage": e.get("stage"), "basis": e.get("basis"),
+              "date": str(e.get("timestamp", ""))[:10]} for e in (timeline or []) if isinstance(e, dict)]
+
+    def enc(xs: list[dict]) -> str:
+        return encode_header_value(json.dumps(xs, separators=(",", ":")))
+
+    value, clipped = enc(items), False
+    while len(value) > max_b64 and items:
+        items.pop()
+        value, clipped = enc(items), True
+    return value, clipped
+
+
 def header_bytes(headers: dict[str, str]) -> int:
     """Bytes these headers occupy on the wire ("Name: value\\r\\n" each)."""
     return sum(len(k.encode()) + len(v.encode()) + 4 for k, v in headers.items())
 
 
 def build_voice_headers(transcript: str, answer: str, citations: list[dict],
-                        status: str = "answered") -> dict[str, str]:
+                        status: str = "answered", timeline: list[dict] | None = None) -> dict[str, str]:
     """Build the metadata headers for one voice turn, within METADATA_HEADER_BUDGET bytes."""
     t, t_cut = clip_utf8(transcript, raw_budget(TRANSCRIPT_B64_MAX))
     a, a_cut = clip_utf8(answer, raw_budget(ANSWER_B64_MAX))
     c, c_cut = _encode_citations(citations, CITATIONS_B64_MAX)
+    tl, tl_cut = _encode_timeline(timeline, TIMELINE_B64_MAX)
     return {
         TRANSCRIPT_HEADER: encode_header_value(t),
         ANSWER_HEADER: encode_header_value(a),
         CITATIONS_HEADER: c,
         STATUS_HEADER: status if isinstance(status, str) and _STATUS.match(status) else "answered",
-        TRUNCATED_HEADER: "1" if (t_cut or a_cut or c_cut) else "0",
+        TRUNCATED_HEADER: "1" if (t_cut or a_cut or c_cut or tl_cut) else "0",
+        TIMELINE_HEADER: tl,
         # Metadata is per-turn; never let a cache replay another user's turn.
         "Cache-Control": "no-store",
     }

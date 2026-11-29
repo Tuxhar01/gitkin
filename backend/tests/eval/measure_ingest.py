@@ -80,9 +80,15 @@ def main() -> None:
         model_warmup_s = time.perf_counter() - t
 
         store = tmp / "store"
-        col = chromadb.PersistentClient(path=str(store)).get_or_create_collection(
-            "commits", embedding_function=ef
-        )
+        client = chromadb.PersistentClient(path=str(store))
+        chunks = None
+        try:  # Phase 3+: per-repository commit + hunk-chunk collections
+            from ingestion.repos import RepoStore
+            rs = RepoStore(client, ef)
+            info, col = rs.register(repo.path)
+            chunks = rs.chunks(info.repo_id) if hasattr(rs, "chunks") else None
+        except ImportError:
+            col = client.get_or_create_collection("commits", embedding_function=ef)
         _, rss_before = memory()
 
         stages: dict[str, float] = {}
@@ -101,15 +107,17 @@ def main() -> None:
             pl._extract_diff = timed("git_diff", pl._extract_diff)
             pl._get_file_paths = timed("git_stats", pl._get_file_paths)
             pl._embed = timed("embed", pl._embed)
+            if hasattr(pl, "_embed_many"):
+                pl._embed_many = timed("embed", pl._embed_many)
             col.get = timed("chroma_get", col.get)
             col.upsert = timed("chroma_upsert", col.upsert)
 
         t = time.perf_counter()
-        first = ingest_repository(str(repo.path), col)
+        first = ingest_repository(str(repo.path), col, chunks) if chunks is not None else ingest_repository(str(repo.path), col)
         ingest_s = time.perf_counter() - t
 
         t = time.perf_counter()
-        second = ingest_repository(str(repo.path), col)
+        second = ingest_repository(str(repo.path), col, chunks) if chunks is not None else ingest_repository(str(repo.path), col)
         reingest_s = time.perf_counter() - t
 
         peak, rss_after = memory()
@@ -132,6 +140,7 @@ def main() -> None:
             "rss_delta_mb": round((rss_after - rss_before) / 2**20, 1),
             "store_mb": round(_dir_size(store) / 2**20, 2),
             "store_kb_per_commit": round(_dir_size(store) / 1024 / max(1, n), 1),
+            "chunks_stored": chunks.count() if chunks is not None else 0,
             "stored_document_chars_total": sum(doc_chars),
             "stored_document_chars_max": max(doc_chars) if doc_chars else 0,
             "stage_ms_per_commit": {k: round(1000 * v / max(1, first.ingested), 1) for k, v in stages.items()} or None,

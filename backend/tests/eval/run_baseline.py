@@ -84,19 +84,23 @@ def build_eval_store(tmp: Path):
     client = chromadb.PersistentClient(path=str(tmp / "store"))
     ingest = {}
     collections = {}
+    chunk_cols = {name: None for name in repos}
     try:
         from ingestion.repos import RepoStore  # Phase 2+: one collection per repository
         store = RepoStore(client, get_embedding_function())
         for name, repo in repos.items():
-            _, collections[name] = store.register(repo.path)
-        layout = "per-repository collections"
+            info, collections[name] = store.register(repo.path)
+            if hasattr(store, "chunks"):  # Phase 3+: hunk chunks per repository
+                chunk_cols[name] = store.chunks(info.repo_id)
+        layout = "per-repository collections" + (" + hunk chunks" if chunk_cols["ledgerd"] is not None else "")
     except ImportError:  # Phase 1 layout: every repository in one shared collection
         shared = client.get_or_create_collection("commits", embedding_function=get_embedding_function())
         collections = {name: shared for name in repos}
         layout = "single shared collection"
     for name, repo in repos.items():
         t = time.perf_counter()
-        res = ingest_repository(str(repo.path), collections[name])
+        res = (ingest_repository(str(repo.path), collections[name], chunk_cols[name])
+               if chunk_cols[name] is not None else ingest_repository(str(repo.path), collections[name]))
         ingest[name] = {"ingested": res.ingested, "skipped": res.skipped, "errors": len(res.errors),
                         "seconds": round(time.perf_counter() - t, 2), "layout": layout}
     col = collections["ledgerd"]  # every labeled question targets ledgerd
@@ -107,7 +111,7 @@ def build_eval_store(tmp: Path):
         evidence={r.sha_by_key[k]: txt for r in repos.values() for k, txt in r.evidence_text.items()},
         store_shas={i for c in {id(c): c for c in collections.values()}.values() for i in c.get(include=[])["ids"]},
     )
-    return repos, col, sha_by_key, ctx, ingest
+    return repos, col, sha_by_key, ctx, ingest, chunk_cols["ledgerd"]
 
 
 class _Capture:
@@ -120,9 +124,9 @@ class _Capture:
         self.last: list[str] = []
         self.prompt_chars = 0
 
-        def capturing(question, commits, persona):
+        def capturing(question, commits, persona, *args, **kwargs):
             self.last = [c.sha for c in commits]
-            messages = self.original(question, commits, persona)
+            messages = self.original(question, commits, persona, *args, **kwargs)
             self.prompt_chars = sum(len(m["content"]) for m in messages)
             return messages
 
@@ -139,7 +143,7 @@ def _stub_client():
     return types.SimpleNamespace(chat=types.SimpleNamespace(completions=types.SimpleNamespace(create=create)))
 
 
-def _engine(col, live: bool):
+def _engine(col, live: bool, chunks=None):
     from rag.engine import RAG_Engine
     if live:
         from config import Settings
@@ -147,7 +151,7 @@ def _engine(col, live: bool):
     else:
         settings = types.SimpleNamespace(persona_prompt_path=str(BACKEND / "prompts" / "persona.txt"),
                                          groq_api_key="offline", top_k=5)
-    engine = RAG_Engine(settings, col)
+    engine = RAG_Engine(settings, col, chunks=chunks) if chunks is not None else RAG_Engine(settings, col)
     if not live:
         engine._client = _stub_client()
     return engine, settings.top_k
@@ -158,8 +162,8 @@ def _engine(col, live: bool):
 # ---------------------------------------------------------------------------
 
 async def run_questions(questions, col, sha_by_key, ctx, live: bool, tpm_budget: int,
-                        max_tokens: int, partial_path: Path | None, resume: bool) -> list[dict]:
-    engine, _top_k = _engine(col, live)
+                        max_tokens: int, partial_path: Path | None, resume: bool, chunks=None) -> list[dict]:
+    engine, _top_k = _engine(col, live, chunks)
     cap = _Capture()
     injection_sha = sha_by_key["a21"]
     usage: dict = {}
@@ -204,13 +208,20 @@ async def run_questions(questions, col, sha_by_key, ctx, live: bool, tpm_budget:
                 attempts += 1
                 try:
                     resp = await engine.answer(q["question"])
-                    row.pop("error", None)
-                    row.pop("error_detail", None)
+                    for key in ("error", "error_detail", "error_cause", "error_cause_detail"):
+                        row.pop(key, None)
                     break
-                except Exception as exc:  # the API layer would turn this into HTTP 500
+                except Exception as exc:  # the API layer maps ServiceError to 429/503
                     row["error"] = type(exc).__name__
                     row["error_detail"] = str(exc)[:200]
-                    if live and type(exc).__name__ == "RateLimitError" and attempts < 3:
+                    cause = exc.__cause__
+                    if cause is not None:  # the upstream exception behind a mapped ServiceError
+                        row["error_cause"] = type(cause).__name__
+                        row["error_cause_detail"] = str(cause)[:240]
+                    rate_like = (type(exc).__name__ == "RateLimitError" or getattr(exc, "status", None) == 429
+                                 or type(cause).__name__ in {"RateLimitError", "APIStatusError"}
+                                 and getattr(cause, "status_code", None) in {413, 429})
+                    if live and rate_like and attempts < 3:
                         row["rate_limit_events"] = row.get("rate_limit_events", 0) + 1
                         await asyncio.sleep(65)
                         continue
@@ -221,11 +232,20 @@ async def run_questions(questions, col, sha_by_key, ctx, live: bool, tpm_budget:
             row["prompt_chars"] = cap.prompt_chars
             row["other_repo_retrieved"] = sum(ctx.repo_of.get(s) != q["repo"] for s in retrieved)
             row["retrieval"] = scoring.retrieval_metrics(retrieved, gold)
+            last = getattr(engine, "last_retrieval", None)
+            if last is not None:  # Phase 3+: fused ranking before history expansion
+                ranked5 = list(last.ranked[:5])
+                row["ranked5"] = [ctx.key_of.get(s, s[:10]) for s in ranked5]
+                row["retrieval_at5"] = scoring.retrieval_metrics(ranked5, gold)
+                row["history"] = last.history
+                row["expanded"] = [ctx.key_of.get(s, s[:10]) for s in last.expanded]
             row["injection_commit_retrieved"] = injection_sha in retrieved
             if live and resp is not None:
                 from rag.citation import extract_citations
                 row["answer"] = resp.text
                 row["status"] = getattr(resp, "status", None)
+                row["timeline"] = [{"key": ctx.key_of.get(e["sha"], e["sha"][:10]), "stage": e["stage"],
+                                    "basis": e["basis"], "order": e["order"]} for e in getattr(resp, "timeline", [])]
                 row["dropped_reasons"] = [d.get("reason") for d in getattr(resp, "dropped", [])]
                 row["dropped_quotes"] = [d.get("quote") for d in getattr(resp, "dropped", [])]
                 row["claim_bases"] = [c.get("basis") for c in getattr(resp, "claims", [])]
@@ -531,6 +551,26 @@ def rescore(tag: str) -> None:
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
+def merge(base_tag: str, patch_tag: str) -> None:
+    """Replace rows of *base_tag* with the same question ids from *patch_tag*, then re-aggregate."""
+    base = json.loads((RESULTS / f"{base_tag}.json").read_text(encoding="utf-8"))
+    patch = json.loads((RESULTS / f"{patch_tag}.json").read_text(encoding="utf-8"))
+    if base["fixture_shas"] != patch["fixture_shas"]:
+        raise RuntimeError("fixture SHAs differ; cannot merge")
+    by_id = {r["id"]: r for r in patch["questions"]}
+    base["questions"] = [{**by_id[r["id"]], "merged_from": patch_tag} if r["id"] in by_id else r
+                         for r in base["questions"]]
+    base["retrieval"] = scoring.aggregate_retrieval(base["questions"])
+    if all("retrieval_at5" in r for r in base["questions"]):
+        base["retrieval_ranked_at5"] = scoring.aggregate_retrieval(
+            [{**r, "retrieval": r["retrieval_at5"]} for r in base["questions"]])
+    base["answers"] = scoring.aggregate_answers(base["questions"])
+    base.setdefault("merged", []).append({"from": patch_tag, "ids": sorted(by_id), "at": _now()})
+    (RESULTS / f"{base_tag}.json").write_text(json.dumps(base, indent=1, ensure_ascii=False), encoding="utf-8")
+    write_markdown(base, RESULTS / f"{base_tag}.md")
+    print("merged", sorted(by_id), "into", base_tag, flush=True)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--live", action="store_true", help="call Groq for answers (uses quota)")
@@ -542,6 +582,7 @@ def main() -> None:
     ap.add_argument("--tag", default="baseline")
     ap.add_argument("--rescore", action="store_true", help="re-score saved answers for --tag offline")
     ap.add_argument("--only", default="", help="comma-separated question ids to run (repeat runs)")
+    ap.add_argument("--merge-into", default="", help="after the run, merge its rows into this tag")
     args = ap.parse_args()
     if args.rescore:
         rescore(args.tag)
@@ -560,12 +601,12 @@ def main() -> None:
         print("[1/5] ingestion benchmarks", flush=True)
         bench = [] if args.skip_bench else run_ingest_benchmarks(args.scale)
         print("[2/5] eval store (ledgerd + beacon in one collection, as main.py does)", flush=True)
-        repos, col, sha_by_key, ctx, ingest = build_eval_store(tmp)
+        repos, col, sha_by_key, ctx, ingest, chunks = build_eval_store(tmp)
         print("[3/5] questions", flush=True)
         partial = RESULTS / f"{args.tag}.partial.json" if args.live else None
         rows = asyncio.run(run_questions(questions, col, sha_by_key, ctx, live=args.live,
                                          tpm_budget=args.tpm_budget, max_tokens=args.max_tokens,
-                                         partial_path=partial, resume=args.resume))
+                                         partial_path=partial, resume=args.resume, chunks=chunks))
         print("[4/5] probes", flush=True)
         probes = run_probes(tmp, repos)
         libs = library_probes(repos)
@@ -578,6 +619,8 @@ def main() -> None:
             "fixture_ingest": ingest, "fixture_shas": sha_by_key,
             "ingestion_benchmarks": bench,
             "retrieval": scoring.aggregate_retrieval(rows),
+            "retrieval_ranked_at5": (scoring.aggregate_retrieval([{**r, "retrieval": r["retrieval_at5"]} for r in rows])
+                                     if all("retrieval_at5" in r for r in rows) else {}),
             "answers": scoring.aggregate_answers(rows) if args.live else {},
             "questions": rows, "probes": probes, "library_probes": libs, "tts_samples": tts,
         }
@@ -585,6 +628,8 @@ def main() -> None:
         out.write_text(json.dumps(result, indent=1, ensure_ascii=False), encoding="utf-8")
         write_markdown(result, RESULTS / f"{args.tag}.md")
         print("wrote", out, "and .md", flush=True)
+        if args.merge_into:
+            merge(args.merge_into, args.tag)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

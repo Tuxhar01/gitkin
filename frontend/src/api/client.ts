@@ -122,6 +122,18 @@ export interface CitedCommit {
   timestamp?: string;
 }
 
+/** One commit in the chronological progression behind an answer (X-Timeline). Order is not causation. */
+export interface TimelineEntry {
+  order: number;
+  sha: string;
+  /** introduced | modified | fixed | replaced | removed | reverted (from the commit's own record) */
+  stage: string;
+  /** documented | inferred */
+  basis: string;
+  /** YYYY-MM-DD author date */
+  date: string;
+}
+
 /** A complete voice turn: metadata from headers plus the streaming audio body. */
 export interface VoiceTurnResponse {
   /** The transcribed question, or null if the header was absent. */
@@ -134,6 +146,8 @@ export interface VoiceTurnResponse {
   status: string | null;
   /** True when the server clipped any metadata header to fit size limits. */
   truncated: boolean;
+  /** Cited commits in chronological order (empty when none). */
+  timeline: TimelineEntry[];
   /** The audio/mpeg body. */
   audio: ReadableStream<Uint8Array>;
 }
@@ -147,6 +161,21 @@ export function decodeBase64Utf8(value: string | null): string | null {
     return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   } catch {
     return null;
+  }
+}
+
+function parseTimeline(value: string | null): TimelineEntry[] {
+  const json = decodeBase64Utf8(value);
+  if (!json) return [];
+  try {
+    const parsed: unknown = JSON.parse(json);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (item): item is TimelineEntry =>
+        typeof item === "object" && item !== null && typeof (item as TimelineEntry).sha === "string",
+    );
+  } catch {
+    return [];
   }
 }
 
@@ -205,6 +234,7 @@ export async function askByVoice(
     citations: parseCitations(response.headers.get("X-Citations")),
     status: response.headers.get("X-Answer-Status"),
     truncated: response.headers.get("X-Metadata-Truncated") === "1",
+    timeline: parseTimeline(response.headers.get("X-Timeline")),
     audio: response.body,
   };
 }

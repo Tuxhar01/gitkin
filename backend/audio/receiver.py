@@ -138,5 +138,6 @@ async def transcribe_audio(file: UploadFile, repo_id: str | None = Form(None)) -
 
     citations = [] if rag_response.fallback else citation_objects(rag, rag_response.cited_shas)
     headers = build_voice_headers(question, rag_response.text, citations,
-                                  status=getattr(rag_response, "status", "answered"))
+                                  status=getattr(rag_response, "status", "answered"),
+                                  timeline=getattr(rag_response, "timeline", None))
     return StreamingResponse(audio_stream, media_type="audio/mpeg", headers=headers)
