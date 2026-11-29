@@ -19,5 +19,6 @@ GitKin lets a user question a Git repository's history by voice or text. Tagline
 ### Data disclosure (keep the README accurate)
 - Embeddings are local (ChromaDB all-MiniLM-L6-v2 ONNX). Nothing is sent for embeddings.
 - Groq receives the recorded audio (Whisper), the question text and the retrieved commit or diff excerpts (LLM).
+- If the optional LLM fallback is configured (`LLM_FALLBACK_*`), that provider receives the same system prompt, question text and retrieved commit or diff excerpts as Groq, only after a transient Groq error. It never receives audio. Its output goes through the same evidence verifier.
 - edge-tts sends answer text to Microsoft's Edge online TTS service.
 - `REPO_ALLOWED_ROOTS` optionally restricts which folders `/ingest` may read.

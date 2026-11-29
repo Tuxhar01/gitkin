@@ -1,6 +1,6 @@
 # backend/config.py — Env_Loader (pydantic-settings BaseSettings)
 
-from pydantic import AliasChoices, Field
+from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # ---------------------------------------------------------------------------
@@ -25,6 +25,37 @@ class Settings(BaseSettings):
     llm_timeout_s: float = 25.0     # LLM_TIMEOUT_S: per-request timeout for Groq calls
     llm_max_retries: int = 1        # LLM_MAX_RETRIES: SDK retries on 429/5xx/connection errors
     repo_allowed_roots: str = ""    # REPO_ALLOWED_ROOTS: optional ';'-separated roots /ingest may read
+
+    # Optional chat-LLM fallback provider (any OpenAI-compatible endpoint). Blank = unset.
+    llm_fallback_api_key: str | None = None    # LLM_FALLBACK_API_KEY
+    llm_fallback_base_url: str | None = None   # LLM_FALLBACK_BASE_URL
+    llm_fallback_model: str | None = None      # LLM_FALLBACK_MODEL
+
+    @field_validator(
+        "llm_fallback_api_key", "llm_fallback_base_url", "llm_fallback_model",
+        mode="before",
+    )
+    @classmethod
+    def _blank_fallback_is_unset(cls, v):
+        if isinstance(v, str):
+            v = v.strip()
+            return v or None
+        return v
+
+    @property
+    def fallback_missing(self) -> list[str]:
+        """Env var names of the fallback settings that are not set."""
+        pairs = (
+            ("LLM_FALLBACK_API_KEY", self.llm_fallback_api_key),
+            ("LLM_FALLBACK_BASE_URL", self.llm_fallback_base_url),
+            ("LLM_FALLBACK_MODEL", self.llm_fallback_model),
+        )
+        return [name for name, value in pairs if not value]
+
+    @property
+    def fallback_enabled(self) -> bool:
+        """True only when key, base URL and model are all set."""
+        return not self.fallback_missing
 
     model_config = SettingsConfigDict(
         env_file=".env",

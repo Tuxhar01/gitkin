@@ -188,17 +188,39 @@ class RAG_Engine:
     """Retrieval-augmented answers over one repository's commits."""
 
     def __init__(self, settings: Settings, collection: chromadb.Collection, client=None,
-                 chunks: chromadb.Collection | None = None) -> None:
+                 chunks: chromadb.Collection | None = None, fallback_client=None) -> None:
         self._settings = settings
         self._collection = collection
         self._retriever = Retriever(collection, chunks)
         self._persona = _load_persona(settings.persona_prompt_path)
+
+        timeout = _num(settings, "llm_timeout_s", 25.0)
+        retries = int(_num(settings, "llm_max_retries", 1))
+        missing = list(getattr(settings, "fallback_missing", None) or [])
+        key_set = bool(getattr(settings, "llm_fallback_api_key", None))
+        self._fallback_enabled = getattr(settings, "fallback_enabled", False) is True
+        self._fallback_model: str | None = (
+            getattr(settings, "llm_fallback_model", None) if self._fallback_enabled else None)
+        if key_set and missing and not self._fallback_enabled:
+            # Names only; values are never logged.
+            logger.warning("LLM fallback disabled: missing %s", ", ".join(missing))
+
+        # With a fallback, the primary must not retry inside the SDK, so failover happens at once.
+        primary_retries = 0 if self._fallback_enabled else retries
         self._client = client or openai.AsyncOpenAI(
             api_key=settings.groq_api_key,
             base_url=GROQ_BASE_URL,
-            timeout=_num(settings, "llm_timeout_s", 25.0),
-            max_retries=int(_num(settings, "llm_max_retries", 1)),
+            timeout=timeout,
+            max_retries=primary_retries,
         )
+        self._fallback_client = None
+        if self._fallback_enabled:
+            self._fallback_client = fallback_client or openai.AsyncOpenAI(
+                api_key=settings.llm_fallback_api_key,
+                base_url=settings.llm_fallback_base_url,
+                timeout=timeout,
+                max_retries=retries,
+            )
         self.last_retrieval = None
 
     @property
@@ -231,23 +253,44 @@ class RAG_Engine:
             })
         return details
 
-    async def _complete(self, messages: list[dict]) -> str:
+    @staticmethod
+    def _is_transient(exc: Exception) -> bool:
+        """Errors that justify failing over: rate limit, 503, timeout or connection failure."""
+        if isinstance(exc, (openai.RateLimitError, openai.APIConnectionError)):  # timeout subclasses connection
+            return True
+        return isinstance(exc, openai.APIStatusError) and getattr(exc, "status_code", None) == 503
+
+    @staticmethod
+    async def _call_provider(client, model: str, messages: list[dict]) -> str:
+        """One provider call in JSON mode, with the plain-text retry. Raises raw openai errors."""
         try:
-            response = await self._client.chat.completions.create(
-                model=CHAT_MODEL, messages=messages,  # type: ignore[arg-type]
+            response = await client.chat.completions.create(
+                model=model, messages=messages,  # type: ignore[arg-type]
                 response_format={"type": "json_object"},
             )
         except openai.BadRequestError as exc:
             # JSON mode unsupported, or the model's JSON failed validation: retry once as plain text.
             if "json" not in str(exc).lower() and "response_format" not in str(exc):
+                raise
+            response = await client.chat.completions.create(model=model, messages=messages)  # type: ignore[arg-type]
+        return response.choices[0].message.content or ""
+
+    async def _complete(self, messages: list[dict]) -> str:
+        try:
+            text = await self._call_provider(self._client, CHAT_MODEL, messages)
+        except openai.APIError as exc:
+            if not (self._fallback_client is not None and self._is_transient(exc)):
                 raise from_llm_error(exc) from exc
+            logger.warning("llm primary failed (%s); failing over to fallback model=%s",
+                           type(exc).__name__, self._fallback_model)
             try:
-                response = await self._client.chat.completions.create(model=CHAT_MODEL, messages=messages)  # type: ignore[arg-type]
+                text = await self._call_provider(self._fallback_client, self._fallback_model, messages)  # type: ignore[arg-type]
             except openai.APIError as exc2:
                 raise from_llm_error(exc2) from exc2
-        except openai.APIError as exc:
-            raise from_llm_error(exc) from exc
-        return response.choices[0].message.content or ""
+            logger.info("llm answered provider=fallback model=%s", self._fallback_model)
+            return text
+        logger.info("llm answered provider=primary model=%s", CHAT_MODEL)
+        return text
 
     def _records(self, retrieval) -> tuple[list[CommitRecord], int]:
         budget = HISTORY_DIFF_CHARS if retrieval.history else MAX_DIFF_CHARS

@@ -1027,3 +1027,66 @@ flowchart LR
 ### Testing Strategy (Phase 6)
 
 No new automated tests are required. Existing suites (pytest, vitest) are re-run in full, and the clean clone repeats them. The eval harness itself is the measurement tool. Property-based testing is not used in this phase for the reasons in the Overview.
+
+
+## Phase 7: Optional Chat-LLM Provider Fallback
+
+### Overview (Phase 7)
+
+Phase 7 adds an optional second chat provider. When Groq returns a rate limit or a transient service error, the RAG_Engine re-issues the same request to a configured OpenAI-compatible provider such as Gemini. Verification, routes and response contracts do not change. Property-based testing does not apply: the behavior is a small set of provider-error branches around an external call, which example tests with stub clients cover completely.
+
+### Configuration
+
+- `backend/config.py` gains `llm_fallback_api_key`, `llm_fallback_base_url` and `llm_fallback_model`, each `str | None = None`, read from `LLM_FALLBACK_API_KEY`, `LLM_FALLBACK_BASE_URL` and `LLM_FALLBACK_MODEL`. The existing `groq_api_key` alias and `extra="ignore"` are untouched.
+- The fallback is enabled only when all three values are set. If the key is set but the URL or model is missing, the engine stays single-provider and logs one warning naming the missing variable.
+- `.env.example` lists the three names with empty values and the Gemini example as a comment. Key values are never logged.
+
+### Failover flow
+
+```mermaid
+flowchart TD
+    Q[_complete messages] --> P[Primary call, JSON mode]
+    P -->|ok| V[Return text to verifier]
+    P -->|Transient_Error and fallback enabled| F[Fallback call, same messages, JSON mode]
+    P -->|Transient_Error and no fallback| E1[from_llm_error]
+    P -->|400, 401, 403 or other| E1
+    F -->|ok| V
+    F -->|error| E2[from_llm_error of the fallback error]
+```
+
+- `_complete` is split into a per-provider call helper (client, model) that keeps the existing JSON-mode `BadRequestError` plain-text retry, and an outer step that decides on failover. Both providers use the same helper, so each gets the same plain-text retry.
+- Transient_Error is `RateLimitError`, an `APIStatusError` with `status_code == 503`, `APITimeoutError` or `APIConnectionError`. `APITimeoutError` subclasses `APIConnectionError`, so one check covers both. Other statuses (400, 401, 403, 404, 500 and the rest) do not trigger Failover. This matches the requested scope; widening it later is a one-line change.
+- The engine constructor accepts an optional `fallback_client` next to the existing `client` so tests inject stubs. When it is absent and the fallback is enabled, the engine builds an `openai.AsyncOpenAI` with the fallback key and base URL.
+- The fallback text goes back to the existing `answer` pipeline, so parsing, citation checks, quote checks, number checks and refusal logic run unchanged on it.
+
+### Retry interplay (decision)
+
+The openai SDK retries 429, 5xx, timeouts and connection errors inside one call. With the fallback enabled, those retries would delay Failover, so:
+
+- Primary client: `max_retries=0` and the existing `llm_timeout_s` when the fallback is enabled. The first transient failure triggers Failover at once. With the fallback disabled, the primary keeps `llm_max_retries`, so existing behavior is unchanged.
+- Fallback client: the existing `llm_max_retries` and `llm_timeout_s`. It is the last provider, so its own retries are the only remaining chance to answer.
+- Worst-case latency is about `llm_timeout_s` for the primary plus `(llm_max_retries + 1) * llm_timeout_s` for the fallback.
+
+### Error mapping (decision)
+
+If both providers fail, the engine raises one `ServiceError` from `from_llm_error` applied to the fallback's error, which is the last error. When both are rate limits, this yields the 429 with the fallback's `Retry-After`. A primary 429 followed by a fallback 503 yields 503, and a fallback 401 from a bad key yields 503 `LLM_UNAVAILABLE`, because from the user's side the service could not answer. The primary error is logged by class name only. Both error branches log through the existing `from_llm_error` logger line; no new response fields appear.
+
+### Logging and provider metadata
+
+- On success the engine logs one line such as `llm answered provider=primary model=<name>` or `provider=fallback`. On Failover it logs one line with the primary error class name. No keys, prompts or commit text are logged.
+- Exposing the answering provider in response metadata is optional and not required. Phase 7 does not add a header or field, so existing contracts are preserved.
+
+### Data disclosure
+
+When configured, the Fallback_Provider receives the same question text and retrieved commit and diff excerpts as Groq, only after a Transient_Error from Groq. It does not receive audio, because Whisper transcription stays on Groq. The README, `tech-stack.md` and `product.md` state this.
+
+### Error Handling (Phase 7)
+
+- Missing URL or model with a key set: single-provider mode and a warning line.
+- Primary 400, 401 or 403: raised immediately, no Failover, so a bad Groq key is not hidden.
+- Both providers failing: one mapped `ServiceError`, as above.
+- Unverifiable fallback quotes: dropped by the Evidence_Verifier like any other.
+
+### Testing Strategy (Phase 7)
+
+Example-based pytest in `backend/tests/test_llm_fallback.py` using `stub_client`, `contract_reply`, `engine_settings`, `make_store`, `build_and_ingest` and `patch_embeddings` from `backend/tests/phase2_support.py`. Cases: primary success with the fallback never called; fallback after `RateLimitError`; fallback after `APITimeoutError`; both 429 giving the clean 429; Transient_Error with no fallback giving the clean 429; 400 and 401 without Failover; fallback output with an unverifiable quote dropped; incomplete fallback settings staying single-provider. The full existing suite runs unchanged.

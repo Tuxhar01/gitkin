@@ -430,3 +430,70 @@ Phase 6 terms: **Eval_Harness** is the suite in `backend/tests/eval/` (`run_base
 3. THE Phase 6 work SHALL not run `git push` and SHALL not add, change or remove any git remote.
 4. WHEN Phase 6 changes are complete, THE Phase 6 work SHALL commit them locally with a descriptive message and SHALL not modify git config.
 5. THE Submission_Guide SHALL state the Groq daily quota limit and the data-disclosure summary.
+
+
+## Phase 7: Optional Chat-LLM Provider Fallback
+
+Phase 7 terms: **Primary_Provider** is Groq, reached with `GROQ_API_KEY` and `LLM_MODEL`. **Fallback_Provider** is an optional second OpenAI-compatible chat provider, for example Google Gemini's OpenAI-compatible endpoint, configured by `LLM_FALLBACK_API_KEY`, `LLM_FALLBACK_BASE_URL` and `LLM_FALLBACK_MODEL`. **Fallback_Settings** is the group of those three optional settings in `backend/config.py`. **Transient_Error** is an `openai.RateLimitError` (429), an `openai.APIStatusError` with status 503, an `openai.APITimeoutError` or an `openai.APIConnectionError`. **Failover** is the immediate re-issue of the same chat request to the Fallback_Provider after the Primary_Provider returns a Transient_Error. **Evidence_Verifier** is the existing server-side check of SHAs, quotes and numbers in the RAG_Engine.
+
+### Requirement 29: Optional Fallback Configuration
+
+**User Story:** As an operator, I want to configure a secondary chat provider with environment variables, so that GitKin keeps answering when Groq is rate limited, and existing deployments keep working unchanged.
+
+#### Acceptance Criteria
+
+1. THE Settings class SHALL expose the optional fields `LLM_FALLBACK_API_KEY`, `LLM_FALLBACK_BASE_URL` and `LLM_FALLBACK_MODEL`, each defaulting to `None`.
+2. WHILE `LLM_FALLBACK_API_KEY` is unset, THE RAG_Engine SHALL send every chat request to the Primary_Provider only.
+3. WHERE `LLM_FALLBACK_API_KEY` is set and `LLM_FALLBACK_BASE_URL` or `LLM_FALLBACK_MODEL` is unset, THE RAG_Engine SHALL treat the Fallback_Provider as disabled and SHALL log one warning line naming the missing variable.
+4. THE `.env.example` file SHALL list the three Fallback_Settings names with empty values and a comment giving the Gemini endpoint and model as examples.
+5. THE Settings class SHALL keep the existing `groq_api_key` alias and `extra="ignore"` behavior unchanged.
+6. THE existing backend test suite SHALL pass without any Fallback_Settings present.
+
+### Requirement 30: Failover Triggers
+
+**User Story:** As a user, I want an answer even when Groq returns a rate limit or a brief outage, so that my question does not fail for a temporary reason.
+
+#### Acceptance Criteria
+
+1. WHEN the Primary_Provider returns a Transient_Error and the Fallback_Provider is enabled, THE RAG_Engine SHALL send the same messages with the same JSON response format to the Fallback_Provider using `LLM_FALLBACK_MODEL`.
+2. WHEN the Primary_Provider succeeds, THE RAG_Engine SHALL not call the Fallback_Provider.
+3. IF the Primary_Provider returns a 400, 401 or 403 error, THEN THE RAG_Engine SHALL raise the mapped error without calling the Fallback_Provider.
+4. IF the Primary_Provider returns a Transient_Error and the Fallback_Provider is disabled, THEN THE RAG_Engine SHALL raise the error mapped by `from_llm_error`.
+5. THE RAG_Engine SHALL apply the existing plain-text retry for a JSON-mode `BadRequestError` separately to each provider.
+
+### Requirement 31: Retry Interplay and Error Mapping
+
+**User Story:** As a user, I want the fallback to start immediately, so that I do not wait through long retry loops on a provider that is already failing.
+
+#### Acceptance Criteria
+
+1. WHERE the Fallback_Provider is enabled, THE RAG_Engine SHALL create the Primary_Provider client with `max_retries` equal to 0 and with the existing `llm_timeout_s` value.
+2. WHILE the Fallback_Provider is disabled, THE RAG_Engine SHALL create the Primary_Provider client with the existing `llm_max_retries` value.
+3. THE RAG_Engine SHALL create the Fallback_Provider client with the existing `llm_max_retries` and `llm_timeout_s` values.
+4. IF both providers return errors, THEN THE RAG_Engine SHALL raise the `ServiceError` produced by `from_llm_error` for the error returned by the Fallback_Provider.
+5. IF both providers return a 429 error, THEN THE RAG_Engine SHALL raise the 429 `ServiceError`.
+6. THE RAG_Engine SHALL raise at most one `ServiceError` per question.
+
+### Requirement 32: Verification and Logging of Fallback Answers
+
+**User Story:** As a user, I want fallback answers held to the same evidence standard as Groq answers, so that switching provider never weakens citations.
+
+#### Acceptance Criteria
+
+1. WHEN the Fallback_Provider returns an answer, THE Evidence_Verifier SHALL verify its SHAs, quotes and numbers with the same code path used for the Primary_Provider.
+2. IF a quote in a Fallback_Provider answer fails verification, THEN THE Evidence_Verifier SHALL drop that claim and SHALL refuse when no claim survives.
+3. WHEN a provider answers, THE RAG_Engine SHALL log one line naming the provider role (`primary` or `fallback`) and the model name.
+4. THE RAG_Engine SHALL exclude API keys, prompt text and commit text from every Failover log line.
+5. THE API response contracts, routes, headers and field names SHALL remain unchanged. Exposing the answering provider in response metadata is not required.
+
+### Requirement 33: Fallback Disclosure and Test Coverage
+
+**User Story:** As a reader, I want accurate disclosure and tests for the fallback, so that I know where my data goes and that failover works.
+
+#### Acceptance Criteria
+
+1. THE README "Data & external services" section SHALL state that, when the Fallback_Provider is configured, it receives the same question text and retrieved commit and diff excerpts as Groq.
+2. THE `.kiro/steering/tech-stack.md` and `.kiro/steering/product.md` data-disclosure bullets SHALL state the same fact and SHALL describe the fallback as optional.
+3. THE backend tests SHALL cover: primary success without a fallback call; fallback after a 429; fallback after an `APITimeoutError`; both providers returning 429; a Transient_Error with no fallback configured; a 400 and a 401 without fallback; and an unverifiable fallback quote being dropped.
+4. THE backend tests SHALL use stub clients and SHALL make no network call.
+5. WHEN Phase 7 changes are complete, THE Phase 7 work SHALL commit them locally with a descriptive message and SHALL not run `git push`.

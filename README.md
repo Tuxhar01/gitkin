@@ -1,4 +1,4 @@
-﻿# GitKin
+# GitKin
 
 > Your codebase. Your companion.
 
@@ -21,6 +21,7 @@ Know what leaves your machine before you ingest a private repository.
 | Embeddings | Locally. ChromaDB's default all-MiniLM-L6-v2 ONNX model | Nothing. No data leaves the machine for embeddings, and there is no embedding API. |
 | Transcription (Whisper `whisper-large-v3-turbo`) | **Groq** API | The recorded audio |
 | Answer generation (`openai/gpt-oss-120b`) | **Groq** API | The question text and the retrieved commit messages and diff excerpts (credentials are redacted first) |
+| Answer generation fallback (optional) | The provider you configure with `LLM_FALLBACK_*`, for example Google Gemini through its OpenAI-compatible endpoint | Only after a transient Groq error: the same system prompt, question text and retrieved commit messages and diff excerpts that Groq would receive. Never audio. |
 | Speech synthesis | **edge-tts**, which calls Microsoft's Edge online text-to-speech service | The answer text |
 
 - A `GROQ_API_KEY` is required. Get one at https://console.groq.com/keys. edge-tts needs no key.
@@ -203,7 +204,7 @@ GitKin (built as NecroCommit, then rebranded in Phase 5) was built spec-first wi
 - **`.kiro/steering/product.md`**: steering for the GitKin brand, the palette rules and the non-negotiables (per-repo isolation, the evidence contract, no committed secrets, data disclosure).
 - **`.kiro/hooks/secret_scan.py`** with **`.kiro/hooks/security-check.json`**: a PostFileSave hook that scans saved `.py`, `.ts`, `.tsx`, and `.js` files for `sk-` key prefixes, `Bearer` tokens, and hex strings of 32 or more characters. It prints a warning and exits with code 2 when it finds a match.
 - **Phase 5** was specified the same way: requirements 14 to 21, a design section, and tasks that ran in parallel on the backend/docs and the frontend.
-- **Hypothesis property-based testing**: the design's correctness properties are `hypothesis` tests (100 examples each) in `backend/tests/test_*_props.py`. They cover SHA round-trips, idempotent ingestion, citation grounding and extraction, prompt construction, audio passthrough, config errors, and the secret scanner. Unit tests with mocked external calls cover the error paths. The backend suite has 206 tests. A clean clone at `a3f9ba1` also passed 206 with one pytest-asyncio `asyncio_default_fixture_loop_scope` deprecation warning.
+- **Hypothesis property-based testing**: the design's correctness properties are `hypothesis` tests (100 examples each) in `backend/tests/test_*_props.py`. They cover SHA round-trips, idempotent ingestion, citation grounding and extraction, prompt construction, audio passthrough, config errors, and the secret scanner. Unit tests with mocked external calls cover the error paths. The backend suite has 221 tests. A clean clone at `a3f9ba1` also passed 206 with one pytest-asyncio `asyncio_default_fixture_loop_scope` deprecation warning.
 
 ## Local setup
 
@@ -229,6 +230,21 @@ Edit `backend/.env` and set `GROQ_API_KEY`. Older files that keep the Groq key i
 | `LLM_TIMEOUT_S` | Per-request timeout for Groq calls (seconds) | `25` |
 | `LLM_MAX_RETRIES` | SDK retries for Groq calls | `1` |
 | `REPO_ALLOWED_ROOTS` | Optional `;`-separated folders `/ingest` may read | any local path |
+| `LLM_FALLBACK_API_KEY` | Optional. API key for the fallback chat provider | unset |
+| `LLM_FALLBACK_BASE_URL` | Optional. Fallback OpenAI-compatible base URL, e.g. `https://generativelanguage.googleapis.com/v1beta/openai/` | unset |
+| `LLM_FALLBACK_MODEL` | Optional. Fallback model name, e.g. `gemini-3.8-flash` | unset |
+
+#### LLM fallback (optional)
+
+The fallback is enabled only when all three `LLM_FALLBACK_*` variables are set. If the key is set but the URL or model is missing, the backend logs one warning naming the missing variables and stays Groq-only.
+
+- **Triggers:** a Groq 429, a 503, a timeout or a connection error. Errors such as 400, 401 and 403 do not fail over.
+- **Immediate failover:** with the fallback enabled, the Groq client uses `max_retries=0`, so the request moves to the fallback at once. The fallback call uses `LLM_MAX_RETRIES` and `LLM_TIMEOUT_S`.
+- **Same verification:** fallback output passes through the same evidence, citation and quote checks as Groq output.
+- **If both fail:** the error comes from the fallback's failure, so two 429s return a 429 and other transient errors return a 503.
+- **Logging:** one line names the answering provider (primary or fallback) and the model. Keys and prompts are never logged.
+- **Scope:** chat answers only. Whisper transcription stays on Groq with no fallback, so audio is never sent to the fallback provider.
+- Keep `LLM_FALLBACK_API_KEY` in `backend/.env`, never in git.
 
 ### 2. Run the backend
 
@@ -265,7 +281,7 @@ Open the URL Vite prints (usually http://localhost:5173). Optionally set `VITE_R
 ## Verification
 
 ```powershell
-# Backend tests (unit and property-based): 206 passed, about 215 to 230 s
+# Backend tests (unit and property-based): 221 passed, about 225 s
 cd backend
 pytest
 

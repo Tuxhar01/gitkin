@@ -1,4 +1,4 @@
-# Implementation Plan: NecroCommit
+﻿# Implementation Plan: NecroCommit
 
 ## Overview
 
@@ -425,8 +425,43 @@ Build NecroCommit incrementally: scaffold → config → ingestion → audio →
   - Ensure all tests pass, ask the user if questions arise.
   - _Requirements: 23.1, 23.2, 23.3, 28.3, 28.4_
 
+## Phase 7: Optional Chat-LLM Provider Fallback
+
+- [x] 37. Fallback configuration settings and `.env.example`
+  - Add optional `llm_fallback_api_key`, `llm_fallback_base_url` and `llm_fallback_model` (`str | None = None`) to `backend/config.py`, read from `LLM_FALLBACK_API_KEY`, `LLM_FALLBACK_BASE_URL` and `LLM_FALLBACK_MODEL`; leave the `groq_api_key` alias and `extra="ignore"` unchanged.
+  - Add the three names with empty values to `.env.example`, with a comment giving the Gemini OpenAI-compatible URL and model as examples; no key values.
+  - Confirm settings load unchanged when none of the three is present.
+  - _Requirements: 29.1, 29.2, 29.4, 29.5, 29.6_
+
+- [x] 38. Engine failover implementation
+  - Depends on task 37.
+  - In `backend/rag/engine.py`, split `_complete` into a per-provider call helper (client, model) that keeps the JSON-mode plain-text retry, and an outer step that fails over on `RateLimitError`, a 503 `APIStatusError`, `APITimeoutError` or `APIConnectionError` when the fallback is enabled.
+  - Enable the fallback only when key, URL and model are all set; otherwise stay single-provider and log one warning naming the missing variable.
+  - Build the primary client with `max_retries=0` when the fallback is enabled and with `llm_max_retries` otherwise; build the fallback client with `llm_max_retries` and `llm_timeout_s`; accept an optional injectable `fallback_client`.
+  - Do not fail over on 400, 401 or 403; if both providers fail, raise `from_llm_error` of the fallback's error.
+  - Log one line per answer naming `primary` or `fallback` and the model, with no keys, prompts or commit text; leave routes, headers and response fields unchanged.
+  - _Requirements: 29.2, 29.3, 30.1, 30.2, 30.3, 30.4, 30.5, 31.1, 31.2, 31.3, 31.4, 31.5, 31.6, 32.1, 32.3, 32.4, 32.5_
+
+- [x] 39. Unit tests for failover
+  - File: `backend/tests/test_llm_fallback.py`, using `stub_client`, `contract_reply`, `engine_settings`, `make_store`, `build_and_ingest` and `patch_embeddings` from `backend/tests/phase2_support.py`; no network calls.
+  - Cover: primary success with the fallback never called; fallback answer returned after `RateLimitError`; fallback answer returned after `APITimeoutError`; both providers 429 gives the clean 429; fallback not configured gives the clean 429; 400 and 401 do not fall back; an unverifiable fallback quote is dropped; incomplete fallback settings stay single-provider.
+  - _Requirements: 30.1, 30.2, 30.3, 30.4, 31.4, 31.5, 32.1, 32.2, 33.3, 33.4_
+
+- [x] 40. Docs and steering disclosure update
+  - Update the README "Data & external services" section: when the fallback is configured, that provider receives the same question text and retrieved commit and diff excerpts as Groq, only after a transient Groq error, and never receives audio.
+  - Update the data-disclosure bullets and stack list in `.kiro/steering/tech-stack.md` and `.kiro/steering/product.md`, describing the fallback as optional; no user-visible "NecroCommit" copy.
+  - Can run in parallel with task 39.
+  - _Requirements: 33.1, 33.2_
+
+- [-] 41. Final checkpoint - Phase 7 complete
+  - Run `pytest` from `backend/` and report the exact passed, failed and skipped counts.
+  - Commit the Phase 7 changes locally with a descriptive message; do not run `git push`, change remotes or modify git config.
+  - Ensure all tests pass, ask the user if questions arise.
+  - _Requirements: 29.6, 33.5_
+
 ## Notes
 
+- Phase 7 tasks 37–41 are appended after task 36; tasks 1–36 are unchanged. No Phase 7 task is marked optional. Phase 7 adds no property tests; failover is covered by example tests with stub clients.
 - Phase 6 tasks 30–36 are appended after task 29; tasks 1–29 are unchanged, and no Phase 6 task is marked optional. Phase 6 adds no property tests.
 - Phase 5 tasks 22–29 are appended after task 21; tasks 1–21 are unchanged. No Phase 5 task is marked optional. The spec folder name `necrocommit` is kept for task-tooling continuity.
 - Tasks marked with `*` are optional and can be skipped for a faster MVP.
@@ -479,7 +514,11 @@ Build NecroCommit incrementally: scaffold → config → ingestion → audio →
     { "id": 33, "tasks": ["30", "32", "33"] },
     { "id": 34, "tasks": ["31", "34"] },
     { "id": 35, "tasks": ["35"] },
-    { "id": 36, "tasks": ["36"] }
+    { "id": 36, "tasks": ["36"] },
+    { "id": 37, "tasks": ["37"] },
+    { "id": 38, "tasks": ["38"] },
+    { "id": 39, "tasks": ["39", "40"] },
+    { "id": 40, "tasks": ["41"] }
   ]
 }
 ```

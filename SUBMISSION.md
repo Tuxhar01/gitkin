@@ -6,7 +6,7 @@ Nothing here has been run for you. No remote is configured yet (`git remote -v` 
 
 Evidence files are in `backend/tests/eval/results/`.
 
-- [x] Backend tests: 206 passed, 0 failed, 0 warnings in 230 s on the dev machine. A clean clone at `a3f9ba1` also passed 206 (214.55 s, one pytest-asyncio deprecation warning).
+- [x] Backend tests: 221 passed, 0 failed, 0 warnings in 224 s on the dev machine. A clean clone at `a3f9ba1` also passed 206 (214.55 s, one pytest-asyncio deprecation warning).
 - [x] Frontend tests: 105 passed in 15 files. `npm run build` passes (JS bundle 184.70 kB, 58.72 kB gzip).
 - [x] Clean install: `pip install -r requirements.txt` (about 283 s, Python 3.12.4) and `npm ci` (Node 22.17.0, 0 vulnerabilities) both work.
 - [x] Missing key: with no `GROQ_API_KEY`, startup exits 1 with "Missing or invalid configuration field: GROQ_API_KEY: Field required".
@@ -22,6 +22,7 @@ These touch only your local `backend/.env`, which is never committed.
 - Consider rotating your Groq key (and any other key that has been in that file) at https://console.groq.com/keys.
 - If `backend/.env` still names the Groq key `OPENAI_API_KEY`, rename it to `GROQ_API_KEY`. The old name still works, but `GROQ_API_KEY` is the documented one.
 - Remove the stale `TTS_API_KEY` line. edge-tts needs no key.
+- `LLM_FALLBACK_API_KEY`, `LLM_FALLBACK_BASE_URL` and `LLM_FALLBACK_MODEL` are optional. Set them only in `backend/.env`, and keep them out of git. `.env.example` holds blank names only.
 
 ## Final commands (PowerShell)
 
