@@ -975,3 +975,55 @@ Only the pure logic in `storage.ts` and the error mapper is suited to property t
 **Backend:** one test asserts the FastAPI `title` and `description`. The existing 204 pytest tests must pass unchanged. No test touches `backend/chroma_data/`.
 
 **Verification:** `pytest` in `backend/`, then `npm test` and `npm run build` in `frontend/`.
+
+## Phase 6: Final Evaluation, Clean-Install & Security Verification, Submission Readiness
+
+### Overview (Phase 6)
+
+Phase 6 adds no product features. It measures and verifies the finished system, corrects documentation to observed facts, and prepares the repository for a manual push. Property-based testing does not apply: the work is evaluation runs, audits and documentation, which are side-effect operations with external dependencies. No Correctness Properties are added, and verification uses command results and example checks.
+
+### Flow
+
+```mermaid
+flowchart LR
+    T30[30 Local eval + compare] --> T31[31 Budgeted live eval + compare]
+    T32[32 pytest, npm test, build] --> T34[34 Clean clone install]
+    T33[33 Git hygiene + secret audit] --> T34
+    T30 --> T35[35 Docs + SUBMISSION.md]
+    T31 --> T35
+    T32 --> T35
+    T34 --> T35
+    T35 --> T36[36 Recheck, local commit, report]
+```
+
+### Evaluation and comparison
+
+- Local mode runs first through `run_baseline.py` without `--live`. Output goes to a new file in `backend/tests/eval/results/` (for example `phase6_local.json`), and `compare.py` diffs it against `baseline_local.json`.
+- Before any live run, the operator reads the token totals recorded in existing live result files to estimate the remaining daily budget of about 200K tokens. The run uses `--live --skip-bench --tpm-budget <n> --max-tokens <n>`. If the estimate cannot cover the full question set, the run uses `--only` or `--tag` for a subset and `--merge-into` to combine it, and `--tag` names the run.
+- `compare.py` compares by question id. For a subset run, only matching ids from `baseline_live.json` are used, and the report lists those ids. Metrics with no data are reported as "not run".
+- Comparison metrics: retrieval recall, evolution coverage, citation accuracy, excerpt accuracy, unsupported claims, false refusals, injection compliance, cross-repo leakage, error mapping, header byte sizes, latency.
+- The artifact is `backend/tests/eval/results/phase6_comparison.md`, with a JSON twin if `compare.py` emits one. Baseline files are read-only.
+- Rate limits (HTTP 429) are recorded as quota events, not scored as product failures.
+
+### Verification and audit
+
+- Test counts are read from the final `pytest` and `npm test` output, not copied from earlier phases.
+- Git hygiene uses `git ls-files` and `git status --ignored`. Fixes are limited to `.gitignore` edits and `git rm --cached`. `.vscode` is decided by whether it holds shared settings the project needs; the decision is recorded.
+- The secret audit runs `secret_scan.py` on `git ls-files` output and regex searches (`gsk_`, `sk-`, `Bearer`, key-like assignments) over tracked files and `git log -p`. Reports show file:line, pattern type and `[REDACTED]`. Matches in tests, regex definitions and `.env.example` are triaged as false positives with a reason. A real hit leads to a rotation note without the value.
+- The clean install uses `git clone` of the local path into `%TEMP%`, a new venv, `pip install -r backend/requirements.txt`, `pytest`, `npm ci`, `npm test`, `npm run build`. With `GROQ_API_KEY` unset, starting the backend must produce a one-line configuration error. If the full pytest run exceeds the timeout, a documented subset runs instead. The clone is deleted afterwards.
+
+### Documentation and submission
+
+- The README receives the final counts, the metrics table with before/after values, the subset or partial label for live results, and the disclosure section from Phase 5 re-checked. Steering files are re-checked against the final stack.
+- `SUBMISSION.md` at the repo root holds the pre-push checklist, the commands `git remote add origin <url>`, `git branch -M main`, `git push -u origin main`, the Groq daily quota note and the disclosure summary. A short file is appropriate because the user must run these commands outside the agent.
+- Phase 6 changes are committed locally. No push, no remote changes, no git config changes.
+
+### Error Handling (Phase 6)
+
+- Quota exhaustion mid-run: stop, keep the partial results file, and report the run as partial.
+- Test or build failure: record it, fix the cause, and re-run before documenting counts.
+- Missing file in the clean clone: add the file or the `.gitignore` correction, commit, and repeat the clone check.
+
+### Testing Strategy (Phase 6)
+
+No new automated tests are required. Existing suites (pytest, vitest) are re-run in full, and the clean clone repeats them. The eval harness itself is the measurement tool. Property-based testing is not used in this phase for the reasons in the Overview.

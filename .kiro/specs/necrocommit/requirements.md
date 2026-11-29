@@ -336,3 +336,97 @@ Phase 5 renames the user-facing product from NecroCommit to GitKin (tagline "You
 4. THE Frontend_Test_Suite SHALL include a test asserting that the Skip_Link is the first focusable element and targets the main region.
 5. WHERE the FastAPI title or description changed, THE Test_Suite SHALL include a backend test asserting the new values.
 6. THE Backend SHALL pass `pytest` from `backend/`, and THE Frontend SHALL pass `npm test` and `npm run build` from `frontend/`, before Phase 5 is considered complete.
+
+## Phase 6: Final Evaluation, Clean-Install & Security Verification, Submission Readiness
+
+Phase 6 terms: **Eval_Harness** is the suite in `backend/tests/eval/` (`run_baseline.py`, `compare.py`, `scoring.py`, `measure_ingest.py`). **Baseline_Local** and **Baseline_Live** are `baseline_local.json` and `baseline_live.json` in `backend/tests/eval/results/`. **Comparison_Report** is the Phase 6 before/after artifact written to `backend/tests/eval/results/`. **Secret_Scanner** is `.kiro/hooks/secret_scan.py`. **Clean_Clone** is a `git clone` of the local repository into the system temp folder. **Submission_Guide** is the pre-push checklist document.
+
+### Requirement 22: Final Evaluation and Before/After Comparison
+
+**User Story:** As a reviewer, I want a truthful before/after comparison of the Phase 1 baselines against the final system, so that I can judge the real effect of Phases 2 to 5.
+
+#### Acceptance Criteria
+
+1. WHEN the Phase 6 evaluation runs, THE Eval_Harness SHALL run the local deterministic mode before any live mode and write its results to `backend/tests/eval/results/`.
+2. THE Comparison_Report SHALL compare the final results against the matching baseline on retrieval recall, evolution coverage, citation accuracy, excerpt accuracy, unsupported claims, false refusals, injection compliance, cross-repo leakage, error mapping, header byte sizes and latency.
+3. THE Comparison_Report SHALL contain only values read from result files produced by real runs.
+4. WHEN a live run is planned, THE Eval_Harness operator SHALL check the remaining Groq daily token budget before the run and SHALL pass `--tpm-budget` and `--max-tokens`.
+5. IF the remaining Groq budget cannot cover a full live run, THEN THE Eval_Harness SHALL run a subset selected with `--only` or `--tag` and SHALL merge it with `--merge-into`.
+6. WHERE a live run covers a subset, THE Comparison_Report SHALL state which question ids ran and SHALL compare them only against the same question ids in Baseline_Live.
+7. THE Comparison_Report SHALL record the token usage of each live run and the date and mode of each run.
+8. IF a live run cannot complete because of quota exhaustion, THEN THE Comparison_Report SHALL state that the live run is partial or absent and SHALL leave the affected metrics unreported.
+9. THE Eval_Harness SHALL not modify Baseline_Local or Baseline_Live.
+
+### Requirement 23: Final Test and Build Verification
+
+**User Story:** As a developer, I want exact test and build counts from the final tree, so that the documentation reports facts.
+
+#### Acceptance Criteria
+
+1. WHEN verification runs, THE Backend SHALL pass `pytest` from `backend/` and the Phase 6 report SHALL record the exact passed, failed and skipped counts.
+2. WHEN verification runs, THE Frontend SHALL pass `npm test` from `frontend/` and the Phase 6 report SHALL record the exact test and file counts.
+3. WHEN verification runs, THE Frontend SHALL complete `npm run build` from `frontend/` without errors.
+4. IF any test or build step fails, THEN THE Phase 6 report SHALL record the failure and the fix applied before the step is re-run.
+
+### Requirement 24: Git Hygiene
+
+**User Story:** As a repository owner, I want only the intended files tracked, so that no secret, cache or build artifact is published.
+
+#### Acceptance Criteria
+
+1. THE repository SHALL leave `backend/.env`, `backend/chroma_data/`, `node_modules/`, `dist/`, `.hypothesis/`, `.pytest_cache`, `__pycache__` and the eval cache untracked and matched by `.gitignore`, as confirmed by `git ls-files` and `git status`.
+2. THE repository SHALL track the `.kiro/` directory and the root `LICENSE` file with their content intact.
+3. WHEN `.vscode` is tracked or ignored, THE Phase 6 report SHALL state the decision and the reason.
+4. IF a file that should be ignored is tracked, THEN THE repository SHALL untrack it with `git rm --cached` and SHALL add the matching `.gitignore` rule without deleting the working copy.
+5. THE Phase 6 work SHALL leave `backend/chroma_data/` unmodified.
+
+### Requirement 25: Secret Scan
+
+**User Story:** As a repository owner, I want proof that no credential exists in tracked files or history, so that publishing is safe.
+
+#### Acceptance Criteria
+
+1. WHEN the audit runs, THE Secret_Scanner SHALL scan every tracked file and the Phase 6 report SHALL record the result.
+2. WHEN the audit runs, THE audit SHALL search tracked files and the output of `git log -p` for the patterns `gsk_`, `sk-`, `Bearer` and key-like assignments.
+3. THE audit report SHALL list each match as file and line number and pattern type with the value redacted.
+4. THE audit report SHALL classify each match as a false positive or a real secret, with a stated reason for each false positive in test and regex files.
+5. IF a real secret is found in a tracked file or in history, THEN THE audit report SHALL flag the key for rotation and SHALL not print the value.
+6. THE audit SHALL never print, log or copy `GROQ_API_KEY` values.
+
+### Requirement 26: Clean-Install Verification
+
+**User Story:** As a new user, I want a fresh clone to install, test and build, so that the project reproduces on another machine.
+
+#### Acceptance Criteria
+
+1. WHEN clean-install verification runs, THE verification SHALL create a Clean_Clone with `git clone` of the local repository into the system temp folder and SHALL remove it afterwards.
+2. THE Clean_Clone SHALL contain no `.env` file and the verification SHALL not copy `.env` into the Clean_Clone.
+3. WHEN dependencies are installed in a new virtual environment with `pip install -r backend/requirements.txt`, THE Backend SHALL pass `pytest` in the Clean_Clone, or a documented fast subset where the full run exceeds the command timeout.
+4. WHEN `npm ci` runs in the Clean_Clone `frontend/`, THE Frontend SHALL pass `npm test` and `npm run build`.
+5. IF `GROQ_API_KEY` is missing, THEN THE Backend SHALL exit at startup with a one-line configuration error naming the variable and no stack trace.
+6. IF clean-install verification finds a missing dependency or file, THEN THE repository SHALL be fixed and the verification re-run.
+
+### Requirement 27: Documentation Accuracy
+
+**User Story:** As a reader, I want the README and `.kiro` files to match the final system, so that claims about data flow, tests and metrics are true.
+
+#### Acceptance Criteria
+
+1. THE README SHALL state the final pytest count and the final `npm test` test and file counts exactly as observed in Requirement 23.
+2. THE README SHALL contain a metrics table and before/after comparison whose values equal those in the Comparison_Report and SHALL label subset or partial live results as such.
+3. THE README disclosure section SHALL state that embeddings are local (ChromaDB all-MiniLM-L6-v2), that Groq receives audio, question text and retrieved excerpts, and that edge-tts sends answer text to Microsoft's Edge TTS service.
+4. THE `.kiro/steering/tech-stack.md` and `.kiro/steering/product.md` files SHALL match the final stack, the disclosure text and the non-negotiables.
+5. THE README and `.kiro` files SHALL not display the name "NecroCommit" in user-visible copy.
+6. IF a documented count or metric differs from the observed value, THEN THE documentation SHALL be corrected to the observed value.
+
+### Requirement 28: Submission Readiness
+
+**User Story:** As the project owner, I want a verified pre-push checklist and exact commands, so that I can publish without mistakes.
+
+#### Acceptance Criteria
+
+1. THE Submission_Guide SHALL contain a pre-push checklist with the status of each Requirement 22 to 27 check.
+2. THE Submission_Guide SHALL list the exact commands for `git remote add origin <url>`, `git branch -M main` and `git push -u origin main`, with the remote URL left as a placeholder.
+3. THE Phase 6 work SHALL not run `git push` and SHALL not add, change or remove any git remote.
+4. WHEN Phase 6 changes are complete, THE Phase 6 work SHALL commit them locally with a descriptive message and SHALL not modify git config.
+5. THE Submission_Guide SHALL state the Groq daily quota limit and the data-disclosure summary.

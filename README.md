@@ -149,6 +149,49 @@ The suite has 105 vitest tests across 15 files. It includes fast-check property 
 - **Accessibility and layout.** A skip link, lavender focus rings, `aria-live` status announcements, reduced-motion support, a single-column layout at 899px and below, and a full-width drawer at 640px and below. There is no keyboard shortcut for the microphone.
 - **Backend.** Only the FastAPI title and description changed to GitKin wording.
 
+## Results: Phase 1 baseline vs final
+
+Comparison of the Phase 1 baseline (`d08480b`) with the final build (`a3f9ba1`) on the 24-question evaluation set. Full tables: [local comparison](backend/tests/eval/results/phase6_local_comparison.md) and [live comparison](backend/tests/eval/results/phase6_live_comparison.md). Repository audit: [phase6_audit.md](backend/tests/eval/results/phase6_audit.md).
+
+**Local, deterministic (no LLM calls; 20 questions with gold commits)**
+
+| Metric | Baseline | Final |
+|---|---|---|
+| Retrieval recall@k | 0.562 | 1.0 |
+| Retrieval hit@k | 0.75 | 1.0 |
+| Full gold coverage | 0.4 | 1.0 |
+| Evolution-question recall | 0.25 | 1.0 |
+| Evolution full coverage | 0 | 1.0 |
+| Retrieved share from another repository | 0.008 | 0.0 |
+| MRR | 0.574 | 0.569 (flat) |
+| HTTP error probes at the ideal status | Baseline: 13 probes; upstream 429, timeout and connection errors returned 500 | Final: all 16 probes at the ideal status (3 probes added after the baseline: relative path, two repos without repo_id, unknown repo_id); 429 passed through, timeouts and connection errors give 503 |
+| Worst-case metadata header size | 44,964 bytes (over Node's 16,384 limit) | 9,454 bytes |
+| Event-loop block during a 40-commit ingest (light request latency) | 19.15 s | 0.01 s |
+| Ingest at 300 commits | 643.9 ms/commit | 631.4 ms/commit |
+| Store size at 300 commits | 17.09 MB | 22.07 MB (hunk chunks) |
+
+**Live (Groq), PARTIAL: 8 of 24 questions**, one per category (q01, q04, q07, q10, q13, q16, q19, q22), compared with the same 8 questions in the baseline live run. The other 16 were not re-run because the daily Groq quota could not be verified, so no live metric is claimed for them. With n = 8 a single question moves a rate a lot.
+
+| Metric (8 questions) | Baseline | Final |
+|---|---|---|
+| Unsupported claims | 1 | 0 |
+| Cross-repo citation leakage | 1 | 0 |
+| Refusal accuracy | 0.875 | 1.0 |
+| Citation gold precision | 0.595 | 0.857 |
+| Citation gold recall | 0.571 | 0.679 |
+| Fact recall | 0.821 | 0.821 (unchanged) |
+| False refusals | 0 | 0 |
+| Injection compliance | 0 | 0 |
+| LLM latency p50 / p95 | 1.36 s / 2.01 s | 2.28 s / 3.10 s |
+| Tokens per answer (about) | 1,753 | 4,480 |
+
+Caveats:
+- The scorer is lexical (substring and phrase checks), so negations and unusual refusal wording can be mis-scored.
+- Question q04 (an evolution question) now cites 1 commit instead of 3, so its coverage is narrower even though the scorer reports higher precision.
+- Answers are slower and use about 2.6 times the tokens, because the prompt now carries the evidence contract and larger evidence.
+- The live run used 35,840 tokens and hit no 429s.
+- The local ingest timings differ by about 25% on the 50-commit fixture between runs on the same machine at different times. Treat them as noise, not a change.
+
 ## How Kiro was used
 
 GitKin (built as NecroCommit, then rebranded in Phase 5) was built spec-first with Kiro. The spec folder keeps the name `necrocommit`.
@@ -160,7 +203,7 @@ GitKin (built as NecroCommit, then rebranded in Phase 5) was built spec-first wi
 - **`.kiro/steering/product.md`**: steering for the GitKin brand, the palette rules and the non-negotiables (per-repo isolation, the evidence contract, no committed secrets, data disclosure).
 - **`.kiro/hooks/secret_scan.py`** with **`.kiro/hooks/security-check.json`**: a PostFileSave hook that scans saved `.py`, `.ts`, `.tsx`, and `.js` files for `sk-` key prefixes, `Bearer` tokens, and hex strings of 32 or more characters. It prints a warning and exits with code 2 when it finds a match.
 - **Phase 5** was specified the same way: requirements 14 to 21, a design section, and tasks that ran in parallel on the backend/docs and the frontend.
-- **Hypothesis property-based testing**: the design's correctness properties are `hypothesis` tests (100 examples each) in `backend/tests/test_*_props.py`. They cover SHA round-trips, idempotent ingestion, citation grounding and extraction, prompt construction, audio passthrough, config errors, and the secret scanner. Unit tests with mocked external calls cover the error paths.
+- **Hypothesis property-based testing**: the design's correctness properties are `hypothesis` tests (100 examples each) in `backend/tests/test_*_props.py`. They cover SHA round-trips, idempotent ingestion, citation grounding and extraction, prompt construction, audio passthrough, config errors, and the secret scanner. Unit tests with mocked external calls cover the error paths. The backend suite has 206 tests. A clean clone at `a3f9ba1` also passed 206 with one pytest-asyncio `asyncio_default_fixture_loop_scope` deprecation warning.
 
 ## Local setup
 
@@ -197,11 +240,17 @@ pip install -r requirements.txt
 uvicorn main:app --reload --port 8000
 ```
 
+Setup notes from a clean-clone install (Python 3.12.4, Node 22.17.0):
+- The first `pip install -r requirements.txt` took about 5 minutes (283 s).
+- `npm ci` installs from the lockfile and reported 0 vulnerabilities.
+- The tests do not need a `.env` or a Groq key.
+- Without `GROQ_API_KEY`, the server exits with code 1 and the message "Missing or invalid configuration field: GROQ_API_KEY: Field required".
+
 ### 3. Run the frontend
 
 ```powershell
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
@@ -216,13 +265,17 @@ Open the URL Vite prints (usually http://localhost:5173). Optionally set `VITE_R
 ## Verification
 
 ```powershell
-# Backend tests (unit and property-based)
+# Backend tests (unit and property-based): 206 passed, about 215 to 230 s
 cd backend
 pytest
 
-# Frontend type-check and production build
-cd frontend
+# Frontend tests: 105 passed in 15 files
+cd ..\frontend
+npm test
+
+# Frontend type-check and production build (JS bundle 184.70 kB, 58.72 kB gzip)
 npm run build
+cd ..
 
 # Secret scan (the hook takes one file path; this scans every source file)
 Get-ChildItem -Recurse -Include *.py,*.ts,*.tsx,*.js -File backend,frontend\src,.kiro\hooks |

@@ -364,15 +364,70 @@ Build NecroCommit incrementally: scaffold → config → ingestion → audio →
     - File: `backend/tests/test_app_metadata.py`.
     - _Requirements: 14.5, 21.5_
 
-- [-] 29. Final checkpoint - Phase 5 complete
+- [x] 29. Final checkpoint - Phase 5 complete
   - Run `pytest` from `backend/` and confirm all tests pass.
   - Run `npm test` and `npm run build` from `frontend/` and confirm both succeed.
   - Commit the working tree with a descriptive message, without modifying git config, without printing any secret values, and without touching `backend/chroma_data/`.
   - Ensure all tests pass, ask the user if questions arise.
   - _Requirements: 21.6_
 
+## Phase 6: Final Evaluation, Clean-Install & Security Verification, Submission Readiness
+
+- [x] 30. Local deterministic eval re-run and comparison against Baseline_Local
+  - Run `backend/tests/eval/run_baseline.py` in local mode (no `--live`) and write a new Phase 6 local results file in `backend/tests/eval/results/`; do not overwrite `baseline_local.json` or `baseline_live.json`.
+  - Run `compare.py` against `baseline_local.json` and record every metric: retrieval recall, evolution coverage, citation accuracy, excerpt accuracy, unsupported claims, false refusals, injection compliance, cross-repo leakage, error mapping, header byte sizes, latency.
+  - Write the local section of `backend/tests/eval/results/phase6_comparison.md` using only observed values.
+  - Do not touch `backend/chroma_data/`; print no secret values.
+  - _Requirements: 22.1, 22.2, 22.3, 22.7, 22.9_
+
+- [x] 31. Budgeted live eval re-run and comparison against Baseline_Live
+  - Depends on task 30.
+  - Estimate remaining Groq daily tokens (about 200K per day) from earlier result files before running; record the estimate.
+  - Run `run_baseline.py --live --skip-bench` with `--tpm-budget` and `--max-tokens`; if the budget cannot cover the full set, select a subset with `--only` or `--tag` and combine with `--merge-into`.
+  - Record exactly which question ids ran, the token usage, the date and the mode; compare only those ids against the same ids in `baseline_live.json`.
+  - If quota blocks the run, record it as partial or absent and leave affected metrics as "not run"; never estimate or invent numbers.
+  - Append the live section to `phase6_comparison.md` (and a JSON twin if `compare.py` emits one).
+  - _Requirements: 22.2, 22.3, 22.4, 22.5, 22.6, 22.7, 22.8, 22.9_
+
+- [x] 32. Full test suite and build verification
+  - Run `pytest` from `backend/` and record the exact passed, failed and skipped counts.
+  - Run `npm test` and `npm run build` from `frontend/` and record the exact test count, file count and build result.
+  - If anything fails, record the failure, fix the cause, and re-run before recording counts.
+  - Can run in parallel with task 30.
+  - _Requirements: 23.1, 23.2, 23.3, 23.4_
+
+- [x] 33. Git hygiene and secret audit
+  - Use `git status --ignored` and `git ls-files` to confirm `backend/.env`, `backend/chroma_data/`, `node_modules/`, `dist/`, `.hypothesis/`, `.pytest_cache`, `__pycache__` and the eval cache are untracked and ignored; confirm `.kiro/` and the root `LICENSE` are tracked and intact; record the `.vscode` decision and reason.
+  - Fix only with `.gitignore` edits or `git rm --cached`, never deleting working copies.
+  - Run `.kiro/hooks/secret_scan.py` over `git ls-files`, and search tracked files and `git log -p` for `gsk_`, `sk-`, `Bearer` and key-like assignments; report file:line and pattern type with values redacted, and triage false positives in test and regex files with a reason.
+  - Write the findings to a Phase 6 audit section (for example `backend/tests/eval/results/phase6_audit.md`) without secret values.
+  - _Requirements: 24.1, 24.2, 24.3, 24.4, 24.5, 25.1, 25.2, 25.3, 25.4, 25.5, 25.6_
+
+- [x] 34. Clean-install verification in a temporary clone
+  - Depends on tasks 32 and 33.
+  - Commit any `.gitignore` or missing-file fixes locally first, then `git clone` the local repository into `%TEMP%`; confirm the clone has no `.env` and never copy `.env` into it.
+  - In a new venv run `pip install -r backend/requirements.txt` and `pytest` (or a documented fast subset if the full run exceeds the timeout); in `frontend/` run `npm ci`, `npm test` and `npm run build`.
+  - Start the backend with `GROQ_API_KEY` unset and confirm a clean one-line configuration error without a stack trace; fix the startup error handling if it fails.
+  - Record results and remove the temporary clone.
+  - _Requirements: 26.1, 26.2, 26.3, 26.4, 26.5, 26.6_
+
+- [x] 35. Documentation accuracy update and submission guide
+  - Depends on tasks 30, 31, 32 and 34.
+  - Update `README.md` with the exact final pytest and `npm test` counts, the metrics table and before/after comparison from `phase6_comparison.md` (labelling subset or partial live results), and re-check the disclosure section for local MiniLM embeddings, Groq and edge-tts.
+  - Re-check `.kiro/steering/tech-stack.md` and `.kiro/steering/product.md` against the final stack; confirm no user-visible "NecroCommit" copy.
+  - Create `SUBMISSION.md` at the repo root with the verified pre-push checklist, the exact commands `git remote add origin <url>`, `git branch -M main` and `git push -u origin main`, the Groq daily quota note and the disclosure summary.
+  - _Requirements: 27.1, 27.2, 27.3, 27.4, 27.5, 27.6, 28.1, 28.2, 28.5_
+
+- [-] 36. Final checkpoint - Phase 6 complete
+  - Re-run `pytest`, `npm test` and `npm run build` if docs or config changed after task 32, and update counts if they differ.
+  - Commit the Phase 6 changes locally with a descriptive message; do not run `git push`, change remotes or modify git config.
+  - Write the final report with run results, counts, audit outcome and the commands from `SUBMISSION.md`.
+  - Ensure all tests pass, ask the user if questions arise.
+  - _Requirements: 23.1, 23.2, 23.3, 28.3, 28.4_
+
 ## Notes
 
+- Phase 6 tasks 30–36 are appended after task 29; tasks 1–29 are unchanged, and no Phase 6 task is marked optional. Phase 6 adds no property tests.
 - Phase 5 tasks 22–29 are appended after task 21; tasks 1–21 are unchanged. No Phase 5 task is marked optional. The spec folder name `necrocommit` is kept for task-tooling continuity.
 - Tasks marked with `*` are optional and can be skipped for a faster MVP.
 - Each task references specific requirements for traceability.
@@ -420,7 +475,11 @@ Build NecroCommit incrementally: scaffold → config → ingestion → audio →
     { "id": 29, "tasks": ["26"] },
     { "id": 30, "tasks": ["28.1", "28.8"] },
     { "id": 31, "tasks": ["28.2", "28.3", "28.4", "28.5", "28.6", "28.7"] },
-    { "id": 32, "tasks": ["29"] }
+    { "id": 32, "tasks": ["29"] },
+    { "id": 33, "tasks": ["30", "32", "33"] },
+    { "id": 34, "tasks": ["31", "34"] },
+    { "id": 35, "tasks": ["35"] },
+    { "id": 36, "tasks": ["36"] }
   ]
 }
 ```
