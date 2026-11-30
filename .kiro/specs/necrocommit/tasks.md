@@ -453,14 +453,93 @@ Build NecroCommit incrementally: scaffold → config → ingestion → audio →
   - Can run in parallel with task 39.
   - _Requirements: 33.1, 33.2_
 
-- [-] 41. Final checkpoint - Phase 7 complete
+- [x] 41. Final checkpoint - Phase 7 complete
   - Run `pytest` from `backend/` and report the exact passed, failed and skipped counts.
   - Commit the Phase 7 changes locally with a descriptive message; do not run `git push`, change remotes or modify git config.
   - Ensure all tests pass, ask the user if questions arise.
   - _Requirements: 29.6, 33.5_
 
+## Phase 8: Product Refinement & Release Readiness Sprint
+
+- [x] 42. Provider health and cooldown module with tests
+  - Create `backend/rag/provider_health.py` with `ProviderHealth`, an injectable clock, a `threading.Lock`, `parse_retry_after`, `parse_reset_duration`, `extract_hint`, `classify`, `record_failure`, `record_success`, `remaining` and `soonest_reset`, using the durations and caps in the design.
+  - Write `backend/tests/test_provider_health.py` with example tests for each parser form and each cooldown kind, plus hypothesis tests for Properties 19 to 22 (tag format `# Feature: necrocommit, Property <N>: <text>`, `max_examples=100`), including a threaded concurrency test.
+  - **Property 19: Reset duration round trip**
+  - **Property 20: Cooldown bounds**
+  - **Property 21: Cooldown expiry follows the clock**
+  - **Property 22: Concurrent updates stay consistent**
+  - _Requirements: 34.1, 34.2, 34.3, 34.4, 34.5, 34.6, 34.7, 34.8, 34.9, 34.10, 34.11, 34.12, 34.13_
+
+- [x] 43. Engine integration: SDK settings, cooldown routing, diagnostics, telemetry and failover matrix
+  - Depends on task 42.
+  - In `backend/rag/engine.py`, pass explicit `timeout` to both clients, set the primary `max_retries` to 0 when the fallback is enabled and to `llm_max_retries` otherwise, and set the fallback `max_retries` to 0; accept an injectable `ProviderHealth`.
+  - Route through the cooldown flow in the design: skip a provider in Cooldown, record failures and successes, raise one `ServiceError` with the soonest `Retry-After` when both are unavailable.
+  - Treat 400, 401, 403, 404 and 422 as non-transient: no retry, no cooldown, no Failover. Add a non-secret code for 404 and 422 in `backend/errors.py` and keep existing codes unchanged.
+  - Emit one sanitized telemetry record per provider call with provider, model, latency in ms, fallback reason and outcome.
+  - Update the Phase 7 test in `backend/tests/test_llm_fallback.py` that asserts the fallback client retry count.
+  - Write `backend/tests/test_provider_failover.py` with stub clients and an injected clock covering: primary success with no fallback call; 429 failing over to a verified fallback answer; `Retry-After` skip during Cooldown and primary retry after the clock advances; quota exhaustion versus short throttle; 400, 401 and 403 with no fallback and no cooldown; malformed and unverified fallback output rejected and never shown as verified; both providers failing with `Retry-After`; a hypothesis test for Property 23.
+  - **Property 23: Non-transient errors never cool down**
+  - _Requirements: 35.1, 35.2, 35.3, 35.4, 35.5, 35.6, 35.7, 35.8, 36.1, 36.2, 36.3, 36.4, 37.1, 37.2, 37.3, 37.4, 37.5_
+
+- [x] 44. Fallback model validation tool and one live run
+  - Depends on task 43.
+  - Create `backend/tools/validate_fallback.py` as a manual script, never imported by pytest, following the design: missing-variable exit, `models.list()` check with candidate ids on mismatch and a non-zero exit, a smoke call with the engine's request shape through a shared helper, schema parse and Evidence_Verifier check on a fixture of at most three commits, sanitized output.
+  - Add an optional engine startup warning for an unlisted model behind a runtime flag, with no network call in tests; add a pytest that checks the tool module is not collected and the engine makes no network call at construction.
+  - Run the tool once live. Record the listed model count, whether the configured model is valid, latency, the smoke result and the verifier result. If the model is invalid, record the candidate ids and recommend a change. Do not edit `backend/.env`, and print no key or base URL query.
+  - _Requirements: 38.1, 38.2, 38.3, 38.4, 38.5, 38.6, 38.7, 38.8, 38.9_
+
+- [x] 45. Brand recolour across Logo and SVG assets
+  - Apply the Kin_Palette fills in `frontend/src/components/Logo.tsx` and in `favicon.svg`, `apple-touch-icon.svg`, `gitkin-mark.svg`, `gk-monogram.svg` and `gitkin-wordmark.svg` under `frontend/public/`; keep the Phase 5 G and K path data unchanged and add no filter, shadow, glow or divider.
+  - Update the Logo tests: G and K paths present in the wordmark, "Kin" lavender, no `filter`, no divider; add a test that scans the five SVG files for the palette and for forbidden elements.
+  - Record in `SUBMISSION.md` notes (finalised in task 50) that the geometry was not verified against approved artwork.
+  - _Requirements: 40.1, 40.2, 40.3, 40.4, 40.5, 40.6_
+
+- [x] 46. Built with Kiro, starter questions and compact repository summary
+  - Replace "Powered by Kiro" with "Built with Kiro" in the TopBar and any other UI copy; update only the affected test assertions.
+  - Add a `StarterQuestions` component with 3 or 4 predefined questions, shown after a successful ingest, each calling `askTyped`, with no LLM call at render.
+  - Replace the verbose ingestion counters with a summary line (repository name and commit count) and a "Details" toggle using `aria-expanded` and `aria-controls` that holds the existing counters.
+  - Add tests: starter clicks call `askTyped` with the question text; no network call before a click; toggle state and `aria-expanded`; counters hidden when collapsed.
+  - _Requirements: 41.1, 41.3, 42.1, 42.2, 42.3, 42.4, 42.5, 42.6, 42.7_
+
+- [x] 47. Sticky controls, contrast, motion and graceful-degradation tests
+  - Depends on task 46 for `App.tsx` and stylesheet edits.
+  - Make the voice card control row sticky so Stop and the playback controls stay reachable; raise secondary text tokens to at least 4.5:1 against `#0D0B14`; adjust spacing at token level.
+  - Add CSS-only keyframes for the status indicator and the mic listening state, driven by existing state classes, and a `prefers-reduced-motion: reduce` block that disables them.
+  - Add a vitest contrast test that parses the stylesheet tokens and computes WCAG ratios (Property 24), a test that the reduced-motion block exists, and tests that STT failure leaves typed input usable and TTS failure still shows the answer text, using mocked `fetch`.
+  - **Property 24: Contrast threshold**
+  - _Requirements: 39.1, 39.2, 39.3, 43.1, 43.2, 43.3, 43.4, 43.5, 43.6_
+
+- [x] 48. Evaluation harness provider forcing and live Groq versus Gemini comparison
+  - Depends on tasks 43 and 44. This is a live task; run it alone and sequentially.
+  - Create `backend/tests/eval/run_provider_compare.py` with `--provider primary|fallback`, `--questions`, `--tpm-budget` and `--failover`; reuse `scoring.py` and the Phase 6 helpers; leave `questions.json` and `scoring.py` unchanged; pass every answer through the Evidence_Verifier.
+  - Run q01, q04, q07, q10, q13, q16, q19 and q22 on each provider with the same evidence, then run the forced-failover case with an injected local 429 and the real fallback. Write results under `backend/tests/eval/results/phase8_*`.
+  - Record only observed numbers, quota limits hit and skipped questions. Add mocked tests for argument parsing and the injected-429 path with no network.
+  - _Requirements: 44.1, 44.2, 44.3, 44.4, 44.5, 44.6, 44.7_
+
+- [x] 49. Substantial real repository evaluation
+  - Depends on task 43. This is a live task and runs after task 48.
+  - Pick a public Python library with several hundred commits and real refactors, clone it into `%TEMP%`, and record the URL and HEAD SHA.
+  - Ingest with a temporary persist directory, either through the pipeline directly or `/ingest` with `REPO_ALLOWED_ROOTS` set to the temp folder; never touch `backend/chroma_data/`. Record time, chunk count and errors.
+  - Ask about five history questions within quota; record each question, verifier outcome and whether each cited SHA exists in the clone (`git cat-file -e`). Record skipped questions with the reason. Save a short results file under `backend/tests/eval/results/`.
+  - _Requirements: 45.1, 45.2, 45.3, 45.4, 45.5_
+
+- [x] 50. Documentation, steering and SUBMISSION.md
+  - Depends on tasks 44, 48 and 49.
+  - README: test taxonomy (Deterministic_Tests, Mocked_Integration_Tests, Live_Evaluations and their network needs), fallback and Cooldown behaviour, worst-case latency, Validation_Tool usage, external-service disclosure, "Built with Kiro", `TTS_API_KEY` documented as unused with a removal recommendation, and counts that match the last run.
+  - Update steering files and `SUBMISSION.md` with Phase 8 results, the unverified logo geometry, and the limit that dev servers were not run for manual UI checks. Keep `.env.example` names only; do not edit `backend/.env`.
+  - Verify each README claim against the code.
+  - _Requirements: 41.2, 46.1, 46.2, 46.3, 46.4, 46.5, 46.6_
+
+- [-] 51. Final checkpoint - Phase 8 complete
+  - Run `pytest` from `backend/`, `npm test -- --run` and `npm run build` from `frontend/`, and record exact counts.
+  - Commit locally with a descriptive message; do not run `git push`, change remotes or modify git config.
+  - Prepare the ten-section final report data: implementation summary; files modified; provider failover test matrix with actual outcomes; before and after evaluation; regression counts; build status; manual UI and accessibility verification (limited, automated checks used); remaining defects and risks; git status and commits; GO, CONDITIONAL GO or NO-GO.
+  - Ensure all tests pass, ask the user if questions arise.
+  - _Requirements: 43.5, 47.1, 47.2, 47.3, 47.4, 47.5_
+
 ## Notes
 
+- Phase 8 tasks 42-51 are appended after task 41; tasks 1-41 are unchanged. No Phase 8 task is marked optional. Live tasks 44, 48 and 49 run sequentially to respect quota, and tasks 46 and 47 are in separate waves because both edit `App.tsx` and the stylesheet.
 - Phase 7 tasks 37–41 are appended after task 36; tasks 1–36 are unchanged. No Phase 7 task is marked optional. Phase 7 adds no property tests; failover is covered by example tests with stub clients.
 - Phase 6 tasks 30–36 are appended after task 29; tasks 1–29 are unchanged, and no Phase 6 task is marked optional. Phase 6 adds no property tests.
 - Phase 5 tasks 22–29 are appended after task 21; tasks 1–21 are unchanged. No Phase 5 task is marked optional. The spec folder name `necrocommit` is kept for task-tooling continuity.
@@ -518,7 +597,14 @@ Build NecroCommit incrementally: scaffold → config → ingestion → audio →
     { "id": 37, "tasks": ["37"] },
     { "id": 38, "tasks": ["38"] },
     { "id": 39, "tasks": ["39", "40"] },
-    { "id": 40, "tasks": ["41"] }
+    { "id": 40, "tasks": ["41"] },
+    { "id": 41, "tasks": ["42", "45"] },
+    { "id": 42, "tasks": ["43", "46"] },
+    { "id": 43, "tasks": ["44", "47"] },
+    { "id": 44, "tasks": ["48"] },
+    { "id": 45, "tasks": ["49"] },
+    { "id": 46, "tasks": ["50"] },
+    { "id": 47, "tasks": ["51"] }
   ]
 }
 ```

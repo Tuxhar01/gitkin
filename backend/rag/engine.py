@@ -8,17 +8,23 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import re
+import time
 from dataclasses import dataclass, field
 
 import chromadb
 import openai
 
 from config import CHAT_MODEL, GROQ_BASE_URL, Settings
-from errors import from_llm_error, from_store_error
+from errors import (CODE_LLM_RATE_LIMITED, CODE_LLM_UNAVAILABLE, LLM_RATE_LIMITED, LLM_UNAVAILABLE,
+                    ServiceError, from_llm_error, from_store_error)
 from ingestion.models import CommitRecord
 from rag.citation import extract_citations, validate_citations  # noqa: F401  (extract kept for callers)
 from rag.contract import EVIDENCE_CONTRACT, MAX_CLAIMS, REFUSAL_TEXT, normalize, verify
+from rag.fallback_check import warn_if_unlisted
+from rag.provider_health import (KIND_NON_TRANSIENT, KIND_QUOTA, KIND_RATE_LIMITED, ProviderHealth, classify,
+                                 extract_hint, shared_health)
 from rag.retrieval import Retriever, parse_time
 from rag.timeline import ORDER_NOTE, build_timeline
 from security.injection import neutralize, new_nonce
@@ -188,8 +194,11 @@ class RAG_Engine:
     """Retrieval-augmented answers over one repository's commits."""
 
     def __init__(self, settings: Settings, collection: chromadb.Collection, client=None,
-                 chunks: chromadb.Collection | None = None, fallback_client=None) -> None:
+                 chunks: chromadb.Collection | None = None, fallback_client=None,
+                 health: ProviderHealth | None = None) -> None:
         self._settings = settings
+        # Default is the process-wide instance, so a cooldown holds across requests and engines.
+        self._health = health if health is not None else shared_health()
         self._collection = collection
         self._retriever = Retriever(collection, chunks)
         self._persona = _load_persona(settings.persona_prompt_path)
@@ -219,9 +228,11 @@ class RAG_Engine:
                 api_key=settings.llm_fallback_api_key,
                 base_url=settings.llm_fallback_base_url,
                 timeout=timeout,
-                max_retries=retries,
+                max_retries=0,
             )
         self.last_retrieval = None
+        if self._fallback_enabled and fallback_client is None:
+            warn_if_unlisted(settings)  # no-op unless FALLBACK_MODEL_CHECK is set
 
     @property
     def repo_id(self) -> str | None:
@@ -254,13 +265,6 @@ class RAG_Engine:
         return details
 
     @staticmethod
-    def _is_transient(exc: Exception) -> bool:
-        """Errors that justify failing over: rate limit, 503, timeout or connection failure."""
-        if isinstance(exc, (openai.RateLimitError, openai.APIConnectionError)):  # timeout subclasses connection
-            return True
-        return isinstance(exc, openai.APIStatusError) and getattr(exc, "status_code", None) == 503
-
-    @staticmethod
     async def _call_provider(client, model: str, messages: list[dict]) -> str:
         """One provider call in JSON mode, with the plain-text retry. Raises raw openai errors."""
         try:
@@ -275,22 +279,70 @@ class RAG_Engine:
             response = await client.chat.completions.create(model=model, messages=messages)  # type: ignore[arg-type]
         return response.choices[0].message.content or ""
 
-    async def _complete(self, messages: list[dict]) -> str:
+    @staticmethod
+    def _log_call(role: str, model: str | None, started: float | None, reason: str, outcome: str) -> None:
+        """One sanitized record per provider call: no key, base URL, prompt or commit text."""
+        latency_ms = 0 if started is None else int((time.perf_counter() - started) * 1000)
+        logger.info(
+            "llm_call provider=%s model=%s latency_ms=%d fallback_reason=%s outcome=%s",
+            role, model, latency_ms, reason, outcome,
+            extra={"provider": role, "model": model, "latency_ms": latency_ms,
+                   "fallback_reason": reason, "outcome": outcome},
+        )
+
+    def _unavailable_error(self) -> ServiceError:
+        """One ServiceError when no provider can answer; Retry-After is the soonest reset, rounded up."""
+        retry = max(1, math.ceil(self._health.soonest_reset()))
+        kinds = [self._health.last_kind("primary")]
+        if self._fallback_client is not None:
+            kinds.append(self._health.last_kind("fallback"))
+        if all(k in (KIND_RATE_LIMITED, KIND_QUOTA) for k in kinds):
+            return ServiceError(429, LLM_RATE_LIMITED, retry, CODE_LLM_RATE_LIMITED)
+        return ServiceError(503, LLM_UNAVAILABLE, retry, CODE_LLM_UNAVAILABLE)
+
+    async def _try_provider(self, role: str, client, model: str, messages: list[dict], reason: str):
+        """Call one provider. Returns (text, None) or (None, (exc, kind)); raises on non-transient errors."""
+        started = time.perf_counter()
         try:
-            text = await self._call_provider(self._client, CHAT_MODEL, messages)
+            text = await self._call_provider(client, model, messages)
         except openai.APIError as exc:
-            if not (self._fallback_client is not None and self._is_transient(exc)):
+            kind = classify(exc)
+            if kind == KIND_NON_TRANSIENT:
+                self._log_call(role, model, started, reason, "failed")
                 raise from_llm_error(exc) from exc
-            logger.warning("llm primary failed (%s); failing over to fallback model=%s",
-                           type(exc).__name__, self._fallback_model)
-            try:
-                text = await self._call_provider(self._fallback_client, self._fallback_model, messages)  # type: ignore[arg-type]
-            except openai.APIError as exc2:
-                raise from_llm_error(exc2) from exc2
-            logger.info("llm answered provider=fallback model=%s", self._fallback_model)
-            return text
-        logger.info("llm answered provider=primary model=%s", CHAT_MODEL)
-        return text
+            self._health.record_failure(role, kind, extract_hint(exc))
+            self._log_call(role, model, started, kind, "failed")
+            return None, (exc, kind)
+        self._health.record_success(role)
+        self._log_call(role, model, started, reason, "answered")
+        return text, None
+
+    async def _complete(self, messages: list[dict]) -> str:
+        fallback_ready = self._fallback_client is not None
+        reason = "none"
+        primary_error: openai.APIError | None = None
+
+        if self._health.remaining("primary") > 0:
+            self._log_call("primary", CHAT_MODEL, None, "cooldown", "skipped_cooldown")
+            if not fallback_ready:
+                raise self._unavailable_error()
+            reason = "cooldown"
+        else:
+            text, failure = await self._try_provider("primary", self._client, CHAT_MODEL, messages, "none")
+            if failure is None:
+                return text  # type: ignore[return-value]
+            primary_error, reason = failure[0], failure[1]
+            if not fallback_ready:
+                raise from_llm_error(primary_error) from primary_error
+
+        if self._health.remaining("fallback") > 0:
+            self._log_call("fallback", self._fallback_model, None, "cooldown", "skipped_cooldown")
+            raise self._unavailable_error()
+        text, failure = await self._try_provider(
+            "fallback", self._fallback_client, self._fallback_model, messages, reason)  # type: ignore[arg-type]
+        if failure is None:
+            return text  # type: ignore[return-value]
+        raise self._unavailable_error() from failure[0]
 
     def _records(self, retrieval) -> tuple[list[CommitRecord], int]:
         budget = HISTORY_DIFF_CHARS if retrieval.history else MAX_DIFF_CHARS

@@ -9,7 +9,7 @@
  * Requirements: 2.1, 3.3, 4.1
  */
 
-import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useReducer, useRef, useState } from "react";
 import AudioPlayer, { type AudioPlayerHandle } from "./components/AudioPlayer";
 import ChatBubble from "./components/ChatBubble";
 import CommitDrawer from "./components/CommitDrawer";
@@ -18,6 +18,7 @@ import MicRecorder from "./components/MicRecorder";
 import Timeline from "./components/Timeline";
 import TypedInput from "./components/TypedInput";
 import StatusIndicator from "./components/StatusIndicator";
+import StarterQuestions from "./components/StarterQuestions";
 import { listRepos, type CitedCommit } from "./api/client";
 import { useVoiceChat, type VoiceTurn } from "./hooks/useVoiceChat";
 import {
@@ -276,7 +277,7 @@ function TopBar({ repo }: { repo: RepoState }) {
             rel="noopener noreferrer"
           >
             <span className="kiro-badge__spark" aria-hidden="true" />
-            Powered by Kiro
+            Built with Kiro
           </a>
         </div>
       </div>
@@ -302,6 +303,8 @@ function IngestPanel({ repo, onRepoChange }: IngestPanelProps) {
     text: string;
     stats?: IngestResult;
   } | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const detailsId = useId();
 
   // The in-flight request's controller, and the repo state to restore on cancel.
   const abortRef = useRef<AbortController | null>(null);
@@ -335,6 +338,7 @@ function IngestPanel({ repo, onRepoChange }: IngestPanelProps) {
 
       dispatch({ type: "submit" });
       setFeedback(null);
+      setDetailsOpen(false);
       onRepoChange({ kind: "ingesting" });
 
       // /ingest is synchronous, so the client has no real progress to report.
@@ -452,22 +456,45 @@ function IngestPanel({ repo, onRepoChange }: IngestPanelProps) {
           role={feedback.kind === "error" ? "alert" : "status"}
         >
           {feedback.stats && (
-            <dl className="ingest-stats">
-              <div className="ingest-stats__item">
-                <dt>new</dt>
-                <dd>{feedback.stats.ingested}</dd>
-              </div>
-              <div className="ingest-stats__item">
-                <dt>known</dt>
-                <dd>{feedback.stats.skipped}</dd>
-              </div>
-              <div className="ingest-stats__item">
-                <dt>unreadable</dt>
-                <dd>{feedback.stats.errors.length}</dd>
-              </div>
-            </dl>
+            <div className="ingest-summary">
+              <span className="ingest-summary__line">
+                {feedback.stats.repo_name ?? "Repository"} ·{" "}
+                {feedback.stats.commit_count ?? feedback.stats.ingested + feedback.stats.skipped}{" "}
+                commit
+                {(feedback.stats.commit_count ?? feedback.stats.ingested + feedback.stats.skipped) !== 1
+                  ? "s"
+                  : ""}
+              </span>
+              <button
+                type="button"
+                className="ingest-summary__toggle"
+                aria-expanded={detailsOpen}
+                aria-controls={detailsId}
+                onClick={() => setDetailsOpen((open) => !open)}
+              >
+                Details
+              </button>
+            </div>
           )}
-          <p className="ingest-panel__feedback-text">{feedback.text}</p>
+          <div id={detailsId} hidden={feedback.stats ? !detailsOpen : false}>
+            {feedback.stats && (
+              <dl className="ingest-stats">
+                <div className="ingest-stats__item">
+                  <dt>new</dt>
+                  <dd>{feedback.stats.ingested}</dd>
+                </div>
+                <div className="ingest-stats__item">
+                  <dt>known</dt>
+                  <dd>{feedback.stats.skipped}</dd>
+                </div>
+                <div className="ingest-stats__item">
+                  <dt>unreadable</dt>
+                  <dd>{feedback.stats.errors.length}</dd>
+                </div>
+              </dl>
+            )}
+            <p className="ingest-panel__feedback-text">{feedback.text}</p>
+          </div>
         </div>
       )}
     </section>
@@ -655,19 +682,21 @@ export default function App() {
                   discardToken={discardToken}
                 />
               </div>
-              <TypedInput
-                onSubmit={handleAskTyped}
-                disabled={activeRepoId === null || busy || isRecording}
-              />
-              <button
-                type="button"
-                className="voice-panel__stop"
-                onClick={handleStop}
-                disabled={!canStop}
-                aria-label="Stop Kin and cancel the current request"
-              >
-                Stop
-              </button>
+              <div className="voice-panel__dock" data-testid="voice-dock">
+                <TypedInput
+                  onSubmit={handleAskTyped}
+                  disabled={activeRepoId === null || busy || isRecording}
+                />
+                <button
+                  type="button"
+                  className="voice-panel__stop"
+                  onClick={handleStop}
+                  disabled={!canStop}
+                  aria-label="Stop Kin and cancel the current request"
+                >
+                  Stop
+                </button>
+              </div>
             </section>
           </aside>
 
@@ -724,6 +753,13 @@ export default function App() {
                 <p className="voice-panel__empty">
                   Ask Kin about your repository's history. Ingest a repository in step 1, then press the microphone or type your question in step 2.
                 </p>
+                {repo.kind === "ingested" && activeRepoId !== null && (
+                  <StarterQuestions
+                    repoName={repo.name}
+                    disabled={busy}
+                    onAsk={handleAskTyped}
+                  />
+                )}
               </div>
             )}
           </section>

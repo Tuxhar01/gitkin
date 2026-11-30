@@ -34,7 +34,6 @@
   color: var(--accent-3, #c4b5fd);
   border-color: rgba(196, 181, 253, 0.5);
   background: rgba(139, 92, 246, 0.14);
-  box-shadow: 0 0 18px -4px rgba(139, 92, 246, 0.7);
 }
 
 .status-indicator__dot--processing {
@@ -47,7 +46,6 @@
   color: #e9d5ff;
   border-color: rgba(233, 213, 255, 0.45);
   background: linear-gradient(135deg, rgba(139, 92, 246, 0.25), rgba(56, 189, 248, 0.15));
-  box-shadow: 0 0 22px -6px rgba(167, 139, 250, 0.9);
 }
 
 .status-indicator__dot--error {
@@ -76,6 +74,22 @@
 .status-indicator__icon--spin {
   animation: status-spin 0.9s linear infinite;
   transform-origin: center;
+}
+
+/* Transcribing and investigating: the dot breathes (opacity only). */
+@keyframes status-breathe {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.status-indicator[data-status="transcribing"] .status-indicator__dot,
+.status-indicator[data-status="investigating"] .status-indicator__dot {
+  animation: status-breathe 1.8s ease-in-out infinite;
 }
 
 /* Recording: soft ring breathing out of the dot */
@@ -210,6 +224,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .status-indicator[data-status="transcribing"] .status-indicator__dot,
+  .status-indicator[data-status="investigating"] .status-indicator__dot,
+  .status-indicator__icon--spin {
+    animation: none;
+  }
   .status-indicator__shimmer {
     animation: none;
     background-position: 50% 0, 0 0;

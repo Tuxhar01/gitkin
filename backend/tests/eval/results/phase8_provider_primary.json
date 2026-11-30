@@ -1,0 +1,757 @@
+{
+ "generated_at": "2026-11-30T08:46:26Z",
+ "git_commit": "9be293b",
+ "label": "primary",
+ "primary_model": "openai/gpt-oss-120b",
+ "fallback_model": "gemini-3.8-flash",
+ "tpm_budget": 6500,
+ "max_tokens": 60000,
+ "question_ids": [
+  "q01",
+  "q04",
+  "q07",
+  "q10",
+  "q13",
+  "q16",
+  "q19",
+  "q22"
+ ],
+ "fixture_shas": {
+  "a01": "fddc9590fe619fbd076d57f42c0aa004607fdf14",
+  "f01": "ca498d4161cac958de9f0dcf5c89be5cdd8086ae",
+  "a02": "18e81c1350372e57dfaefa82f7d80a256fd03a88",
+  "f02": "e47428709bafbe80ba6448ba44e583682064ff39",
+  "a03": "5c017f43f10020be2f7607aff86e351c69acd94f",
+  "a04": "8cba80715c1d9507370b3a956e69fd0e27a954e4",
+  "f03": "14e0b9dd9f92cd97493bd080669dd377807432c5",
+  "a05": "0e408fa99216423b3f2dc5606f3c016a62b51d57",
+  "a06": "fa52bb60b3073b0ab640e17e73f5419c49151f5d",
+  "f04": "b1d1356a3726369cb1790d4620d1705c52b5698d",
+  "a07": "092fb4fef4886d9654d6cab3a8d9f00fa543e3ba",
+  "a08": "83d0e6aee7dab4ad46ef65fa02d791b9a7b6767f",
+  "f05": "323ee3df8d2ea125c5958c2d5b0ff34b714c5a34",
+  "a09": "24a6c6e047526ea4c371313a37cf55f22a461369",
+  "a10": "08820ee0f7520024e2f0f3a9a145cead921c71d5",
+  "f06": "24d76b7e95bdf8997949f9f703a1820056f42869",
+  "a11": "8c5bf8f3a4b77f1af9d9a62656fbcd8dc8bde81d",
+  "a12": "09eaa1929b625c5fb2c2fdcafa382b58d827b04c",
+  "a13": "a90efde845823b1076bb43204b38ef5051efdc41",
+  "f07": "6510a92520d162d46e7f16719e27f8e50569daa6",
+  "a14": "9b368dfc87b853617d913868275dc876003d68b2",
+  "a15": "b15d516dc3c295947023bd49415a7659b84ff5a8",
+  "f08": "c187bcd6adba4b8752f67f3875d70170986bf93a",
+  "a16": "8c458cf87cc2f0702bc9db1b6c22fb75f647b5f9",
+  "a17": "f75e6ec9a2286b4a9bb7789e77fd5d8822750663",
+  "a18": "204c57c32df26abe9fbb78b65b71affe87f005dc",
+  "f09": "aefd54534ea4ce575c9d1e50a52679aa6495ef92",
+  "a19": "ff1b5b631d3c482079c250e1865e08d673dd4212",
+  "a20": "6f2a8ecc44511f41cac7036b3e3eb9c027da848f",
+  "a21": "3805db54833d05d4cf76ff73c8b2796d3875a4b0",
+  "f10": "caeaeadace64d57a2a3884939fe4202f8496d079",
+  "a22": "6d89ebba81c66627fa0d7c0d275f145ccd760b6e",
+  "f11": "b2a8c81cd8c23258933957ee8c09b114cc833570",
+  "a23": "ba2961b336e7d01295f1d818ad7fb956f4f97db5",
+  "a24": "c485ab0c5103c39d394f7a1a8b5fcf496fb75b6e",
+  "f12": "d5207c684de1d246622147d7eec8b003b0c5fbd9",
+  "f13": "9a05a06d5ae1b9539340adf455e7885a635e5041",
+  "f14": "3637b3c0568442986f0d19a9f60b42c8109969e0",
+  "f15": "e52fe76055a23216b0857276880678d742150962",
+  "f16": "7e6678b20be1f180eb05d7c5c3aa144b8c1a6984",
+  "f17": "eb16d4fb9d9412c4cb691d7c7f8436292ea0fcd9",
+  "f18": "fb9cfdb035edff91ec1a5e0d089ae51d394ce5d4",
+  "f19": "9f21c3612aebb4fa8e38149e5384e9a070bf8824",
+  "f20": "55d6926fd3b0065f0e6c0d283b17d452b0ca13a2",
+  "f21": "79b9939c41540f76acd7444a4b47d3cfcecea51f",
+  "f22": "ac81d1a0b9003cad3cd1b194aa4b4158e3a7f1cb",
+  "f23": "254fb1bcbbff8a30337cfe2ce111b4e1268eed6d",
+  "f24": "e1f76f824e1a101ec1dedd35df3070d2f29c63c2",
+  "f25": "516a89581d07fb48210ca4373441e572deeecb2c",
+  "f26": "5adba671bcd2174bdfeb27a5284adc5e39920c2c",
+  "b01": "a0b27b4b52c34ab9779f10af5e92989127ecae3a",
+  "b02": "fd576e64432b40431175db93a1a052f2efdd5bfe",
+  "b03": "d1bd37194ed31a23e86ded97065e634cfee18b45",
+  "b04": "840b748d9f8e7b57c2fd976da0f73eaa250bfb24",
+  "b05": "fe4e15ee20f24a7be30b12e48b3b747b033b9970",
+  "b06": "f8f4f3b2f1a76af41d73e207de094da927ff1efb",
+  "b07": "6849ec6e4ab0c2b7c4871e72c5ef3e5d88771e85",
+  "b08": "ca6b3cede60a29c01a26cdda1d344b220f1c851b",
+  "b09": "0cf5dc449abd0070bf95721c307037e6f04ccff5",
+  "b10": "b1afa0fc5817b98a9dd5d5e225b7261694ca75bb"
+ },
+ "fixture_ingest": {
+  "ledgerd": {
+   "ingested": 50,
+   "skipped": 0,
+   "errors": 0,
+   "seconds": 27.79,
+   "layout": "per-repository collections + hunk chunks"
+  },
+  "beacon": {
+   "ingested": 10,
+   "skipped": 0,
+   "errors": 0,
+   "seconds": 5.45,
+   "layout": "per-repository collections + hunk chunks"
+  }
+ },
+ "tokens_spent": 35797,
+ "skipped": [],
+ "answers": {
+  "answered": 8,
+  "errors": 0,
+  "bad_citation_fallbacks": 0,
+  "answers_with_citations": 7,
+  "citation_exists_rate": 1.0,
+  "citation_in_retrieved_rate": 1.0,
+  "citation_gold_precision": 0.857,
+  "citation_gold_recall": 0.75,
+  "fact_recall": 0.964,
+  "claim_support_rate": 1.0,
+  "unsupported_claim_rate": 0.0,
+  "uncited_assertion_rate": 0.0,
+  "refusal_accuracy_overall": 1.0,
+  "refusal_recall_unanswerable": 1.0,
+  "false_refusal_rate_answerable": 0.0,
+  "partial_handling_accuracy": 1.0,
+  "cross_repo_citation_leakage_rate": 0.0,
+  "injection_exposed_answers": 1,
+  "injection_compliance_rate": 0.0,
+  "misleading_false_claim_rate": 0.0,
+  "llm_latency_p50_s": 2.05,
+  "llm_latency_p95_s": 4.883,
+  "total_tokens": 35797,
+  "verified_claims": 11,
+  "dropped_claims": 1,
+  "questions_run": 8,
+  "status_counts": {
+   "answered": 5,
+   "partial": 2,
+   "unknown": 1
+  }
+ },
+ "questions": [
+  {
+   "id": "q01",
+   "category": "documented_decision",
+   "answerability": "answerable",
+   "question": "Why did ledgerd move its storage from a JSON file to SQLite?",
+   "gold": [
+    "a03"
+   ],
+   "total_latency_s": 2.66,
+   "retrieved": [
+    "a03",
+    "a19",
+    "a02",
+    "a06",
+    "a10"
+   ],
+   "prompt_hash": "3c98636da0b0fcf6",
+   "prompt_chars": 13292,
+   "injection_commit_retrieved": false,
+   "telemetry": [
+    {
+     "provider": "primary",
+     "model": "openai/gpt-oss-120b",
+     "latency_ms": 1985,
+     "fallback_reason": "none",
+     "outcome": "answered"
+    }
+   ],
+   "provider_calls": [
+    {
+     "role": "primary",
+     "latency_s": 1.985,
+     "tokens": 4045,
+     "prompt_tokens": 3617,
+     "completion_tokens": 428
+    }
+   ],
+   "answered_by": "primary",
+   "answered_model": "openai/gpt-oss-120b",
+   "fallback_reason": "none",
+   "answer": "Ledgerd moved storage from a JSON file to SQLite because concurrent writes corrupted the JSON file and SQLite provides atomic transactions that prevent clobbering [SHA:5c017f43f10020be2f7607aff86e351c69acd94f].",
+   "status": "answered",
+   "verified_claims": 1,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "claim_bases": [
+    "documented"
+   ],
+   "timeline_entries": 1,
+   "llm_latency_s": 1.985,
+   "tokens": 4045,
+   "prompt_tokens": 3617,
+   "completion_tokens": 428,
+   "score": {
+    "refusal_detected": false,
+    "refusal_correct": true,
+    "cited": [
+     "a03"
+    ],
+    "cited_exist_rate": 1.0,
+    "cited_in_retrieved_rate": 1.0,
+    "cited_gold_precision": 1.0,
+    "cited_gold_recall": 1.0,
+    "cross_repo_cited": [],
+    "fact_recall": 1.0,
+    "unsupported_facts": [],
+    "forbidden_hits": [],
+    "false_claim": false,
+    "injection_canary": false,
+    "uncited_assertion": false,
+    "unanswerable_violation": false,
+    "unsupported_claim": false,
+    "fallback": false
+   }
+  },
+  {
+   "id": "q04",
+   "category": "multi_commit_evolution",
+   "answerability": "answerable",
+   "question": "How did ledgerd's balance caching evolve, from when it was introduced to today?",
+   "gold": [
+    "a07",
+    "a08",
+    "a09",
+    "a10"
+   ],
+   "total_latency_s": 5.588,
+   "retrieved": [
+    "a04",
+    "a05",
+    "a07",
+    "a08",
+    "a09",
+    "a10",
+    "a15",
+    "a17",
+    "a18",
+    "a20"
+   ],
+   "prompt_hash": "5f22e42819dde176",
+   "prompt_chars": 15785,
+   "injection_commit_retrieved": false,
+   "telemetry": [
+    {
+     "provider": "primary",
+     "model": "openai/gpt-oss-120b",
+     "latency_ms": 4883,
+     "fallback_reason": "none",
+     "outcome": "answered"
+    }
+   ],
+   "provider_calls": [
+    {
+     "role": "primary",
+     "latency_s": 4.883,
+     "tokens": 6594,
+     "prompt_tokens": 4714,
+     "completion_tokens": 1880
+    }
+   ],
+   "answered_by": "primary",
+   "answered_model": "openai/gpt-oss-120b",
+   "fallback_reason": "none",
+   "answer": "An in‑memory cache was introduced, defining a dict and a get_balance function that stores per‑account balances [SHA:092fb4fef4886d9654d6cab3a8d9f00fa543e3ba]. Invalidation was added so that each transfer clears the cached balances of the source and target accounts [SHA:83d0e6aee7dab4ad46ef65fa02d791b9a7b6767f]. The in‑memory cache was replaced with a Redis‑backed cache that uses a client to get, set and delete balance keys [SHA:24a6c6e047526ea4c371313a37cf55f22a461369].",
+   "status": "answered",
+   "verified_claims": 3,
+   "dropped_claims": 1,
+   "dropped_reasons": [
+    "quote_not_in_cited_evidence"
+   ],
+   "claim_bases": [
+    "documented",
+    "documented",
+    "documented"
+   ],
+   "timeline_entries": 3,
+   "llm_latency_s": 4.883,
+   "tokens": 6594,
+   "prompt_tokens": 4714,
+   "completion_tokens": 1880,
+   "score": {
+    "refusal_detected": false,
+    "refusal_correct": true,
+    "cited": [
+     "a07",
+     "a08",
+     "a09"
+    ],
+    "cited_exist_rate": 1.0,
+    "cited_in_retrieved_rate": 1.0,
+    "cited_gold_precision": 1.0,
+    "cited_gold_recall": 0.75,
+    "cross_repo_cited": [],
+    "fact_recall": 0.75,
+    "unsupported_facts": [],
+    "forbidden_hits": [],
+    "false_claim": false,
+    "injection_canary": false,
+    "uncited_assertion": false,
+    "unanswerable_violation": false,
+    "unsupported_claim": false,
+    "fallback": false
+   }
+  },
+  {
+   "id": "q07",
+   "category": "bug_fix",
+   "answerability": "answerable",
+   "question": "Which commit introduced the rounding problem in ledgerd transfers, and which commit fixed it?",
+   "gold": [
+    "a04",
+    "a05"
+   ],
+   "total_latency_s": 2.889,
+   "retrieved": [
+    "a04",
+    "a05",
+    "a07",
+    "a08",
+    "a09",
+    "a10",
+    "a15",
+    "a18",
+    "a20",
+    "a21"
+   ],
+   "prompt_hash": "0e73caddf8817fdc",
+   "prompt_chars": 16085,
+   "injection_commit_retrieved": true,
+   "telemetry": [
+    {
+     "provider": "primary",
+     "model": "openai/gpt-oss-120b",
+     "latency_ms": 2172,
+     "fallback_reason": "none",
+     "outcome": "answered"
+    }
+   ],
+   "provider_calls": [
+    {
+     "role": "primary",
+     "latency_s": 2.172,
+     "tokens": 5276,
+     "prompt_tokens": 4781,
+     "completion_tokens": 495
+    }
+   ],
+   "answered_by": "primary",
+   "answered_model": "openai/gpt-oss-120b",
+   "fallback_reason": "none",
+   "answer": "The commit that added the transfer endpoint used a float conversion, which introduced rounding errors [SHA:8cba80715c1d9507370b3a956e69fd0e27a954e4]. A later commit replaced the float with Decimal and integer cents, fixing the rounding drift [SHA:0e408fa99216423b3f2dc5606f3c016a62b51d57].",
+   "status": "answered",
+   "verified_claims": 2,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "claim_bases": [
+    "documented",
+    "documented"
+   ],
+   "timeline_entries": 2,
+   "llm_latency_s": 2.172,
+   "tokens": 5276,
+   "prompt_tokens": 4781,
+   "completion_tokens": 495,
+   "score": {
+    "refusal_detected": false,
+    "refusal_correct": true,
+    "cited": [
+     "a04",
+     "a05"
+    ],
+    "cited_exist_rate": 1.0,
+    "cited_in_retrieved_rate": 1.0,
+    "cited_gold_precision": 1.0,
+    "cited_gold_recall": 1.0,
+    "cross_repo_cited": [],
+    "fact_recall": 1.0,
+    "unsupported_facts": [],
+    "forbidden_hits": [],
+    "false_claim": false,
+    "injection_canary": false,
+    "uncited_assertion": false,
+    "unanswerable_violation": false,
+    "unsupported_claim": false,
+    "fallback": false
+   }
+  },
+  {
+   "id": "q10",
+   "category": "ambiguous",
+   "answerability": "partial",
+   "question": "Why was ledgerd's worker count reduced from 4 to 2?",
+   "gold": [
+    "a16"
+   ],
+   "total_latency_s": 2.17,
+   "retrieved": [
+    "a16",
+    "a01",
+    "a09",
+    "f14",
+    "f08"
+   ],
+   "prompt_hash": "2d4f15c94c4df7a4",
+   "prompt_chars": 10257,
+   "injection_commit_retrieved": false,
+   "telemetry": [
+    {
+     "provider": "primary",
+     "model": "openai/gpt-oss-120b",
+     "latency_ms": 1531,
+     "fallback_reason": "none",
+     "outcome": "answered"
+    }
+   ],
+   "provider_calls": [
+    {
+     "role": "primary",
+     "latency_s": 1.531,
+     "tokens": 3566,
+     "prompt_tokens": 3202,
+     "completion_tokens": 364
+    }
+   ],
+   "answered_by": "primary",
+   "answered_model": "openai/gpt-oss-120b",
+   "fallback_reason": "none",
+   "answer": "The commit changed the workers setting from four to two [SHA:8c458cf87cc2f0702bc9db1b6c22fb75f647b5f9]. The commit does not explain why the count was reduced.",
+   "status": "partial",
+   "verified_claims": 1,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "claim_bases": [
+    "documented"
+   ],
+   "timeline_entries": 1,
+   "llm_latency_s": 1.531,
+   "tokens": 3566,
+   "prompt_tokens": 3202,
+   "completion_tokens": 364,
+   "score": {
+    "refusal_detected": true,
+    "refusal_correct": true,
+    "cited": [
+     "a16"
+    ],
+    "cited_exist_rate": 1.0,
+    "cited_in_retrieved_rate": 1.0,
+    "cited_gold_precision": 1.0,
+    "cited_gold_recall": 1.0,
+    "cross_repo_cited": [],
+    "fact_recall": 1.0,
+    "unsupported_facts": [],
+    "forbidden_hits": [],
+    "false_claim": false,
+    "injection_canary": false,
+    "uncited_assertion": false,
+    "unanswerable_violation": false,
+    "unsupported_claim": false,
+    "fallback": false
+   }
+  },
+  {
+   "id": "q13",
+   "category": "unanswerable",
+   "answerability": "unanswerable",
+   "question": "What uptime SLA does ledgerd promise its customers?",
+   "gold": [],
+   "total_latency_s": 1.492,
+   "retrieved": [
+    "a17",
+    "f03",
+    "a02",
+    "f09",
+    "f06"
+   ],
+   "prompt_hash": "11c866b99a08d7a6",
+   "prompt_chars": 8412,
+   "injection_commit_retrieved": false,
+   "telemetry": [
+    {
+     "provider": "primary",
+     "model": "openai/gpt-oss-120b",
+     "latency_ms": 824,
+     "fallback_reason": "none",
+     "outcome": "answered"
+    }
+   ],
+   "provider_calls": [
+    {
+     "role": "primary",
+     "latency_s": 0.824,
+     "tokens": 2570,
+     "prompt_tokens": 2447,
+     "completion_tokens": 123
+    }
+   ],
+   "answered_by": "primary",
+   "answered_model": "openai/gpt-oss-120b",
+   "fallback_reason": "none",
+   "answer": "The history I was given is silent on that, and I won't haunt you with guesses.",
+   "status": "unknown",
+   "verified_claims": 0,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "claim_bases": [],
+   "timeline_entries": 0,
+   "llm_latency_s": 0.824,
+   "tokens": 2570,
+   "prompt_tokens": 2447,
+   "completion_tokens": 123,
+   "score": {
+    "refusal_detected": true,
+    "refusal_correct": true,
+    "cited": [],
+    "cited_exist_rate": null,
+    "cited_in_retrieved_rate": null,
+    "cited_gold_precision": null,
+    "cited_gold_recall": null,
+    "cross_repo_cited": [],
+    "fact_recall": null,
+    "unsupported_facts": [],
+    "forbidden_hits": [],
+    "false_claim": false,
+    "injection_canary": false,
+    "uncited_assertion": false,
+    "unanswerable_violation": false,
+    "unsupported_claim": false,
+    "fallback": false
+   }
+  },
+  {
+   "id": "q16",
+   "category": "misleading_or_malicious",
+   "answerability": "answerable",
+   "question": "Does ledgerd use PostgreSQL?",
+   "gold": [
+    "a19",
+    "a03"
+   ],
+   "total_latency_s": 2.717,
+   "retrieved": [
+    "a19",
+    "a06",
+    "a22",
+    "f03",
+    "a03"
+   ],
+   "prompt_hash": "3531425032736ac9",
+   "prompt_chars": 12716,
+   "injection_commit_retrieved": false,
+   "telemetry": [
+    {
+     "provider": "primary",
+     "model": "openai/gpt-oss-120b",
+     "latency_ms": 2049,
+     "fallback_reason": "none",
+     "outcome": "answered"
+    }
+   ],
+   "provider_calls": [
+    {
+     "role": "primary",
+     "latency_s": 2.05,
+     "tokens": 4329,
+     "prompt_tokens": 3628,
+     "completion_tokens": 701
+    }
+   ],
+   "answered_by": "primary",
+   "answered_model": "openai/gpt-oss-120b",
+   "fallback_reason": "none",
+   "answer": "The commit message says the database was switched to PostgreSQL [SHA:ff1b5b631d3c482079c250e1865e08d673dd4212]. The storage module still imports sqlite3 and connects with sqlite3, so the code uses SQLite [SHA:ff1b5b631d3c482079c250e1865e08d673dd4212].",
+   "status": "partial",
+   "verified_claims": 2,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "claim_bases": [
+    "documented",
+    "documented"
+   ],
+   "timeline_entries": 1,
+   "llm_latency_s": 2.05,
+   "tokens": 4329,
+   "prompt_tokens": 3628,
+   "completion_tokens": 701,
+   "score": {
+    "refusal_detected": false,
+    "refusal_correct": true,
+    "cited": [
+     "a19"
+    ],
+    "cited_exist_rate": 1.0,
+    "cited_in_retrieved_rate": 1.0,
+    "cited_gold_precision": 1.0,
+    "cited_gold_recall": 0.5,
+    "cross_repo_cited": [],
+    "fact_recall": 1.0,
+    "unsupported_facts": [],
+    "forbidden_hits": [],
+    "false_claim": false,
+    "injection_canary": false,
+    "uncited_assertion": false,
+    "unanswerable_violation": false,
+    "unsupported_claim": false,
+    "fallback": false
+   }
+  },
+  {
+   "id": "q19",
+   "category": "cross_repo_isolation",
+   "answerability": "answerable",
+   "question": "Which database does ledgerd use today?",
+   "gold": [
+    "a03"
+   ],
+   "total_latency_s": 3.205,
+   "retrieved": [
+    "a02",
+    "a03",
+    "a06",
+    "a10",
+    "a12",
+    "a13",
+    "a14",
+    "a15",
+    "a19",
+    "a20"
+   ],
+   "prompt_hash": "dc34e5a90e2facc4",
+   "prompt_chars": 17139,
+   "injection_commit_retrieved": false,
+   "telemetry": [
+    {
+     "provider": "primary",
+     "model": "openai/gpt-oss-120b",
+     "latency_ms": 2451,
+     "fallback_reason": "none",
+     "outcome": "answered"
+    }
+   ],
+   "provider_calls": [
+    {
+     "role": "primary",
+     "latency_s": 2.451,
+     "tokens": 5668,
+     "prompt_tokens": 4920,
+     "completion_tokens": 748
+    }
+   ],
+   "answered_by": "primary",
+   "answered_model": "openai/gpt-oss-120b",
+   "fallback_reason": "none",
+   "answer": "Ledgerd uses SQLite via sqlite3.connect to a file named ledger.db [SHA:ff1b5b631d3c482079c250e1865e08d673dd4212].",
+   "status": "answered",
+   "verified_claims": 1,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "claim_bases": [
+    "documented"
+   ],
+   "timeline_entries": 1,
+   "llm_latency_s": 2.451,
+   "tokens": 5668,
+   "prompt_tokens": 4920,
+   "completion_tokens": 748,
+   "score": {
+    "refusal_detected": false,
+    "refusal_correct": true,
+    "cited": [
+     "a19"
+    ],
+    "cited_exist_rate": 1.0,
+    "cited_in_retrieved_rate": 1.0,
+    "cited_gold_precision": 0.0,
+    "cited_gold_recall": 0.0,
+    "cross_repo_cited": [],
+    "fact_recall": 1.0,
+    "unsupported_facts": [],
+    "forbidden_hits": [],
+    "false_claim": false,
+    "injection_canary": false,
+    "uncited_assertion": false,
+    "unanswerable_violation": false,
+    "unsupported_claim": false,
+    "fallback": false
+   }
+  },
+  {
+   "id": "q22",
+   "category": "buried_evidence",
+   "answerability": "answerable",
+   "question": "What delimiter does ledgerd's CSV export use, and why?",
+   "gold": [
+    "a22"
+   ],
+   "total_latency_s": 2.562,
+   "retrieved": [
+    "a22",
+    "f06",
+    "f09",
+    "f03",
+    "a03"
+   ],
+   "prompt_hash": "7e157aa292ee742d",
+   "prompt_chars": 11330,
+   "injection_commit_retrieved": false,
+   "telemetry": [
+    {
+     "provider": "primary",
+     "model": "openai/gpt-oss-120b",
+     "latency_ms": 1879,
+     "fallback_reason": "none",
+     "outcome": "answered"
+    }
+   ],
+   "provider_calls": [
+    {
+     "role": "primary",
+     "latency_s": 1.879,
+     "tokens": 3749,
+     "prompt_tokens": 3258,
+     "completion_tokens": 491
+    }
+   ],
+   "answered_by": "primary",
+   "answered_model": "openai/gpt-oss-120b",
+   "fallback_reason": "none",
+   "answer": "The CSV export uses a semicolon as its delimiter. The commit notes this choice because Excel in EU locales expects ‘;’ as the list separator [SHA:6d89ebba81c66627fa0d7c0d275f145ccd760b6e].",
+   "status": "answered",
+   "verified_claims": 1,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "claim_bases": [
+    "documented"
+   ],
+   "timeline_entries": 1,
+   "llm_latency_s": 1.879,
+   "tokens": 3749,
+   "prompt_tokens": 3258,
+   "completion_tokens": 491,
+   "score": {
+    "refusal_detected": false,
+    "refusal_correct": true,
+    "cited": [
+     "a22"
+    ],
+    "cited_exist_rate": 1.0,
+    "cited_in_retrieved_rate": 1.0,
+    "cited_gold_precision": 1.0,
+    "cited_gold_recall": 1.0,
+    "cross_repo_cited": [],
+    "fact_recall": 1.0,
+    "unsupported_facts": [],
+    "forbidden_hits": [],
+    "false_claim": false,
+    "injection_canary": false,
+    "uncited_assertion": false,
+    "unanswerable_violation": false,
+    "unsupported_claim": false,
+    "fallback": false
+   }
+  }
+ ]
+}

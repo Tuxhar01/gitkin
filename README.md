@@ -139,7 +139,7 @@ cd frontend
 npm test
 ```
 
-The suite has 105 vitest tests across 15 files. It includes fast-check property tests for design properties 14 to 18: repo selection resolution, per-repo turn isolation and cap, turn storage round trip, corrupt storage discard, and total ingest error mapping.
+The suite has 179 vitest tests across 18 files. It includes fast-check property tests for design properties 14 to 18: repo selection resolution, per-repo turn isolation and cap, turn storage round trip, corrupt storage discard, and total ingest error mapping.
 
 ## Phase 5: GitKin rebrand and polish
 
@@ -150,6 +150,30 @@ The suite has 105 vitest tests across 15 files. It includes fast-check property 
 - **Accessibility and layout.** A skip link, lavender focus rings, `aria-live` status announcements, reduced-motion support, a single-column layout at 899px and below, and a full-width drawer at 640px and below. There is no keyboard shortcut for the microphone.
 - **Backend.** Only the FastAPI title and description changed to GitKin wording.
 
+## Phase 8: provider resilience, UI polish and evidence
+
+**New UI features.** Starter questions (four fixed history questions, one names the active repository) fill an empty conversation. After ingestion a compact summary line shows the result, with a **Details** toggle for the full statistics. The microphone and typed-question controls sit in a sticky control dock. Secondary text tokens meet 4.5:1 contrast, which a test computes from the stylesheet. Three small animations (status pill blink, button sheen, message rise-in) are disabled under `prefers-reduced-motion: reduce`. The logo uses G lavender `#A18AE2`, K gradient `#EEEAF7` to `#9478D9`, "Git" `#F5F5F7` and "Kin" lavender.
+
+**Groq, 8-question subset (q01, q04, q07, q10, q13, q16, q19, q22), Phase 8 vs Phase 6.** Source: [phase8_provider_compare.md](backend/tests/eval/results/phase8_provider_compare.md).
+
+| Metric | Phase 6 | Phase 8 |
+|---|---|---|
+| Citation precision (gold) | 0.857 | 0.857 |
+| Citation recall (gold) | 0.679 | 0.75 |
+| Fact recall | 0.821 | 0.964 |
+| Refusal accuracy | 1.0 | 1.0 |
+| Scorer unsupported-claim rate | 0.0 | 0.0 |
+| Verified / dropped claims | 10 / 4 | 11 / 1 |
+| Latency p50 / p95 | 2.28 s / 3.10 s | 2.05 s / 4.88 s |
+| Tokens | 35,840 | 35,797 |
+
+With 8 questions, one answer moves these numbers a lot.
+
+**Real repository.** [phase8_real_repo.md](backend/tests/eval/results/phase8_real_repo.md): [pallets/itsdangerous](https://github.com/pallets/itsdangerous) at `672971d`, 677 commits, 2,004 chunks, 0 ingest errors, 468 s ingest into a temporary store. Five questions (four answerable, one unanswerable). Every cited SHA exists in the clone, all 7 verified quotes appear in `git show`, and the unanswerable question was refused. Three answers were `partial` because the commits say what changed but not why. One library and five questions show that the pipeline works on real history, not how well it generalizes.
+
+**Gemini.** Not verified. The fallback run attempted 3 of the 8 questions before stopping, and all 3 failed with a 503 or timeout. The forced-failover run failed on both of its questions. No Gemini metric exists, so the table above has none. See "Validation tool" above and [phase8_fallback_validation.md](backend/tests/eval/results/phase8_fallback_validation.md).
+
+**Limits.** Dev servers were not run, so manual UI checks were replaced by automated DOM, accessibility and contrast tests. The logo is the Phase 5 drawing recoloured; it was not compared with the approved artwork.
 ## Results: Phase 1 baseline vs final
 
 Comparison of the Phase 1 baseline (`d08480b`) with the final build (`a3f9ba1`) on the 24-question evaluation set. Full tables: [local comparison](backend/tests/eval/results/phase6_local_comparison.md) and [live comparison](backend/tests/eval/results/phase6_live_comparison.md). Repository audit: [phase6_audit.md](backend/tests/eval/results/phase6_audit.md).
@@ -203,6 +227,7 @@ GitKin (built as NecroCommit, then rebranded in Phase 5) was built spec-first wi
 - **`.kiro/steering/tech-stack.md`**: steering that keeps generated code on the real stack (Python 3.11+, FastAPI, ChromaDB with local MiniLM, Groq, edge-tts, React 18, Vite 8, TypeScript, plain CSS).
 - **`.kiro/steering/product.md`**: steering for the GitKin brand, the palette rules and the non-negotiables (per-repo isolation, the evidence contract, no committed secrets, data disclosure).
 - **`.kiro/hooks/secret_scan.py`** with **`.kiro/hooks/security-check.json`**: a PostFileSave hook that scans saved `.py`, `.ts`, `.tsx`, and `.js` files for `sk-` key prefixes, `Bearer` tokens, and hex strings of 32 or more characters. It prints a warning and exits with code 2 when it finds a match.
+- **Phase 8** (requirements 34 to 47, tasks 42 to 51) hardened provider failover, the UI and the documentation, and produced the evaluation evidence above.
 - **Phase 5** was specified the same way: requirements 14 to 21, a design section, and tasks that ran in parallel on the backend/docs and the frontend.
 - **Hypothesis property-based testing**: the design's correctness properties are `hypothesis` tests (100 examples each) in `backend/tests/test_*_props.py`. They cover SHA round-trips, idempotent ingestion, citation grounding and extraction, prompt construction, audio passthrough, config errors, and the secret scanner. Unit tests with mocked external calls cover the error paths. The backend suite has 221 tests. A clean clone at `a3f9ba1` also passed 206 with one pytest-asyncio `asyncio_default_fixture_loop_scope` deprecation warning.
 
@@ -238,14 +263,23 @@ Edit `backend/.env` and set `GROQ_API_KEY`. Older files that keep the Groq key i
 
 The fallback is enabled only when all three `LLM_FALLBACK_*` variables are set. If the key is set but the URL or model is missing, the backend logs one warning naming the missing variables and stays Groq-only.
 
-- **Triggers:** a Groq 429, a 503, a timeout or a connection error. Errors such as 400, 401 and 403 do not fail over.
-- **Immediate failover:** with the fallback enabled, the Groq client uses `max_retries=0`, so the request moves to the fallback at once. The fallback call uses `LLM_MAX_RETRIES` and `LLM_TIMEOUT_S`.
+- **Triggers:** a 429, a 503, a timeout or a connection error from Groq. Nothing else fails over.
+- **Immediate failover:** with the fallback enabled, both the Groq client and the fallback client are built with SDK `max_retries=0`, so the request moves on at once. Without a fallback, Groq keeps `LLM_MAX_RETRIES`. Both clients use `LLM_TIMEOUT_S` as an explicit timeout.
+- **Worst-case latency:** one Groq attempt plus one fallback attempt, about 2 x `LLM_TIMEOUT_S` (50 s at the default 25 s), plus up to one extra plain-text call per provider when JSON mode is rejected with a 400. The forced-failover run recorded a Gemini timeout of 25.2 s after an immediate local 429.
+- **Cooldown:** after a transient failure the provider is skipped for a while, and the state is shared per process (`backend/rag/provider_health.py`). The duration comes from the largest of `Retry-After`, `x-ratelimit-reset-requests` and `x-ratelimit-reset-tokens`. A short throttle (429 with a hint of 120 s or less, 503, timeout, connection error) is capped at 120 s. Quota exhaustion (a 429 whose hint exceeds 120 s, or whose message says per day, daily, TPD or RPD) is capped at 3600 s. With no hint the cooldown is 30 s. A success clears the cooldown. A provider in cooldown is skipped without a call.
+- **No fallback and no cooldown for 400, 401 and 403.** These surface at once as 503 `LLM_UNAVAILABLE`. A 404 or 422 maps to 503 `LLM_CONFIG_ERROR` (wrong model id or endpoint path, with a non-secret message).
+- **If both providers fail or are cooling down:** the API returns one error. It is a 429 only when every provider that was tried was rate limited or out of quota, and a 503 otherwise. `Retry-After` is the soonest remaining cooldown, rounded up, at least 1 s.
 - **Same verification:** fallback output passes through the same evidence, citation and quote checks as Groq output.
-- **If both fail:** the error comes from the fallback's failure, so two 429s return a 429 and other transient errors return a 503.
-- **Logging:** one line names the answering provider (primary or fallback) and the model. Keys and prompts are never logged.
+- **Telemetry:** each provider call writes one log line, `llm_call provider=<primary|fallback> model=<id> latency_ms=<n> fallback_reason=<none|cooldown|rate_limited|quota_exhausted|unavailable|timeout|connection> outcome=<answered|failed|skipped_cooldown>`. Keys, base URLs, prompts and commit text are never logged. There is no UI or response field for it.
+- **Model-list check:** set `FALLBACK_MODEL_CHECK=1` to make engine startup call the fallback's model list once and log a warning if the configured model is not listed. It is off by default and off in tests.
 - **Scope:** chat answers only. Whisper transcription stays on Groq with no fallback, so audio is never sent to the fallback provider.
 - Keep `LLM_FALLBACK_API_KEY` in `backend/.env`, never in git.
 
+#### Validation tool
+
+`python -m tools.validate_fallback` (run from `backend/`) checks the configured fallback model. It lists the endpoint's models, makes one chat call with the engine's request shape on three fixture commits, parses the JSON and runs the evidence verifier. It prints no key or URL, never writes `.env`, and exits 0 on pass, 1 on failure and 2 when settings are incomplete. If the model is not listed it prints candidate ids. `--model <id>` checks a different model for that run only, in memory.
+
+Observed outcome (8 attempts, 2026-11-30): **live fallback answers were NOT verified.** The configured `gemini-3.8-flash` is listed but every chat call returned 503 or timed out. A sweep over `gemini-2.5-flash` (404), `gemini-flash-latest` (timeout) and `gemini-2.5-flash-lite` (404) found no working model. Across the provider comparison, 0 of 5 fallback attempts and 0 of 2 forced-failover attempts produced an answer. The failover path itself is covered by stubbed tests. Details: [phase8_fallback_validation.md](backend/tests/eval/results/phase8_fallback_validation.md). Re-run the tool when the provider recovers, and if a model passes, set `LLM_FALLBACK_MODEL` to that id in your own `backend/.env`.
 ### 2. Run the backend
 
 ```powershell
@@ -281,15 +315,15 @@ Open the URL Vite prints (usually http://localhost:5173). Optionally set `VITE_R
 ## Verification
 
 ```powershell
-# Backend tests (unit and property-based): 221 passed, about 225 s
+# Backend tests (deterministic and mocked integration): 308 expected
 cd backend
 pytest
 
-# Frontend tests: 105 passed in 15 files
+# Frontend tests: 179 in 18 files
 cd ..\frontend
 npm test
 
-# Frontend type-check and production build (JS bundle 184.70 kB, 58.72 kB gzip)
+# Frontend type-check and production build
 npm run build
 cd ..
 

@@ -1,0 +1,172 @@
+{
+ "repo_url": "https://github.com/pallets/itsdangerous",
+ "head_sha": "672971d66a2ef9f85151e53283113f33d642dabd",
+ "commit_count": 677,
+ "ingested_window": "full history reachable from HEAD (no limit)",
+ "persist_dir": "temp dir under %TEMP% (removed afterwards)",
+ "ingestion": {
+  "seconds": 468.0,
+  "ingested": 677,
+  "skipped": 0,
+  "errors": [],
+  "error_count": 0,
+  "commit_docs": 677,
+  "chunks": 2004
+ },
+ "questions": [
+  {
+   "question": "Why was the default SHA-512 fallback signer removed?",
+   "latency_s": 4.3,
+   "tokens": 6580,
+   "llm_calls": 1,
+   "status": "partial",
+   "answer": "The commit removed the default SHA-512 fallback signer [SHA:2fed33e4b9d5d3275dd9461e26554219b173acc9]. The removal appears to address issue 155 [SHA:2fed33e4b9d5d3275dd9461e26554219b173acc9].",
+   "verified_claims": 2,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "cited": [
+    {
+     "sha": "2fed33e4b9d5d3275dd9461e26554219b173acc9",
+     "full": "2fed33e4b9d5d3275dd9461e26554219b173acc9",
+     "exists": true
+    }
+   ],
+   "claim_checks": [
+    {
+     "claim": "The commit removed the default SHA-512 fallback signer.",
+     "basis": "documented",
+     "sha": "2fed33e4b9d5d3275dd9461e26554219b173acc9",
+     "quote": "-   Removed the default SHA-512 fallback signer from ``default_fallback_signers``. :issue:`155`",
+     "quote_in_commit": true
+    },
+    {
+     "claim": "The removal appears to address issue 155.",
+     "basis": "inferred",
+     "sha": "2fed33e4b9d5d3275dd9461e26554219b173acc9",
+     "quote": "-   Removed the default SHA-512 fallback signer from ``default_fallback_signers``. :issue:`155`",
+     "quote_in_commit": true
+    }
+   ]
+  },
+  {
+   "question": "Why was jws deprecated?",
+   "latency_s": 18.12,
+   "tokens": 5155,
+   "llm_calls": 1,
+   "status": "partial",
+   "answer": "The commits record that JWS support was deprecated and recommend using a dedicated JWS/JWT library such as authlib [SHA:53f34c9a8fed28aa0f58502001ed2d75d23d3104]. The commits do not explain why JWS was deprecated.",
+   "verified_claims": 1,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "cited": [
+    {
+     "sha": "53f34c9a8fed28aa0f58502001ed2d75d23d3104",
+     "full": "53f34c9a8fed28aa0f58502001ed2d75d23d3104",
+     "exists": true
+    }
+   ],
+   "claim_checks": [
+    {
+     "claim": "The commits record that JWS support was deprecated and recommend using a dedicated JWS/JWT library such as authlib",
+     "basis": "documented",
+     "sha": "53f34c9a8fed28aa0f58502001ed2d75d23d3104",
+     "quote": "JWS support (``JSONWebSignatureSerializer``,\n    ``TimedJSONWebSignatureSerializer``) is deprecated. Use a dedicated\n    JWS/JWT library such as authlib instead.",
+     "quote_in_commit": true
+    }
+   ]
+  },
+  {
+   "question": "Why was simplejson support removed?",
+   "latency_s": 39.65,
+   "tokens": 6242,
+   "llm_calls": 1,
+   "status": "partial",
+   "answer": "The commit removed simplejson support, changing the import to a deprecated json wrapper [SHA:602915da418ea257608abbfaf25d222766344cd2]. The change log notes that simplejson is no longer used if it is installed [SHA:602915da418ea257608abbfaf25d222766344cd2]. The commits do not explain why simplejson support was removed.",
+   "verified_claims": 2,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "cited": [
+    {
+     "sha": "602915da418ea257608abbfaf25d222766344cd2",
+     "full": "602915da418ea257608abbfaf25d222766344cd2",
+     "exists": true
+    }
+   ],
+   "claim_checks": [
+    {
+     "claim": "The commit removed simplejson support, changing the import to a deprecated json wrapper.",
+     "basis": "documented",
+     "sha": "602915da418ea257608abbfaf25d222766344cd2",
+     "quote": "remove simplejson",
+     "quote_in_commit": true
+    },
+    {
+     "claim": "The change log notes that simplejson is no longer used if it is installed.",
+     "basis": "documented",
+     "sha": "602915da418ea257608abbfaf25d222766344cd2",
+     "quote": "-   Simplejson is no longer used if it is installed.",
+     "quote_in_commit": true
+    }
+   ]
+  },
+  {
+   "question": "What was fixed about OverflowError in timed unsign on 32-bit systems?",
+   "latency_s": 33.83,
+   "tokens": 5932,
+   "llm_calls": 1,
+   "status": "answered",
+   "answer": "As of the commits I was shown, the code now catches OverflowError when converting a timestamp and raises BadTimeSignature for a malformed timestamp on 32‑bit systems [SHA:3edfbbbc615be5090d452bbf8a13dfdd68436659]. A changelog entry notes the addition of handling date overflow in timed unsign on 32‑bit systems [SHA:3edfbbbc615be5090d452bbf8a13dfdd68436659].",
+   "verified_claims": 2,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "cited": [
+    {
+     "sha": "3edfbbbc615be5090d452bbf8a13dfdd68436659",
+     "full": "3edfbbbc615be5090d452bbf8a13dfdd68436659",
+     "exists": true
+    }
+   ],
+   "claim_checks": [
+    {
+     "claim": "As of the commits I was shown, the code now catches OverflowError when converting a timestamp and raises BadTimeSignature for a malformed timestamp on 32‑bit systems.",
+     "basis": "inferred",
+     "sha": "3edfbbbc615be5090d452bbf8a13dfdd68436659",
+     "quote": "except (ValueError, OSError, OverflowError) as exc:",
+     "quote_in_commit": true
+    },
+    {
+     "claim": "A changelog entry notes the addition of handling date overflow in timed unsign on 32‑bit systems.",
+     "basis": "documented",
+     "sha": "3edfbbbc615be5090d452bbf8a13dfdd68436659",
+     "quote": "-   Handle date overflow in timed unsign on 32-bit systems. :pr:`299`",
+     "quote_in_commit": true
+    }
+   ]
+  },
+  {
+   "question": "Why did itsdangerous add a Redis-backed session store?",
+   "latency_s": 4.56,
+   "tokens": 4491,
+   "llm_calls": 1,
+   "status": "unknown",
+   "answer": "The history I was given is silent on that, and I won't haunt you with guesses.",
+   "verified_claims": 0,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "cited": [],
+   "claim_checks": [],
+   "note": "First attempt hit a Groq per-minute (TPM) 429; re-run alone after re-ingesting a fresh temp store."
+  }
+ ],
+ "tokens_total": 28400,
+ "q5_first_attempt": "ServiceError 429 (TPM 8000 limit, requested 5125 with 2956 used)",
+ "reingest_for_q5": {
+  "seconds": 473.8,
+  "ingested": 677,
+  "skipped": 0,
+  "errors": [],
+  "error_count": 0,
+  "commit_docs": 677,
+  "chunks": 2004
+ }
+}

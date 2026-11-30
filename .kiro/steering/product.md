@@ -22,3 +22,10 @@ GitKin lets a user question a Git repository's history by voice or text. Tagline
 - If the optional LLM fallback is configured (`LLM_FALLBACK_*`), that provider receives the same system prompt, question text and retrieved commit or diff excerpts as Groq, only after a transient Groq error. It never receives audio. Its output goes through the same evidence verifier.
 - edge-tts sends answer text to Microsoft's Edge online TTS service.
 - `REPO_ALLOWED_ROOTS` optionally restricts which folders `/ingest` may read.
+
+### Wordmark colours (Phase 8)
+- G lavender `#A18AE2`; K vertical gradient `#EEEAF7` to `#9478D9`; "Git" white `#F5F5F7`; "Kin" lavender `#A18AE2`. The Phase 5 G and K path geometry is unchanged and has not been checked against the approved artwork.
+- Secondary text keeps at least 4.5:1 contrast. Animations are disabled under `prefers-reduced-motion`.
+
+### Provider resilience disclosure
+- A shared cooldown skips a provider after a transient failure. When both providers fail, the API returns one 429 or 503 with the soonest Retry-After. Telemetry logs contain no keys, prompts or commit text.

@@ -66,6 +66,21 @@
     0 0 0 6px rgba(161, 138, 226, 0.2);
 }
 
+/* Listening: the orb breathes (transform only), on top of the rings. */
+@keyframes mic-listening {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.05);
+  }
+}
+
+.mic-recorder__button--recording:not(:active) {
+  animation: mic-listening 1.8s ease-in-out infinite;
+}
+
 .mic-recorder__button--disabled {
   opacity: 0.45;
   cursor: not-allowed;
@@ -104,7 +119,6 @@
   inset: -1px;
   border-radius: 50%;
   border: 1.5px solid rgba(196, 181, 253, 0.75);
-  box-shadow: 0 0 18px rgba(139, 92, 246, 0.35);
   pointer-events: none;
   animation: mic-ring 2.1s cubic-bezier(0.2, 0.6, 0.35, 1) infinite;
 }
@@ -140,6 +154,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .mic-recorder__button--recording:not(:active) {
+    animation: none;
+  }
   /* A single static halo replaces the expanding rings. */
   .mic-recorder__pulse {
     animation: none;

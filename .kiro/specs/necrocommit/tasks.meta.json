@@ -1137,6 +1137,176 @@
         "executionId": "a6612aa3-dfa2-4122-a1c1-75214665ead1",
         "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
         "timestamp": 1795994382912
+      },
+      {
+        "executionId": "a6612aa3-dfa2-4122-a1c1-75214665ead1",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1795995178320
+      }
+    ],
+    "42. Provider health and cooldown module with tests": [
+      {
+        "executionId": "6b8569ed-ed0f-4100-9444-65592c051cf6",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1795996308632
+      },
+      {
+        "executionId": "6b8569ed-ed0f-4100-9444-65592c051cf6",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1795996317577
+      },
+      {
+        "executionId": "8a93e6cc-289b-4b85-bd9a-3bc257ce9b40",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796019260764
+      }
+    ],
+    "43. Engine integration: SDK settings, cooldown routing, diagnostics, telemetry and failover matrix": [
+      {
+        "executionId": "6b8569ed-ed0f-4100-9444-65592c051cf6",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1795996308943
+      },
+      {
+        "executionId": "8a93e6cc-289b-4b85-bd9a-3bc257ce9b40",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796019270089
+      },
+      {
+        "executionId": "8a93e6cc-289b-4b85-bd9a-3bc257ce9b40",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796022855542
+      }
+    ],
+    "44. Fallback model validation tool and one live run": [
+      {
+        "executionId": "6b8569ed-ed0f-4100-9444-65592c051cf6",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1795996309098
+      },
+      {
+        "executionId": "8a93e6cc-289b-4b85-bd9a-3bc257ce9b40",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796022864630
+      },
+      {
+        "executionId": "8a93e6cc-289b-4b85-bd9a-3bc257ce9b40",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796023354300
+      }
+    ],
+    "45. Brand recolour across Logo and SVG assets": [
+      {
+        "executionId": "6b8569ed-ed0f-4100-9444-65592c051cf6",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1795996309237
+      },
+      {
+        "executionId": "6b8569ed-ed0f-4100-9444-65592c051cf6",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1795996317850
+      },
+      {
+        "executionId": "8a93e6cc-289b-4b85-bd9a-3bc257ce9b40",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796018694657
+      }
+    ],
+    "46. Built with Kiro, starter questions and compact repository summary": [
+      {
+        "executionId": "6b8569ed-ed0f-4100-9444-65592c051cf6",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1795996309384
+      },
+      {
+        "executionId": "8a93e6cc-289b-4b85-bd9a-3bc257ce9b40",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796019270329
+      },
+      {
+        "executionId": "8a93e6cc-289b-4b85-bd9a-3bc257ce9b40",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796022855754
+      }
+    ],
+    "47. Sticky controls, contrast, motion and graceful-degradation tests": [
+      {
+        "executionId": "6b8569ed-ed0f-4100-9444-65592c051cf6",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1795996309541
+      },
+      {
+        "executionId": "8a93e6cc-289b-4b85-bd9a-3bc257ce9b40",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796022865223
+      },
+      {
+        "executionId": "8a93e6cc-289b-4b85-bd9a-3bc257ce9b40",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796023354493
+      }
+    ],
+    "48. Evaluation harness provider forcing and live Groq versus Gemini comparison": [
+      {
+        "executionId": "6b8569ed-ed0f-4100-9444-65592c051cf6",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1795996309673
+      },
+      {
+        "executionId": "8a93e6cc-289b-4b85-bd9a-3bc257ce9b40",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796023364266
+      },
+      {
+        "executionId": "8a93e6cc-289b-4b85-bd9a-3bc257ce9b40",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796029740322
+      }
+    ],
+    "49. Substantial real repository evaluation": [
+      {
+        "executionId": "6b8569ed-ed0f-4100-9444-65592c051cf6",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1795996309809
+      },
+      {
+        "executionId": "8a93e6cc-289b-4b85-bd9a-3bc257ce9b40",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796029747749
+      },
+      {
+        "executionId": "8a93e6cc-289b-4b85-bd9a-3bc257ce9b40",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796042574423
+      }
+    ],
+    "50. Documentation, steering and SUBMISSION.md": [
+      {
+        "executionId": "6b8569ed-ed0f-4100-9444-65592c051cf6",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1795996309939
+      },
+      {
+        "executionId": "8a93e6cc-289b-4b85-bd9a-3bc257ce9b40",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796042574942
+      },
+      {
+        "executionId": "8a93e6cc-289b-4b85-bd9a-3bc257ce9b40",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796043659366
+      }
+    ],
+    "51. Final checkpoint - Phase 8 complete": [
+      {
+        "executionId": "6b8569ed-ed0f-4100-9444-65592c051cf6",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1795996310086
+      },
+      {
+        "executionId": "8a93e6cc-289b-4b85-bd9a-3bc257ce9b40",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796043660097
       }
     ]
   }

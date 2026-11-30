@@ -1090,3 +1090,176 @@ When configured, the Fallback_Provider receives the same question text and retri
 ### Testing Strategy (Phase 7)
 
 Example-based pytest in `backend/tests/test_llm_fallback.py` using `stub_client`, `contract_reply`, `engine_settings`, `make_store`, `build_and_ingest` and `patch_embeddings` from `backend/tests/phase2_support.py`. Cases: primary success with the fallback never called; fallback after `RateLimitError`; fallback after `APITimeoutError`; both 429 giving the clean 429; Transient_Error with no fallback giving the clean 429; 400 and 401 without Failover; fallback output with an unverifiable quote dropped; incomplete fallback settings staying single-provider. The full existing suite runs unchanged.
+
+
+## Phase 8: Product Refinement & Release Readiness Sprint
+
+### Overview (Phase 8)
+
+Phase 8 hardens provider resilience, tightens the UI and brand, and produces measured evaluation evidence before the feature freeze on December 2, 2026. It adds no features outside the scope below. Routes, response fields, headers, env var names and `repo_id` logic stay unchanged.
+
+### Item classification
+
+| Item | Class | Notes |
+|---|---|---|
+| Groq to fallback failover on 429, 503, timeout, connection | Already Complete | Phase 7, tasks 37 to 41 |
+| Fallback disabled unless all three vars set | Already Complete | No model default in code |
+| Fallback answers pass the Evidence_Verifier | Already Complete | Same `answer` pipeline |
+| TypedInput component | Requires Verification | Add a test for STT failure |
+| Text answer shown when TTS fails | Requires Verification | Add a test with mocked `fetch` |
+| Fallback model id validity | Requires Verification | Validation_Tool, one live run |
+| Cooldown and Reset_Hint handling | Requires Refinement | New `provider_health.py` |
+| Non-transient error diagnostics | Requires Refinement | New code in `errors.py` |
+| SDK retries on the fallback client | Requires Refinement | Set to 0 |
+| Per-call telemetry | Requires Refinement | Structured log records |
+| Brand colours | Requires Refinement | Recolour only |
+| "Built with Kiro" copy | Requires Refinement | UI and docs |
+| Post-ingest starters and summary | Requires Refinement | Frontend only |
+| Sticky controls, contrast, motion | Requires Refinement | CSS and small markup |
+| Live Groq and Gemini comparison, real repo run | Requires Verification | Quota bound |
+| Conversational memory, provider diagnostics panels, conversation export, mic keyboard shortcuts, extra providers, auth, cloud, 3D, IDE expansions, full layout rewrites | Deferred | Out of scope |
+
+### Provider health module
+
+`backend/rag/provider_health.py` holds a `ProviderHealth` class.
+
+- State: a dict from role (`primary`, `fallback`) to cooldown end time, guarded by one `threading.Lock`. Methods are short and never await while holding the lock, so asyncio tasks and threads can share one instance.
+- Clock: the constructor takes `clock: Callable[[], float]`, default `time.monotonic`. HTTP-date values are converted to a delta using wall time at parse time, so the stored end time stays on the injected clock.
+- Methods: `record_failure(role, kind, hint_seconds)`, `record_success(role)`, `remaining(role)`, `soonest_reset()`.
+- Pure helpers: `parse_retry_after(value)` for seconds, decimals and HTTP-date, and `parse_reset_duration(value)` for `1h2m3s`, `2m59.56s` and `59.56s`. `extract_hint(headers)` returns the largest parsed duration across `retry-after`, `x-ratelimit-reset-requests` and `x-ratelimit-reset-tokens`.
+- Classification: `classify(error)` returns a kind. A 429 with hint at most 120 s is `rate_limited`. A 429 with a longer hint or a message that names a daily limit is `quota_exhausted`. A 503 is `unavailable`. A timeout is `timeout`. A connection error is `connection`.
+- Durations: no hint gives 30 s. `rate_limited`, `unavailable`, `timeout` and `connection` cap at 120 s. `quota_exhausted` caps at 3600 s.
+- The engine owns one `ProviderHealth` instance and accepts an injected one for tests.
+
+### Engine routing
+
+```mermaid
+flowchart TD
+    Q[_complete] --> C1{primary in cooldown?}
+    C1 -->|no| P[call primary]
+    C1 -->|yes, fallback ready| F[call fallback]
+    C1 -->|yes, no fallback| E0[429 or 503 with Retry-After]
+    P -->|ok| S[record_success, verify]
+    P -->|transient| R[record_failure, classify]
+    R -->|fallback enabled and ready| F
+    R -->|otherwise| E1[from_llm_error]
+    P -->|400, 401, 403, 404, 422| N[diagnostic ServiceError, no cooldown]
+    F -->|ok| S
+    F -->|transient| R2[record_failure]
+    R2 --> E2[both failed: 429 or 503 with soonest Retry-After]
+    F -->|non-transient| N
+```
+
+- Failover happens inside `_complete`, so the client sees only the verified result of whichever provider answered.
+- If both providers are in cooldown, the engine raises one `ServiceError` with `Retry-After` equal to the smallest remaining cooldown, rounded up.
+- A malformed fallback reply (JSON parse failure or schema mismatch) follows the primary's existing path: the verifier drops what fails and the engine refuses when nothing survives. The refusal is never marked as a verified answer.
+- The existing JSON-mode plain-text retry for `BadRequestError` stays per provider. A 400 that is not a JSON-mode rejection is non-transient.
+
+### SDK retry decision
+
+- Primary: `max_retries=0` when the fallback is enabled, `llm_max_retries` otherwise. Timeout is `llm_timeout_s` in both cases.
+- Fallback: `max_retries=0`. Phase 7 gave it `llm_max_retries`. Cooldown state now covers repeat failures, and a bounded single attempt keeps worst-case latency at `2 x llm_timeout_s`. This changes requirement 31.3 behaviour on purpose; the Phase 7 test for it is updated.
+- Both clients pass `timeout` explicitly.
+
+### Error classification
+
+`errors.py` keeps every existing code. It adds a code for provider 404 and 422 responses, such as `LLM_CONFIG_ERROR`, so a wrong model id or base path gives a clear non-secret message. Messages never include keys, base URLs or prompt text. Phase 7 mapped a fallback 401 to `LLM_UNAVAILABLE` after both providers failed. Phase 8 keeps that only when the primary also failed transiently, and otherwise surfaces the diagnostic code directly.
+
+### Telemetry
+
+One `logging` record per provider call with `extra` fields `provider`, `model`, `latency_ms`, `fallback_reason` and `outcome`, rendered as `key=value` text. Reasons: `rate_limited`, `quota_exhausted`, `unavailable`, `timeout`, `connection`, `cooldown`, `none`. Outcomes: `answered`, `failed`, `skipped_cooldown`. The record carries no key, base URL or prompt text. It adds no UI and no response field. This replaces the Phase 7 per-answer log line with a superset.
+
+### Validation tool
+
+`backend/tools/validate_fallback.py` is a manual script and is never collected by pytest. It loads `Settings`, and exits non-zero naming missing variables if any of the three is absent. Otherwise it:
+
+1. Calls `models.list()` and compares ids with `LLM_FALLBACK_MODEL`, tolerating a leading `models/` prefix. If absent it prints candidate ids only and exits non-zero.
+2. Sends one chat call with the engine's request shape: `response_format` JSON object, the engine temperature and `max_tokens`.
+3. Parses the reply into the evidence contract schema and runs the Evidence_Verifier on a fixture of at most three commits.
+4. Prints a sanitized result: model id, listed or not, latency, parsed or not, verified claim count. No key, no base URL query.
+
+The request-shape code is shared with the engine through a small helper so the tool cannot drift from it. The optional engine startup warning for an unlisted model runs only when a runtime flag enables it, so tests make no network call. The tool reads `.env` through `Settings` and never writes it. If the live run shows the model id is invalid, the report lists candidates and recommends a change; nobody edits `.env`.
+
+### Brand recolour
+
+Only fills change in `Logo.tsx` and the five public SVGs. The Phase 5 G and K path data is kept byte for byte. Fills: G `#A18AE2`, K gradient `#EEEAF7` to `#9478D9`, "Git" `#F5F5F7`, "Kin" `#A18AE2`. No filter, shadow, glow or divider. The geometry was not compared with the approved artwork because no source asset is in the repository. `SUBMISSION.md` and the final report disclose this.
+
+### Frontend changes
+
+- TopBar and docs: "Built with Kiro" replaces "Powered by Kiro".
+- `StarterQuestions` renders 3 or 4 fixed strings after a successful ingest, with the repository name inserted in at most one. Each button calls `askTyped`. No network call happens at render.
+- The ingest result shows `<repo name> · <N> commits` and a button "Details" with `aria-expanded` and `aria-controls`. The existing counters sit in the controlled region, which uses the `hidden` attribute when collapsed.
+- The voice card control row uses `position: sticky` within the card scroll area. Stop and playback buttons stay in it. No layout rewrite.
+- Secondary text tokens are raised to meet 4.5:1 against `#0D0B14`. Spacing changes are token-level.
+- CSS keyframes for the status indicator and the mic listening state key off existing state classes. A `@media (prefers-reduced-motion: reduce)` block sets `animation: none`.
+- Tasks 46 and 47 both touch `App.tsx` and the stylesheet, so they run in separate waves.
+
+### Evaluation design
+
+- `backend/tests/eval/run_provider_compare.py` is a small script. It reuses `scoring.py` and the Phase 6 harness helpers, and takes `--provider primary|fallback`, `--questions` (default q01, q04, q07, q10, q13, q16, q19, q22), `--tpm-budget` and `--failover`. `questions.json` v2 and `scoring.py` are not edited.
+- `--failover` injects a local 429 on the primary client with a `Retry-After`, then sends the request to the real fallback.
+- Each run uses the same fixtures and retrieved evidence. All answers go through the Evidence_Verifier. Results go under `results/phase8_*`.
+- The Phase 6 live run used about 4.5K tokens per answer, so eight answers per provider fit a modest budget. The script reads `--tpm-budget`, sleeps between calls and records skipped questions. The report quotes only observed numbers.
+- Real repository: the task picks a public Python library with several hundred commits and real refactors, clones it into `%TEMP%`, and records URL and HEAD SHA. It ingests into a temporary persist directory using the pipeline directly, or `/ingest` with `REPO_ALLOWED_ROOTS` set to the temp folder. It records time, chunks and errors, asks about five history questions, and checks each cited SHA with `git cat-file -e` in the clone.
+
+### Test taxonomy
+
+- Deterministic_Tests: pytest unit and property tests, vitest tests. No network.
+- Mocked_Integration_Tests: engine and API tests with stub clients, and the frontend tests with mocked `fetch`. No network.
+- Live_Evaluations: the Validation_Tool, `run_provider_compare.py` and the real repository run. Manual, quota bound, never run by `pytest`.
+
+### Correctness Properties
+
+*A property is a characteristic or behavior that should hold true across all valid executions of a system-essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
+
+### Property 19: Reset duration round trip
+
+For any non-negative duration up to 24 hours, formatting it as `XhYmZs`, `YmZs` or `Zs` and parsing the result returns the duration within 0.01 seconds.
+
+**Validates: Requirements 34.5, 34.6, 34.13**
+
+### Property 20: Cooldown bounds
+
+For any provider failure kind and any hint, the computed cooldown is at most 120 seconds for a Short_Throttle, at most 3600 seconds for Quota_Exhaustion, and 30 seconds when the hint is absent or unparseable.
+
+**Validates: Requirements 34.4, 34.8, 34.9, 34.10**
+
+### Property 21: Cooldown expiry follows the clock
+
+For any recorded cooldown and any later clock value, remaining time equals the cooldown end minus the clock, floored at zero, and a success clears it.
+
+**Validates: Requirements 34.3, 34.11, 34.12, 35.2**
+
+### Property 22: Concurrent updates stay consistent
+
+For any set of concurrent `record_failure` and `record_success` calls on distinct roles, each role's final state equals the result of its own last call.
+
+**Validates: Requirements 34.1, 34.2**
+
+### Property 23: Non-transient errors never cool down
+
+For any status code in 400, 401, 403, 404 and 422, the engine raises one `ServiceError` with a code and no secret text, records no cooldown and makes no second provider call.
+
+**Validates: Requirements 35.4, 35.5**
+
+### Property 24: Contrast threshold
+
+For any secondary text colour token in the stylesheet, its contrast ratio against `#0D0B14` is at least 4.5.
+
+**Validates: Requirements 43.2, 43.5**
+
+### Error Handling (Phase 8)
+
+- Non-transient provider errors surface a diagnostic code and never fail over.
+- Both providers in cooldown or failing: one `ServiceError` with the soonest `Retry-After`.
+- Malformed or unverifiable fallback output: dropped or refused by the verifier, never shown as verified.
+- STT failure: typed input stays usable. TTS failure: answer text stays visible.
+- Live evaluation quota errors: the question is recorded as skipped with the reason, and the run continues or stops by `--tpm-budget`.
+
+### Testing Strategy (Phase 8)
+
+- Property tests use `hypothesis` with `@settings(max_examples=100)` and tag comments `# Feature: necrocommit, Property <N>: <text>`. They cover Properties 19 to 23 in pytest, and Property 24 as a vitest example loop over the stylesheet tokens, because the token set is finite.
+- Mocked failover matrix in `backend/tests/test_provider_failover.py`, using stub clients and an injected clock: primary success with no fallback call; 429 failing over to a verified fallback answer; `Retry-After` honoured, with a second request skipping the primary and a retry after the clock advances; quota exhaustion versus short throttle; 400, 401 and 403 with no fallback and no cooldown; malformed or unverified fallback output rejected; both providers failing with `Retry-After`.
+- Frontend example tests: Logo colours and no filter, "Built with Kiro", starter questions calling `askTyped`, the Details toggle `aria-expanded`, sticky row presence, reduced-motion rule present, STT failure with typed input, TTS failure with text shown.
+- Manual UI verification is limited because dev servers cannot run in this shell. Automated DOM, accessibility and contrast checks stand in for it, and the report says so.
+- Live checks run once, sequentially, within quota, and are reported separately from the automated suites.

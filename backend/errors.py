@@ -17,12 +17,22 @@ LLM_UNAVAILABLE = "The language model is unavailable right now. Try again shortl
 STORE_UNAVAILABLE = "The commit store is unavailable right now. Try again shortly."
 
 
+LLM_CONFIG_ERROR = "The language model rejected the request. Check the configured model id and endpoint path."
+
+CODE_LLM_RATE_LIMITED = "LLM_RATE_LIMITED"
+CODE_LLM_UNAVAILABLE = "LLM_UNAVAILABLE"
+CODE_LLM_CONFIG_ERROR = "LLM_CONFIG_ERROR"
+
+
 class ServiceError(Exception):
-    def __init__(self, status: int, detail: str, retry_after: int | None = None) -> None:
+    def __init__(self, status: int, detail: str, retry_after: int | None = None,
+                 code: str | None = None) -> None:
         super().__init__(detail)
         self.status = status
         self.detail = detail
         self.retry_after = retry_after
+        # Stable, non-secret identifier for logs and tests; never added to HTTP responses.
+        self.code = code
 
 
 class RepoSelectionError(ServiceError):
@@ -45,8 +55,10 @@ def from_llm_error(exc: Exception) -> ServiceError:
 
     logger.error("LLM upstream error: %s: %s", type(exc).__name__, exc)
     if isinstance(exc, openai.RateLimitError):
-        return ServiceError(429, LLM_RATE_LIMITED, _retry_after(exc) or 30)
-    return ServiceError(503, LLM_UNAVAILABLE, 15)
+        return ServiceError(429, LLM_RATE_LIMITED, _retry_after(exc) or 30, CODE_LLM_RATE_LIMITED)
+    if getattr(exc, "status_code", None) in (404, 422):
+        return ServiceError(503, LLM_CONFIG_ERROR, 15, CODE_LLM_CONFIG_ERROR)
+    return ServiceError(503, LLM_UNAVAILABLE, 15, CODE_LLM_UNAVAILABLE)
 
 
 def from_store_error(exc: Exception) -> ServiceError:

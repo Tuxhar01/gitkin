@@ -217,9 +217,29 @@ def test_logs_name_answering_provider_without_secrets_or_question(repo, tmp_path
         ask(RAG_Engine(settings_for(tmp_path), col, client=stub_client(side_effect=rate_limit()),
                        fallback_client=stub_client(good_reply(sha))))
         fallback_log = caplog.text
-    assert f"llm answered provider=primary model={CHAT_MODEL}" in primary_log
-    assert f"llm answered provider=fallback model={FALLBACK_MODEL}" in fallback_log
-    assert "failing over" in fallback_log and "RateLimitError" in fallback_log
+    assert f"llm_call provider=primary model={CHAT_MODEL}" in primary_log
+    assert "fallback_reason=none outcome=answered" in primary_log
+    assert f"llm_call provider=fallback model={FALLBACK_MODEL}" in fallback_log
+    assert "fallback_reason=rate_limited outcome=failed" in fallback_log
+    assert "fallback_reason=rate_limited outcome=answered" in fallback_log
     for text in (primary_log, fallback_log):
         for secret in (PRIMARY_KEY, FALLBACK_KEY, "zebra-marmalade-77"):
             assert secret not in text
+
+
+def test_sdk_clients_get_explicit_timeout_and_zero_retries_when_fallback_enabled(repo, tmp_path):
+    sha, col = repo
+    s = settings_for(tmp_path)
+    s.llm_max_retries = 2
+    engine = RAG_Engine(s, col)
+    assert engine._client.max_retries == 0 and engine._client.timeout == s.llm_timeout_s
+    assert engine._fallback_client.max_retries == 0 and engine._fallback_client.timeout == s.llm_timeout_s
+
+
+def test_primary_keeps_configured_retries_without_fallback(repo, tmp_path):
+    sha, col = repo
+    s = settings_for(tmp_path, key=None, url=None, model=None)
+    s.llm_max_retries = 2
+    engine = RAG_Engine(s, col)
+    assert engine._client.max_retries == 2 and engine._client.timeout == s.llm_timeout_s
+    assert engine._fallback_client is None

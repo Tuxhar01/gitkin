@@ -8,7 +8,7 @@
   </defs>
   <rect width="180" height="180" fill="#0D0B14"/>
   <g transform="translate(20.3 56) scale(1.7)">
-    <path fill="#F5F5F7" d="M36.38 8.53A20 20 0 1 0 40 20H22V27H30.95A13 13 0 1 1 30.65 12.54Z"/>
+    <path fill="#A18AE2" d="M36.38 8.53A20 20 0 1 0 40 20H22V27H30.95A13 13 0 1 1 30.65 12.54Z"/>
     <path fill="url(#gitkin-k)" transform="translate(44 0)" d="M0 0H7V40H0Z M6 22L28 0H37.9L6 31.9Z M12.55 25.35L17.5 20.4L37.1 40H27.2Z"/>
   </g>
 </svg>

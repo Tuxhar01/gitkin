@@ -16,21 +16,36 @@ describe("Logo (original checks)", () => {
     expect(container.innerHTML).not.toMatch(/filter|shadow/i);
   });
 
-  it("applies the gradient to the K only in the wordmark", () => {
+  it("wordmark: G, i, t in #F5F5F7 and K, i, n in lavender #A18AE2, no gradient", () => {
     const { container } = render(<Logo variant="wordmark" />);
-    const gradientId = container.querySelector("linearGradient")!.id;
-    const filled = Array.from(container.querySelectorAll("path[fill]")).filter(
-      (p) => p.getAttribute("fill") === `url(#${gradientId})`,
+    const git = container.querySelectorAll('g[data-part="git"][fill="#F5F5F7"] > path');
+    const kin = container.querySelectorAll('g[data-part="kin"][fill="#A18AE2"] > path');
+    expect(git).toHaveLength(3);
+    expect(kin).toHaveLength(3);
+    // G path is first in "Git"; K path (translate 80) is first in "Kin".
+    expect(git[0].getAttribute("d")).toBe(
+      "M36.38 8.53A20 20 0 1 0 40 20H22V27H30.95A13 13 0 1 1 30.65 12.54Z",
     );
-    expect(filled).toHaveLength(1);
-    const white = container.querySelectorAll('g[fill="#F5F5F7"] > path');
-    expect(white).toHaveLength(5);
+    expect(kin[0].getAttribute("transform")).toBe("translate(80 0)");
+    expect(kin[0].getAttribute("d")).toMatch(/^M0 0H7V40H0Z M6 22L28 0H37\.9L6 31\.9Z/);
+    expect(container.querySelector("linearGradient")).toBeNull();
+  });
+
+  it("monogram: G is #A18AE2 and K uses a vertical #EEEAF7 to #9478D9 gradient", () => {
+    const { container } = render(<Logo variant="mark" />);
+    const paths = container.querySelectorAll("path");
+    expect(paths[0].getAttribute("fill")).toBe("#A18AE2");
+    const grad = container.querySelector("linearGradient")!;
+    expect(paths[1].getAttribute("fill")).toBe(`url(#${grad.id})`);
+    expect(grad.getAttribute("x1")).toBe(grad.getAttribute("x2"));
+    const stops = Array.from(grad.querySelectorAll("stop"));
+    expect(stops.map((s) => s.getAttribute("stop-color"))).toEqual(["#EEEAF7", "#9478D9"]);
   });
 
   it("uses a unique gradient id per instance", () => {
     const { container } = render(
       <>
-        <Logo variant="wordmark" />
+        <Logo variant="full" />
         <Logo variant="mark" />
       </>,
     );
@@ -96,10 +111,36 @@ describe("static brand SVGs in public/", () => {
     expect(svg).not.toMatch(/<line[\s>]/i);
   });
 
-  it("gitkin-wordmark.svg fills exactly one path with the gradient", () => {
-    const svg = read("gitkin-wordmark.svg");
+  const MONOGRAM_FILES = ["favicon.svg", "apple-touch-icon.svg", "gitkin-mark.svg", "gk-monogram.svg"];
+
+  it.each(MONOGRAM_FILES)("%s: lavender G, gradient K from #EEEAF7 to #9478D9", (file) => {
+    const svg = read(file);
+    expect(svg).toMatch(/<path fill="#A18AE2" d="M36\.38/);
     const gradId = /<linearGradient[^>]*id="([^"]+)"/.exec(svg)![1];
+    expect(svg).toMatch(/x1="0" y1="0" x2="0" y2="40"/);
+    expect(svg).toMatch(/offset="0" stop-color="#EEEAF7"/);
+    expect(svg).toMatch(/offset="1" stop-color="#9478D9"/);
     const filled = svg.match(new RegExp(`<path[^>]*fill="url\\(#${gradId}\\)"`, "g")) ?? [];
     expect(filled).toHaveLength(1);
+    expect(svg).not.toMatch(/#F5F5F7/i);
+  });
+
+  it.each(["favicon.svg", "apple-touch-icon.svg"])("%s keeps the obsidian #0D0B14 background", (file) => {
+    expect(read(file)).toMatch(/<rect[^>]*fill="#0D0B14"/);
+  });
+
+  it("gitkin-wordmark.svg: Git in #F5F5F7, Kin in #A18AE2, no gradient", () => {
+    const svg = read("gitkin-wordmark.svg");
+    const git = /<g fill="#F5F5F7">([\s\S]*?)<\/g>/.exec(svg)![1];
+    const kin = /<g fill="#A18AE2">([\s\S]*?)<\/g>/.exec(svg)![1];
+    expect(git.match(/<path/g)).toHaveLength(3);
+    expect(kin.match(/<path/g)).toHaveLength(3);
+    expect(kin).toContain('d="M0 0H7V40H0Z M6 22L28 0H37.9L6 31.9Z');
+    expect(svg).not.toMatch(/linearGradient/i);
+  });
+
+  it.each(FILES)("%s has no glow, blur, stroke or divider", (file) => {
+    const svg = read(file);
+    expect(svg).not.toMatch(/glow|blur|feGaussian|stroke|<hr|<polyline/i);
   });
 });

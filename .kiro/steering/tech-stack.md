@@ -13,3 +13,7 @@ The product is GitKin (formerly NecroCommit). The repo and spec folders keep the
 - Backend testing: pytest, hypothesis, pytest-asyncio, httpx
 - Vector store: ChromaDB PersistentClient (local disk, `CHROMA_PERSIST_DIR`)
 - Secrets: python-dotenv and pydantic-settings; `GROQ_API_KEY` in `backend/.env`; `.env` is in `.gitignore`; `.env.example` holds names only
+- Provider health: `backend/rag/provider_health.py` keeps a shared per-process cooldown per provider. Hints come from Retry-After and the Groq reset headers. Short throttles (429 with a hint up to 120 s, 503, timeout, connection) cap at 120 s, quota exhaustion at 3600 s, and the default is 30 s. 400, 401 and 403 never fall back or cool down. 404 and 422 map to `LLM_CONFIG_ERROR`. With a fallback, both clients use SDK `max_retries=0` and the worst case is about 2 x `LLM_TIMEOUT_S`.
+- Telemetry: one sanitized `llm_call` log line per provider call (provider, model, latency_ms, fallback_reason, outcome). No keys, URLs, prompts or commit text. No UI or response field.
+- Validation tool: `python -m tools.validate_fallback [--model <id>]` from `backend/`. It never writes `.env`. `FALLBACK_MODEL_CHECK=1` logs a startup warning when the fallback model is not listed. Live Gemini answers are unverified because `gemini-3.8-flash` returned 503 or timed out.
+- `TTS_API_KEY` is unused by `config.py`. `GROQ_API_KEY` is canonical; `OPENAI_API_KEY` is only a legacy alias.

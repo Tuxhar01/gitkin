@@ -19,8 +19,12 @@
   /* Text */
   --text-strong: #F5F5F7;
   --text-h: var(--text-strong);
+  /* Secondary text: at least 4.5:1 on --bg and on every surface below (checked by contrast.test.ts). */
   --text: #a7a3b5;
-  --text-muted: #6e6a7d;
+  --text-muted: #8a8699;
+
+  /* Spacing: room kept below the page so the mobile control dock never hides content. */
+  --dock-clearance: 168px;
 
   /* Matte lavender (legacy names kept so components keep working) */
   --accent: #A18AE2;

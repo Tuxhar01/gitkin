@@ -133,7 +133,7 @@
   }
 }
 
-/* Powered by Kiro */
+/* Built with Kiro */
 .kiro-badge {
   display: inline-flex;
   align-items: center;
@@ -456,6 +456,31 @@
   color: #fecaca;
 }
 
+/* Compact summary line and Details toggle */
+.ingest-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--mono, monospace);
+  font-size: 13px;
+}
+
+.ingest-summary__toggle {
+  padding: 4px 10px;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.ingest-summary__toggle:focus-visible {
+  outline: 2px solid #a18ae2;
+  outline-offset: 2px;
+}
+
 /* Monospace ingestion stats */
 .ingest-stats {
   display: grid;
@@ -611,6 +636,54 @@
 
   .ingest-panel__row {
     flex-direction: column;
+  }
+}
+
+/* Sticky control row: typed input and Stop stay reachable at the bottom of the viewport. */
+.voice-panel__dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  margin: 14px -20px -20px;
+  padding: 0 20px 20px;
+  background: var(--surface-solid);
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
+.voice-panel__dock .typed-input {
+  margin-top: 0;
+  padding-top: 12px;
+}
+
+@media (max-width: 899px) {
+  /* A backdrop-filter ancestor would trap a fixed child, so drop it on this card. */
+  .voice-panel {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  /* Single column: pin the row to the viewport bottom and reserve room under the content. */
+  .voice-panel__dock {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    margin: 0;
+    padding: 0 14px calc(12px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--border-strong);
+    border-radius: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .voice-panel__dock .voice-panel__stop {
+    margin-top: 8px;
+    align-self: flex-start;
+  }
+
+  .workspace {
+    padding-bottom: var(--dock-clearance);
   }
 }
 
