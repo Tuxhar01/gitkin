@@ -1679,3 +1679,73 @@ Property-based testing does not apply, because the phase is routing over externa
 - Existing 455 backend and 179 frontend tests keep passing.
 
 Live work (never collected by pytest): task 68 validation, task 72 forced-failover, voice and isolation acceptance, and task 73 sessions. Results are single samples from one machine and day and are not guarantees.
+
+
+## Phase 12: P0 Browser Audio Playback Fix (SourceBuffer race)
+
+### Design Note (Phase 12)
+
+Scope is `frontend/src/components/AudioPlayer.tsx` and the audio-failure handling in `useVoiceChat.ts`. No backend, provider, verifier or `chroma_data` change. `POST /tts/stream` is used read-only. Property-based testing does not apply, because the behaviour is event timing against browser APIs. Tests are example-based with an asynchronous mock.
+
+Facts from the current code: `play()` calls `stop()` and starts a new Session on the same `<audio>` element. `pump()` loops `reader.read()`, `waitForUpdateEnd()`, `appendBuffer()`. `waitForUpdateEnd` adds a once `updateend` and a once `error` listener on each call, never removes the unused one, ignores `abort`, does not re-check `updating` after the await and does not check that the buffer is still attached. `teardown` calls `endOfStream()` while the buffer may be updating and swallows the exception, and an old pump can resume after its awaits and append to a stale buffer.
+
+Root-cause status (task 75): Chrome's exact error was NOT reproduced. The current AudioPlayer was run against an asynchronous MediaSource mock (`frontend/src/test/mediaSourceMock.ts`, tests in `frontend/src/components/__tests__/AudioPlayer.race.test.tsx`). Do not treat the browser error as explained by these results.
+
+What the mock ruled out (these tests pass against the current code):
+- (a) Many chunks queued before `updateend`: appends are strictly serial (`appendBuffer`, `updateend`, `appendBuffer`, ...). `AudioPlayer.tsx:201-210` waits on `waitForUpdateEnd` (line 184) before each append.
+- (b) Two quick `play()` calls (Replay or a new question during an append): `play()` calls `stop()` (line 115), which aborts the session and detaches the old MediaSource. Nothing is appended to the old buffer afterwards, because `signal.aborted` is checked at lines 203 and 205 right before `appendBuffer` (line 206).
+- (c) `stop()` then `play()` during an update: no `InvalidStateError`. `teardown` guards `endOfStream()` (line 78) with `readyState === "open"`, and `audio.load()` has already closed the MediaSource by then, so `endOfStream()` is not called during an update.
+- (d) Stream end while the last append is updating: `endOfStream()` (line 213) runs only after `waitForUpdateEnd`.
+- (e) The `ended` path and `startPlayback()` (lines 161-166, 209, 214): neither appends.
+- (f) `React.StrictMode` is on in `main.tsx` but only double-runs effects. `useEffect(() => stop, [stop])` and the hook's unmount effect run with no session. Only one `<AudioPlayer>` exists (`App.tsx:778`), so there is one `<audio>` element and one session at a time.
+- (g) Each `Session` creates its own MediaSource and SourceBuffer, so an `updateend` from one session cannot resolve another session's wait. `useVoiceChat.ts:238-244` takes a fresh `response.body` per `speak()` call, and `replay` (line 326) goes through `beginTurn` and `speak()` again, so no stream is read by two pumps. `playbackLockRef` (lines 240-246) is a generation guard, not a mutex. It does not stop two `play()` calls, but `AudioPlayer.play()` serializes them through `stop()`.
+
+What the mock did confirm (real defects in the current code, reproduced by `it.fails` tests that task 76 flips to `it`):
+1. Stale pump parked forever (tests c3, c4). If `stop()` or a new `play()` detaches the MediaSource while an append is in flight, the old buffer never fires `updateend`. A pump that is already inside `waitForUpdateEnd` (`AudioPlayer.tsx:184-195`) never resumes, its `updateend` and `error` listeners stay registered, and its `ReadableStream` reader stays locked, so `finally` (line 217-221) never runs. The wait ignores `abort`.
+2. Listener leak (test c5). When a wait starts while `updating` is true, it adds both a `once` `updateend` and a `once` `error` listener (lines 187-192). Only the one that fires is removed, so every such wait leaves an `error` listener on the buffer for the life of the session.
+3. (From code reading, no test) Teardown (`AudioPlayer.tsx:63-96`) depends on `audio.load()` having closed the MediaSource to avoid `endOfStream()` during an update. If the browser detaches asynchronously, or `fail()` runs for a session that is no longer `sessionRef.current`, `endOfStream()` is attempted during an update and its exception is swallowed (lines 76-82).
+
+Remaining plausible browser-specific cause (not verified): the mock completes an append and fires `update` and `updateend` in one task. In real Chrome, `updating` can become false before those events are dispatched, and the `audio.load()` detach and `sourceopen` are scheduled by the media pipeline. An ordering difference there is the most likely place for a window the mock does not model, but no evidence in task 75 shows it. Task 76 therefore does not rely on the mock's timing. It serializes every `appendBuffer`, `remove` and `endOfStream` through one per-session queue, checks the session token and `updating` before each operation, and treats any remaining `InvalidStateError` as a SourceBuffer error that triggers Blob_Fallback (see Error Handling). Task 77's real Chromium check, if feasible, is the only way to verify the browser behaviour.
+
+### Architecture
+
+```mermaid
+flowchart LR
+  H[useVoiceChat] -->|play stream| P[AudioPlayer]
+  P --> S[Session token]
+  S --> Q[Operation_Queue]
+  Q -->|one at a time| SB[SourceBuffer]
+  P -->|unsupported or error| B[Blob_Fallback]
+  B --> A[audio element blob URL]
+  SB --> A
+  P -->|failure| H
+  H --> N[notice and audioState]
+```
+
+### Components and Interfaces
+
+- **Public interface unchanged:** `play(stream)` returns a Promise and `stop()` ends playback. `play` rejects or resolves with a failure state that the hook maps to the audio notice.
+- **Session:** holds a unique token, AbortController, MediaSource, object URL, reader and Operation_Queue. Every queued operation and every event handler checks that its token is the current one before touching a buffer, MediaSource or the audio element.
+- **Operation_Queue:** a promise chain of operations. Each operation checks `updating` is false, runs, and resolves on `updateend`, rejects on `error`, and stops on `abort`. It removes its listeners when it settles. `endOfStream()` is queued last and runs only when the stream ended, the queue is empty, `updating` is false and `readyState` is `open`. No timers or polling.
+- **Teardown:** idempotent. It marks the Session stale, cancels the reader, removes listeners, aborts a pending update only when the buffer is still attached and open, revokes the object URL once, and resets the audio element inside a guard that never throws.
+- **Blob_Fallback:** chosen when MediaSource or `audio/mpeg` is unsupported, `addSourceBuffer` throws, or a SourceBuffer error occurs. The decision between buffering the remaining stream and one re-fetch of `POST /tts/stream` is made in task 76. The simplest reliable option wins: a mid-stream error cannot recover chunks already consumed, so a single re-fetch with the same text through the existing client call is expected, and buffering is used when the stream is still intact. The `blob:` URL goes into the same `<audio>` element and is revoked after playback. `/rag/answer` is never called again.
+- **Hook error handling:** an audio failure sets the existing `audioState` to an error value and shows one concise notice such as "Kin's voice couldn't play. The answer is shown as text." Raw browser exception text goes to the console only. Text, citations, earlier turns, typed input, microphone and Replay stay usable. The playback lock and generation counter are released so a later play is not blocked. Task 76 reads the current `notice` and `audioState` code and keeps it consistent.
+
+### Data Models
+
+No new persistent data. The Session record is in memory only and has no response field, header or route change.
+
+### Error Handling
+
+- `InvalidStateError` from `appendBuffer` or `endOfStream`: prevented by the queue and guards. If one still occurs, it becomes a SourceBuffer error and triggers Blob_Fallback.
+- `abort` event: the queue stops and the Session ends without a notice when the Session is stale, and with Blob_Fallback otherwise.
+- Network failure on the TTS stream: one audio notice, text kept.
+- Blob_Fallback failure: one audio notice, no further retry.
+
+### Testing Strategy
+
+- A MockMediaSource and MockSourceBuffer helper (task 75) with asynchronous `appendBuffer`, an overlapping-append `InvalidStateError`, `error` and `abort` events, `readyState` transitions and `endOfStream` validation.
+- Task 75 adds a reproduction that fails against the current AudioPlayer. Task 76 makes it pass and adds the cases from Requirement 67.2: chunks before `updateend`, ordering, stream end while updating, Stop during an update, Replay after interruption, consecutive answers, stale events ignored, unsupported MediaSource, mid-stream error, and text preserved with the notice.
+- Existing hook and degradation tests keep mocking the player and keep passing.
+- Task 77 runs a real Chromium check only if Playwright or Chromium is usable without heavy setup, with a static MP3 fixture or `/tts/stream`, and no live LLM call. If it is not feasible, the report says so and claims no browser verification.
+- Baselines: frontend 179 tests in 18 files, backend 565 tests, build passing. Results are single runs on one machine.

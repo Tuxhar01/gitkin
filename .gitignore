@@ -27,3 +27,6 @@ build/
 Thumbs.db
 
 # NOTE: /.kiro is intentionally tracked (specs, steering, hooks).
+# Playwright outputs
+test-results/
+playwright-report/

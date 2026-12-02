@@ -4,6 +4,7 @@ Nothing here has been pushed for you. The remote `origin` is `https://github.com
 
 ## Pre-push checklist
 
+- [x] Phase 12 (browser audio fix, task 77): backend 565 passed, frontend 220 passed in 22 files, `npm run build` passes. Real Chromium (Playwright, headless, ffmpeg sine-wave MP3 fixtures, no LLM calls): 6 of 6 scenarios passed (single play, consecutive plays, stop then replay, rapid double play, slow chunked stream, MediaSource removed with Blob fallback), with no appendBuffer, SourceBuffer or InvalidStateError console errors. Single run on one machine. Only Chromium was tested (not Firefox or Safari), and the harness does not exercise the full app or the real `/tts/stream`.
 - [x] Final counts (task 74, Phase 11): backend 565 passed, frontend 179 passed in 18 files, `npm run build` passes (JS 186.26 kB, 59.21 kB gzip).
 - [ ] `git status` is clean and `git log origin/main..main` lists only the commits you intend to publish.
 - [ ] `backend/.env`, `backend/chroma_data/`, `node_modules`, `dist`, `.hypothesis`, `.pytest_cache`, `__pycache__` and `*.partial.json` are not staged.

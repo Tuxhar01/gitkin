@@ -1059,3 +1059,40 @@ This requirement is lower priority and is implemented after the chain. The task 
 6. THE phase SHALL add no paid dependency.
 7. THE phase SHALL commit no secret and SHALL leave `backend/.env` untracked.
 8. WHEN verification passes, THE Release_Tool SHALL create one local git commit and SHALL NOT push.
+
+
+---
+
+## Phase 12: P0 Browser Audio Playback Fix (SourceBuffer race)
+
+This phase fixes a release-blocking defect found in real localhost browser testing. Chrome throws "Failed to execute 'appendBuffer' on 'SourceBuffer': This SourceBuffer is still processing an 'appendBuffer' or 'remove' operation." The scope is frontend audio playback only. The phase makes no change to inference routing, providers, credentials, retrieval, the verifier, `backend/chroma_data/` or any backend code, and it uses the existing `POST /tts/stream` endpoint read-only. It does not redesign the frontend and makes no live LLM call. In this phase, Audio_Player is `frontend/src/components/AudioPlayer.tsx`, Session is one `play()` call with its own AbortController, MediaSource and object URL on the shared `<audio>` element, Operation_Queue is the per-Session queue that runs one SourceBuffer operation at a time, Stale_Session is a Session that Stop, Replay, a new question or unmount has superseded, Blob_Fallback is playback of the complete audio from a `blob:` URL in the same `<audio>` element, Voice_Chat_Hook is `frontend/src/hooks/useVoiceChat.ts`, and release tooling is the test and build commands plus git that the maintainer runs for this phase.
+
+### Requirement 66: Serialized, Session-Safe MediaSource Playback
+
+**User Story:** As a user, I want Kin's voice to play reliably through Stop, Replay and consecutive answers, so that the signature voice feature works in the browser.
+
+#### Acceptance Criteria
+
+1. THE Audio_Player SHALL route every SourceBuffer `appendBuffer`, `remove` and `endOfStream` call of a Session through one Operation_Queue that runs one operation at a time, and SHALL call `appendBuffer` only while `sourceBuffer.updating` is false.
+2. THE Operation_Queue SHALL append audio chunks in the order the stream delivered them.
+3. WHEN a queued operation starts, THE Operation_Queue SHALL complete the operation on `updateend`, fail it on `error`, stop processing on `abort`, and remove every listener it added once the operation settles.
+4. WHEN the stream has ended, the Operation_Queue is empty, `updating` is false and `MediaSource.readyState` is `open`, THE Audio_Player SHALL call `endOfStream()` once.
+5. WHEN a Session becomes a Stale_Session, THE Audio_Player SHALL perform no operation on that Session's SourceBuffer, MediaSource or the audio element, SHALL remove that Session's event listeners and SHALL cancel that Session's stream reader.
+6. WHEN a Session ends or is stopped, THE Audio_Player SHALL revoke that Session's object URL exactly once, detach its listeners and reset the audio element without throwing.
+7. THE Audio_Player SHALL synchronize SourceBuffer operations through events and promises only, with no arbitrary delay and no polling loop.
+8. IF MediaSource or `audio/mpeg` is unsupported, `addSourceBuffer` throws, or a SourceBuffer error occurs mid-stream, THEN THE Audio_Player SHALL play the complete audio through Blob_Fallback, either from the remaining buffered stream or from one re-fetch of the existing `POST /tts/stream` with the same text, SHALL revoke the `blob:` URL after playback, and SHALL NOT call `/rag/answer` again.
+9. IF audio playback fails after Blob_Fallback, THEN THE Voice_Chat_Hook SHALL keep the verified answer text, citations and previous turns, SHALL keep typed input, the microphone and Replay usable, SHALL show one audio-specific notice without raw browser exception text, and SHALL NOT regenerate the answer from the LLM.
+10. THE Voice_Chat_Hook SHALL keep its existing `notice` and `audioState` behaviour consistent with the audio-failure handling in criterion 9.
+
+### Requirement 67: Regression Tests and Verification
+
+**User Story:** As a maintainer, I want a reproduction and regression tests for the playback race, so that the fix is proven and cannot return unnoticed.
+
+#### Acceptance Criteria
+
+1. THE test suite SHALL provide an asynchronous MockMediaSource and MockSourceBuffer in which `appendBuffer` sets `updating` to true and completes on a later macrotask with an `updateend` event, throws the Chrome-equivalent `InvalidStateError` when `appendBuffer` is called while `updating` is true, supports `error` and `abort` events, models `readyState` transitions and validates `endOfStream`.
+2. THE test suite SHALL cover multiple chunks arriving before `updateend`, appends in order, the stream ending while updating, Stop during an active update, Replay after an interrupted playback, consecutive answers with playback, ignored stale events from a previous Session, Blob_Fallback for unsupported MediaSource, Blob_Fallback after a mid-stream SourceBuffer error, preserved answer text with the audio notice on failure, and a reproduction of the original error against the pre-fix behaviour.
+3. WHEN the phase completes, THE release tooling SHALL run the full frontend `npm test`, `npm run build` and the full backend `pytest` with no backend change, and SHALL report the counts as observed against the baselines of 179 frontend tests in 18 files and 565 backend tests.
+4. WHERE Playwright or Chromium can be used locally without heavy setup, THE release tooling SHALL run a real Chromium test with a static fixture MP3 or the existing `POST /tts/stream`, and SHALL verify the `ended` event, `currentTime` greater than 0 and no console errors for consecutive plays, Stop mid-play and Replay.
+5. IF browser automation is not feasible, THEN THE release tooling SHALL state that clearly and SHALL NOT claim browser verification. WHERE the README limitations are inaccurate after the fix, THE release tooling SHALL update them.
+6. WHEN verification passes, THE release tooling SHALL create one local git commit, SHALL NOT push, and SHALL leave `backend/.env` untracked.

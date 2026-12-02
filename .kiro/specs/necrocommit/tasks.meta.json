@@ -1707,6 +1707,42 @@
         "executionId": "6c0d0e6c-a531-4040-9ef9-35365f67f390",
         "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
         "timestamp": 1796223875773
+      },
+      {
+        "executionId": "6c0d0e6c-a531-4040-9ef9-35365f67f390",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796224809958
+      }
+    ],
+    "75. Root-cause confirmation with an asynchronous SourceBuffer mock": [
+      {
+        "executionId": "47d2f1d5-b735-45e9-9ddd-83a6cc0c1828",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796226001590
+      },
+      {
+        "executionId": "47d2f1d5-b735-45e9-9ddd-83a6cc0c1828",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796227048310
+      }
+    ],
+    "76. Serialized, session-safe AudioPlayer, Blob fallback and hook error handling": [
+      {
+        "executionId": "47d2f1d5-b735-45e9-9ddd-83a6cc0c1828",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796227058567
+      },
+      {
+        "executionId": "47d2f1d5-b735-45e9-9ddd-83a6cc0c1828",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796230100335
+      }
+    ],
+    "77. Browser verification, full regression, docs and local commit": [
+      {
+        "executionId": "47d2f1d5-b735-45e9-9ddd-83a6cc0c1828",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796230110389
       }
     ]
   }

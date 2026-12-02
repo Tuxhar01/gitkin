@@ -583,8 +583,9 @@ export default function App() {
   const handleMicError = useCallback((err: Error) => {
     setMicError(err.message);
   }, []);
-  const handlePlayerError = useCallback((err: Error) => {
-    setMicError(err.message);
+  const handlePlayerError = useCallback(() => {
+    // An audio failure is not a question failure. useVoiceChat catches the rejected
+    // play() and shows the concise audio notice; raw player text is never displayed.
   }, []);
   const handleBlobReady = useCallback(
     (blob: Blob) => {

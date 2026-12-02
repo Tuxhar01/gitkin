@@ -721,13 +721,41 @@ Build NecroCommit incrementally: scaffold → config → ingestion → audio →
   - Record success rate, p50 and p95 latency, failovers by provider and any genuine failure in `phase11_acceptance.md` and `.json`, with injected and genuine failures separate.
   - _Requirements: 64.4, 64.5, 64.6, 64.7, 64.8, 64.9, 64.10, 64.11_
 
-- [-] 74. Docs, regression, local commit and report data
+- [x] 74. Docs, regression, local commit and report data
   - Depends on task 73.
   - Update `README.md` and `.env.example` with free-provider setup steps and the disclosure that Cloudflare, SambaNova and OpenRouter receive the same system prompt, question text and retrieved excerpts as Groq and never receive audio. State that free limits differ per provider and can change, and that live results are single samples. Keep the Gemini fallback described as off and not verified live.
   - Run the full backend pytest, `npm test` and `npm run build` and report observed counts. Confirm the frontend, `backend/chroma_data/`, API contracts, verifier and frozen eval artifacts are unchanged and `backend/.env` is untracked.
   - Create one local commit with no push, and collect the data for the 10-section final report from the validation and acceptance result files.
   - _Requirements: 65.1, 65.2, 65.3, 65.4, 65.5, 65.6, 65.7, 65.8_
+
+## Phase 12: P0 Browser Audio Playback Fix (SourceBuffer race)
+
+- [x] 75. Root-cause confirmation with an asynchronous SourceBuffer mock
+  - Add a test helper with a MockMediaSource and MockSourceBuffer under `frontend/src/` (for example `src/test/mockMediaSource.ts`). `appendBuffer` sets `updating=true`, completes on a later macrotask and fires `updateend`. It throws an `InvalidStateError` with the Chrome message when `appendBuffer` or `remove` is called while `updating`. It supports `error` and `abort` events, `readyState` transitions (`closed`, `open`, `ended`) and `endOfStream` validation.
+  - Write a reproduction test against the CURRENT `frontend/src/components/AudioPlayer.tsx` that fails with the overlapping-append error, for example two `play()` calls in quick succession on the same `<audio>` element, and a stream whose chunks arrive before `updateend`.
+  - Record the confirmed root cause with exact line references to `waitForUpdateEnd`, `pump` and `teardown` in a short note in the Phase 12 design section. If the reproduction points to a different cause than the four hypotheses, record that cause.
+  - Change no production code in this task.
+  - _Requirements: 66.1, 66.3, 66.5, 67.1, 67.2_
+
+- [x] 76. Serialized, session-safe AudioPlayer, Blob fallback and hook error handling
+  - Depends on task 75.
+  - Rewrite the internals of `AudioPlayer.tsx` with one per-session operation queue for `appendBuffer`, `remove` and `endOfStream`, a session token check before every operation, per-operation listener removal, `abort` and `error` handling, and an `endOfStream` guard (stream ended, queue empty, not updating, `readyState === "open"`). Keep the public `play(stream)` and `stop()` interface. Use no timers or polling for synchronization.
+  - Make teardown idempotent: cancel the stale reader, remove listeners, revoke the object URL exactly once and reset the audio element without throwing.
+  - Add the Blob fallback for unsupported MediaSource or `audio/mpeg`, a throwing `addSourceBuffer` and a mid-stream SourceBuffer error. Use the simplest reliable option (buffer the remaining stream, or re-fetch `POST /tts/stream` once through the existing client call) and revoke the `blob:` URL afterwards. Never call `/rag/answer` again.
+  - Update `useVoiceChat.ts` so an audio failure keeps the verified text, citations and previous turns, keeps typed input and the mic usable, keeps Replay working, shows one concise audio notice without raw browser exception text, and triggers no LLM regeneration. Keep the existing `notice` and `audioState` behaviour consistent.
+  - Add the regression tests from Requirement 67.2 and make the task 75 reproduction pass against the new code. Existing 179 frontend tests keep passing.
+  - _Requirements: 66.1, 66.2, 66.3, 66.4, 66.5, 66.6, 66.7, 66.8, 66.9, 67.2_
+
+- [-] 77. Browser verification, full regression, docs and local commit
+  - Depends on task 76.
+  - If Playwright or Chromium can be used locally without heavy setup, serve the built frontend or a small harness that loads the AudioPlayer bundle, feed a static fixture MP3 (or `/tts/stream`, which uses no LLM quota), and verify the `ended` event, `currentTime > 0` and no console errors for consecutive plays, Stop mid-play and Replay. If this is not feasible, state that clearly and make no browser-verification claim.
+  - Run the full frontend `npm test` and `npm run build` and the backend `pytest`, and report observed counts against the baselines (frontend 179 in 18 files, backend 565). Make no backend change and no live LLM call.
+  - Update the README limitations only if needed. Create one local commit with no push and leave `backend/.env` untracked.
+  - _Requirements: 67.3, 67.4, 67.5, 67.6_
+
 ## Notes
+
+- Phase 12 tasks 75-77 are appended after task 74; tasks 1-74 are unchanged. No Phase 12 task is marked optional and none adds a property test. The scope is frontend audio playback only. Task 77 may run the browser check only if it is feasible.
 
 - Phase 11 tasks 68-74 are appended after task 67; tasks 1-67 are unchanged. No Phase 11 task is marked optional and none adds a property test. Tasks 69-71 edit the same files and stay sequential. Tasks 68, 72 and 73 are live and run alone. Task 71 may complete by documented deferral.
 
@@ -824,7 +852,10 @@ Build NecroCommit incrementally: scaffold → config → ingestion → audio →
     { "id": 66, "tasks": ["71"] },
     { "id": 67, "tasks": ["72"] },
     { "id": 68, "tasks": ["73"] },
-    { "id": 69, "tasks": ["74"] }
+    { "id": 69, "tasks": ["74"] },
+    { "id": 70, "tasks": ["75"] },
+    { "id": 71, "tasks": ["76"] },
+    { "id": 72, "tasks": ["77"] }
   ]
 }
 ```

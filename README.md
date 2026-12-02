@@ -132,6 +132,8 @@ The legacy `POST /audio/transcribe` still works and now adds `X-Turn-Id` and `X-
 - If TTS fails or the browser blocks autoplay, the answer is shown as text only.
 - Turn state lives in memory, so it is lost when the backend restarts.
 - `MediaSource` support for streamed MP3 varies by browser.
+- The player streams through `MediaSource` with serialized buffer operations and falls back to complete-audio Blob playback when streaming is unsupported or stalls. An audio failure keeps the text answer, citations and Replay.
+- Optional browser check: from `frontend/`, run `npm run test:e2e` (Playwright and Chromium, a devDependency, not part of `npm test`).
 
 ### Frontend tests
 
