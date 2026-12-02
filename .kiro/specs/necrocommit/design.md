@@ -1808,3 +1808,180 @@ Not a bug: starter questions do show for a restored repository with no turns (li
 - Task 78 adds the harness and a failing reproduction test or screenshot of the restored-state bug.
 - Tasks 79 and 80 add vitest tests for repository state consistency, the Change_Action (no `DELETE`), empty-state variants, the Composer and `askTyped`, voice `data-status` classes, Starter_Cards (labels, group name, click calls `askTyped`, no fetch before a click), and the contrast test.
 - Task 81 runs `npm test`, `npm run build`, `npm run test:e2e`, the Mocked_Chromium interaction checks and the backend `pytest` once, against baselines of 220 frontend tests in 22 files and 565 backend tests. Results are single runs on one machine.
+
+
+## Phase 14: Premium Product Experience, Repository-Scoped History and Release Polish (final before feature freeze)
+
+### Overview
+
+Phase 14 changes `frontend/` only, starting from commit `fe85dd1` (565 backend tests, 244 frontend tests in 25 files, passing build, 6 passing Chromium audio e2e scenarios, 30 passing Chromium UI checks at port 4180 with every `/api/*` route mocked through `e2e/ui/mocks.ts`). It makes no change to the backend, the provider chain (`groq_120b` to `cf_120b` to `groq_20b`), routing, RAG, the verifier, repository isolation, `AudioPlayer.tsx` internals, API contracts, `backend/chroma_data/` or credentials. It adds no new LLM, TTS or inference call for history, titles or UI, no paid dependency and no architecture rewrite.
+
+Property-based testing applies to the pure logic layer introduced in this phase: the History_Store's bounds, eviction, migration, validation and title generation (Requirement 78), because that logic is a set of pure functions over structured data with a large input space. It does not apply to the Motion_System, Voice_Card presentation or layout cleanup (Requirements 75-77, 81-82), because those are CSS- and DOM-driven and are covered by example-based vitest, Testing Library and Chromium checks instead.
+
+### Architecture
+
+```mermaid
+flowchart TD
+  App[App.tsx] --> VC[useVoiceChat autoSpeak]
+  App --> HP[History_Panel]
+  App --> HS[useConversationHistory hook]
+  HS --> HSTORE[history.ts: History_Store]
+  HSTORE --> LS[(localStorage gitkin.history.v1)]
+  HS --> MIG[migrateLegacyTurns]
+  MIG --> OLD[(sessionStorage gitkin.turns.repoId)]
+  VC --> HS
+  HP --> HS
+  App --> COPY[copyAnswer]
+  App --> EVID[evidenceSummary]
+  App --> MOTION[motion.css tokens + data-animate hooks]
+```
+
+- **History_Store (`src/lib/history.ts`, new)**: owns the versioned localStorage model, reusing the existing `StoredTurn` type and validation helpers from `src/lib/storage.ts` by importing them rather than duplicating their shape checks. `src/lib/storage.ts` keeps its current export surface (`resolveActiveRepo`, the sessionStorage turn cap) unchanged, so Properties 14-17 and `gitkin.activeRepo` keep working exactly as before.
+- **useConversationHistory (`src/hooks/useConversationHistory.ts`, new)**: a hook that wraps the History_Store for the active `repo_id`, exposing the active Conversation, the Conversation list, `createConversation`, `selectConversation`, `renameConversation`, `deleteConversation`, and `appendTurn(conversationId, turn)`. `App.tsx` and `useVoiceChat` consume this hook instead of talking to `history.ts` directly, so the storage shape can change without touching `App.tsx` call sites.
+- **useVoiceChat extension**: gains an `autoSpeak: boolean` option (Requirement 79.6) and, instead of writing into its own in-memory turn list only, calls an injected `onTurnComplete(turn)` callback that `App.tsx` wires to `appendTurn`. The hook captures the active conversation id at turn start (a ref read once per `askTyped`/mic submission) and uses that captured id for the eventual `appendTurn` call, not whatever conversation is active when the response arrives (Requirement 78.24).
+- **History_Panel (`src/components/HistoryPanel.tsx`, new)**: a slide-over panel rendered inside the transcript area on desktop and a full drawer below 899px, reusing the Phase 12/13 drawer focus-trap pattern already used by `CommitDrawer.tsx`.
+- **Motion_System**: a `motion.css` partial (or a `motion` section inside `style.css`) defining the Design_Tokens from Requirement 76.1, plus a small `useEntranceOnce` hook that reads/writes an in-memory (not persisted) "has this mount already animated" flag so a rerender of the same mount never re-triggers the workspace entrance, and a `data-turn-origin="new" | "restored"` attribute set by `App.tsx` when rendering a turn, which CSS keys the new-message reveal off of.
+- **Copy Answer / Evidence_Summary**: pure functions in `src/lib/answerFormat.ts` (new) that take a turn's answer, citations, claim bases and unknowns and produce the clipboard text and the Evidence_Summary count; `App.tsx` wires them to the Copy Answer button and an `aria-live` region.
+
+### Components and Interfaces
+
+- `src/lib/history.ts`
+  - `HistoryStore` is not a class; it is a module of pure functions plus a small localStorage read/write wrapper, matching the existing style of `storage.ts`.
+  - `loadIndex(): HistoryIndex` reads and validates `gitkin.history.v1`; discards and logs (not throws) on shape failure per record, matching Requirement 78.6.
+  - `saveIndex(index: HistoryIndex): void` writes with the quota-retry behavior in Requirement 78.5.
+  - `migrateLegacyTurns(repoId: string): Conversation | null` reads `gitkin.turns.<repoId>` sessionStorage (via the existing `storage.ts` reader, not a duplicate), and if present and not already migrated, builds one Conversation and records a `migrated` flag in the index so it runs at most once per `repo_id`. It does not delete the legacy sessionStorage key, so the existing sessionStorage-based tests and behavior are unaffected; the legacy key simply becomes unused going forward for repos that have migrated.
+  - `createConversation`, `renameConversation`, `deleteConversation`, `appendTurn`, `setActiveConversationId`, `getActiveConversationId`, `listConversations(repoId)`, `evictIfNeeded(repoId)`, `generateTitle(firstUserQuestion: string | undefined): string`.
+  - `evictIfNeeded` enforces the 30-Conversation and 50-turn bounds by least-recently-updated (`updatedAt`) eviction, run after every `appendTurn` and `createConversation`.
+- **Data key choice**: one key `gitkin.history.v1` holding `{ version: 1, repos: { [repoId]: { conversations: Conversation[], activeConversationId: string | null, migrated: boolean } } }`. A single key (rather than per-repo keys) keeps quota accounting and the retry-once-on-`QuotaExceededError` rule in Requirement 78.5 simple: eviction only has to look at one parsed object. IndexedDB is not used; the data is small, synchronous access simplifies the hook, and the existing codebase has no IndexedDB dependency to justify adding one.
+- `src/hooks/useConversationHistory.ts`: thin reactive wrapper around `history.ts`, re-reading the index on its own mutations (no cross-tab sync is required by the requirements).
+- `src/components/HistoryPanel.tsx`: props `{ repoId, onSelect, onClose, isOpen }`; renders grouped sections (Today/Yesterday/Earlier) computed from `updatedAt` against the client clock, a filter input, and per-item rename (inline `<input>`) and delete (confirm-then-remove) controls.
+- `src/App.tsx` changes: renders `HistoryPanel`, derives `repoRevision` for the active repo from the existing ingest/status response's commit count, passes `data-turn-origin` on each rendered turn, renders the Voice_Replies_Toggle near the existing Replay control, renders Copy Answer and the Evidence_Summary, and renders the "Saved answer · <date>" marker and the "Repository has changed since this answer" notice for restored turns per Requirement 78.20-21.
+- `src/components/Timeline.tsx`: the commit subject becomes reachable to assistive technology via `aria-describedby` pointing at a visually-hidden (not `aria-hidden`) element holding the subject, or by folding the subject into the item's `aria-label`; whichever is chosen keeps every currently-asserted aria-label text, or the test asserting it is updated in the same task alongside a documented reason.
+
+### Data Models
+
+```ts
+// src/lib/history.ts
+interface Conversation {
+  id: string;            // random, e.g. crypto.randomUUID()
+  repoId: string;
+  title: string;
+  createdAt: number;     // epoch ms
+  updatedAt: number;     // epoch ms, bumped on every appendTurn/rename
+  turns: StoredTurn[];   // reuses the existing shape from storage.ts, no audio
+  repoRevision?: number; // commit_count at last save, if known
+}
+
+interface RepoHistory {
+  conversations: Conversation[];
+  activeConversationId: string | null;
+  migrated: boolean;
+}
+
+interface HistoryIndex {
+  version: 1;
+  repos: Record<string /* repoId */, RepoHistory>;
+}
+```
+
+No backend data model changes. No new route, response field or header. `gitkin.activeRepo` and `gitkin.prefs.voiceReplies` (new, boolean, Requirement 79.1) are the only other localStorage keys this phase adds or touches besides `gitkin.history.v1`.
+
+### Correctness Properties
+
+*A property is a characteristic or behavior that should hold true across all valid executions of a system-essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
+
+#### Prework summary
+
+Acceptance criteria in Requirements 78 (History_Store logic), 79 (Voice_Replies_Toggle persistence), and 80 (Copy Answer / Evidence_Summary formatting) describe pure functions over structured data with a wide input space, so they are property-testable. Acceptance criteria in Requirements 75-77 and 81-82 describe CSS, DOM rendering and browser focus/animation behavior with no meaningful universal-quantification statement, so they are classified not-testable-as-property and are covered by example-based and Chromium checks instead. The full criterion-by-criterion classification was recorded via the prework tool before writing the properties below; the properties were then reviewed for redundancy (for example, the per-`repo_id` isolation criterion and the same-display-name isolation criterion are combined into one property, and the 30-Conversation and 50-turn bounds are expressed as two properties because they bound different dimensions and use different test data shapes).
+
+### Property 40: Conversation bound enforcement
+
+*For any* sequence of `createConversation` calls for one `repo_id` that exceeds 30 Conversations, the History_Store SHALL retain at most 30 Conversations for that `repo_id`, and the retained set SHALL exclude the least-recently-updated Conversations evicted to make room.
+
+**Validates: Requirements 78.3**
+
+### Property 41: Turn bound enforcement
+
+*For any* sequence of `appendTurn` calls to one Conversation that exceeds 50 turns, the History_Store SHALL retain at most 50 turns on that Conversation, with the oldest turns evicted first.
+
+**Validates: Requirements 78.4**
+
+### Property 42: Per-repository isolation
+
+*For all* pairs of `repo_id` values, including two distinct `repo_id` values that share the same display name, a Conversation created for one `repo_id` SHALL never appear in `listConversations` for the other `repo_id`.
+
+**Validates: Requirements 78.1, 78.25**
+
+### Property 43: Malformed data is discarded without data loss to valid records
+
+*For any* `HistoryIndex` composed of a mix of shape-valid and shape-invalid Conversation records, loading the index SHALL retain every shape-valid record and SHALL discard every shape-invalid record, with no shape-valid record altered.
+
+**Validates: Requirements 78.6**
+
+### Property 44: Quota failure degrades without throwing
+
+*For any* sequence of writes where the underlying storage write throws `QuotaExceededError` on the first attempt and succeeds on the second, the History_Store SHALL evict the least-recently-updated Conversation across all repositories, retry exactly once, and SHALL complete without throwing; *for any* sequence where both attempts throw, the History_Store SHALL discard the write and SHALL complete without throwing.
+
+**Validates: Requirements 78.5**
+
+### Property 45: Title generation is deterministic and bounded
+
+*For any* string used as the first user question, `generateTitle` SHALL return "New conversation" when no question is given, and otherwise SHALL return a trimmed string with internal whitespace collapsed, at most 60 characters followed by an ellipsis when the collapsed input exceeds that length, and the same input SHALL always produce the same output.
+
+**Validates: Requirements 78.9**
+
+### Property 46: Legacy turn migration is a lossless, idempotent round trip
+
+*For any* valid legacy `gitkin.turns.<repoId>` sessionStorage record for a `repo_id` with no prior migration, migrating it SHALL produce one Conversation whose `turns` are equal to the legacy record's turns, and running migration again for the same `repo_id` SHALL NOT create a second migrated Conversation.
+
+**Validates: Requirements 78.7**
+
+### Property 47: Active-turn capture survives a conversation switch
+
+*For any* sequence where a turn is started against Conversation A and the active Conversation is changed to B before the turn resolves, the completed turn SHALL be appended to Conversation A, and Conversation B's turn list SHALL be unchanged by that completion.
+
+**Validates: Requirements 78.23, 78.24**
+
+### Property 48: Voice Replies preference round-trips
+
+*For any* boolean value written to the Voice_Replies_Toggle preference, reading the preference back (including after a simulated reload that re-parses localStorage) SHALL return the same boolean, and an absent or malformed stored value SHALL read back as the default `true`.
+
+**Validates: Requirements 79.1**
+
+### Property 49: Copy Answer text contains every evidence element
+
+*For any* turn with an answer, zero or more citations with short SHAs and optional subjects, claim bases and unknowns, the text produced for Copy Answer SHALL contain the answer text, every cited short SHA, every available subject, every claim's documented-or-inferred basis, and every listed unknown.
+
+**Validates: Requirements 80.2**
+
+### Property 50: Evidence summary count matches unique verified citations
+
+*For any* list of citations attached to an answer, including lists with duplicate commit SHAs, the Evidence_Summary count SHALL equal the number of distinct SHAs in that list.
+
+**Validates: Requirements 80.4**
+
+### Error Handling
+
+- `localStorage.setItem` throwing `QuotaExceededError` on `gitkin.history.v1`: handled by Property 44's evict-and-retry-once rule; final failure shows one notice ("Couldn't save this conversation locally.") through the existing `notice` mechanism in `useVoiceChat`, and the in-memory Conversation state is kept so the current session is not disrupted.
+- Malformed or pre-Phase-14 `gitkin.history.v1` content (wrong version, wrong shape): treated as absent; the History_Store starts empty for the affected repo and does not throw.
+- `GET /repos` unreachable while computing `repoRevision` for the "Repository has changed since this answer" check: the check is skipped for that render and no error is surfaced, since this is a passive comparison, not a user-initiated action.
+- `getCommit` 404 for a citation inside a restored Conversation: the Commit Drawer shows "Evidence unavailable for this commit" instead of throwing or showing a blank drawer (Requirement 78.19).
+- A rename or delete racing a concurrent `appendTurn` for the same Conversation (rapid interaction): `appendTurn` always re-reads the current index before writing, so a delete that completes first results in `appendTurn` recreating the Conversation as new rather than throwing or silently dropping the turn.
+
+### Testing Strategy
+
+- **Property-based tests** (fast-check, matching the existing frontend convention in `storage.test.ts`'s Properties 14-17): Properties 40-50 above, each tagged `// Feature: necrocommit, Property <N>: <text>`, each run with the project's existing fast-check iteration count (minimum 100 runs), added to `src/lib/history.test.ts` and `src/lib/answerFormat.test.ts`.
+- **Unit and Testing Library tests**: HistoryPanel grouping/empty-state/rename/delete/keyboard navigation and focus trap; `useConversationHistory` wiring; the Voice_Replies_Toggle's switch semantics, default-on behavior, and stopping playback on toggle-off; the "Saved answer" marker and "Repository has changed" notice rendering; Timeline accessible-name/`aria-describedby` assertions; `useEntranceOnce` firing once per mount and not on rerender; `data-turn-origin` gating the new-message reveal; `prefers-reduced-motion` disabling the Motion_System via a matchMedia mock; StatusIndicator no longer rendering an idle mic icon; the "02" badge removal; the contrast test continuing to pass.
+- **Chromium UI checks** (`npm run test:ui`, extending `frontend/e2e/ui/`): open/close the History_Panel, create/rename/delete a Conversation, restore a Conversation and confirm zero network calls beyond `getCommit` for a citation click, toggle Voice Replies and confirm no `/tts/stream` call while off, Copy Answer and confirm the `aria-live` confirmation, and a sweep of the five viewports in Requirement 82.1 plus an automated accessibility scan (axe), all against the existing fully-mocked `/api/*` harness.
+- **Baselines**: 565 backend tests (unchanged, no backend code in this phase), 244 frontend tests in 25 files, 6 Chromium audio e2e scenarios, 30 Chromium UI checks, build passing. The release-tooling task reports observed counts against these baselines and reports the before/after production bundle size. Results are single runs on one machine and day.
+
+### Phase 14 as implemented: deviations from this design (task 87)
+
+- **One storage key.** The History_Store uses the single key `gitkin.history.v1`, holding all repositories grouped by `repo_id`, instead of one key per repository.
+- **Empty conversations are hidden.** A conversation with no turns (for example right after New chat) is not listed in the History_Panel. It is saved once its first turn completes.
+- **Stale responses are dropped.** An answer that arrives after the user switched conversation, started a new chat or changed repository is discarded and is not appended to any conversation.
+- **No exit animations.** The Motion_System animates entrances and new-turn reveals only. Closing the History_Panel, a drawer or a message has no exit animation.
+- **Button name.** The history trigger is named "History" (not "Conversation history"). The panel is a region named "Saved conversations" on desktop and a modal dialog with the same name below 900 px.
+- **Delete announcement.** The panel carries a persistent polite live region. The delete prompt is `role="alert"` and a confirmed delete announces "Deleted conversation: <title>".
+- **Copy confirmation placement.** The "Copied" text is positioned out of flow beside the action buttons so it causes no layout shift.
+- **Measured results (single run, one machine and day):** backend 565 passed, frontend 362 in 36 files, 6 Chromium audio e2e scenarios, 110 Chromium UI checks, JS bundle 211.48 kB against 190.5 kB (+11.0%).

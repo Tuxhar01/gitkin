@@ -1191,3 +1191,168 @@ This phase polishes the GitKin frontend from the frozen state at commit `c86cc41
 5. THE release tooling SHALL verify in Mocked_Chromium: a typed question producing an answer, Stop, Replay, a citation opening the drawer and Esc closing it, the Change_Action, and a reload that restores state.
 6. IF verification finds a regression, THEN THE release tooling SHALL fix the regression before the phase completes.
 7. WHEN verification passes, THE release tooling SHALL create one local git commit, SHALL NOT push, and SHALL leave `backend/.env` untracked.
+
+
+## Phase 14: Premium Product Experience, Repository-Scoped History and Release Polish (final before feature freeze)
+
+This phase changes `frontend/` only, starting from commit `fe85dd1` (565 backend tests, 244 frontend tests in 25 files, passing build, 6 passing Chromium audio e2e scenarios, 30 passing Chromium UI checks). The scope is design tokens, motion, Kin's voice presence, repository-scoped conversation history, a Voice Replies preference, answer actions, onboarding states, accessibility, performance and verification. The phase makes no change to the backend, the provider chain (`groq_120b` to `cf_120b` to `groq_20b`), routing, RAG, the verifier, repository isolation, `AudioPlayer.tsx` internals (the MediaSource queue, the watchdog or the Blob fallback), API contracts, routes, response fields, headers, env var names, `repo_id` logic, `backend/chroma_data/` or credentials. It adds no new LLM, TTS or inference call for history, titles or UI, no paid dependency and no architecture rewrite. In this phase, Design_Tokens are the reusable CSS custom properties for spacing, type scale, surface, border, radius, focus and motion; Motion_System is the set of entrance, reveal and micro-interaction animations and their tokens; Voice_Card keeps its Phase 13 meaning; History_Store is the versioned persistence layer for repository-scoped conversations; Conversation is one saved sequence of turns for one `repo_id`; History_Panel is the discoverable UI that lists, opens, renames and deletes Conversations for the active repository; Voice_Replies_Toggle is the accessible switch controlling automatic speech playback; Evidence_Summary is the short count of unique verified citations shown with an answer; and release tooling keeps its Phase 13 meaning.
+
+### Requirement 75: Design Tokens and Surgical Layout Cleanup
+
+**User Story:** As a user, I want a calmer and more compact layout with consistent visual tokens, so that the product feels deliberate and finished.
+
+#### Acceptance Criteria
+
+1. THE stylesheet SHALL define Design_Tokens for spacing, type scale, surface, border, radius and focus, and SHALL apply them in place of the equivalent literal values they replace.
+2. THE transcript scroll region, the workspace sidebar, the History_Panel and the Timeline SHALL show a thin, muted, themed scrollbar using `scrollbar-width`, `scrollbar-color` and the `::-webkit-scrollbar` family of selectors.
+3. THE Workspace SHALL reduce desktop sidebar overflow relative to the Phase 13 layout.
+4. WHEN the repository Details section expands, THE Workspace SHALL keep the voice controls visible.
+5. WHILE a repository is connected, THE Workspace SHALL show no "02" badge on the voice card.
+6. THE StatusIndicator SHALL show no idle microphone icon, and SHALL keep its listening, processing, speaking and error indicators.
+7. THE empty state SHALL fit within a 1440x900 viewport and within a 1280x720 viewport with no page scroll.
+8. THE Workspace SHALL label the voice card "Voice companion" in place of "Ask out loud".
+9. THE Workspace SHALL show no horizontal overflow and no clipped content at the viewports in Requirement 82.1.
+10. THE Workspace SHALL keep the Composer and the independent scrolling of the Conversation_Panel established in Phase 13.
+
+### Requirement 76: Motion System
+
+**User Story:** As a user, I want purposeful, restrained motion, so that the interface feels alive without being distracting.
+
+#### Acceptance Criteria
+
+1. THE Motion_System SHALL define tokens for a fast duration between 100ms and 150ms, a standard duration between 180ms and 250ms, an entrance duration between 250ms and 400ms, and a workspace duration between 350ms and 500ms, each with a named easing.
+2. WHEN the Workspace mounts for the first time, THE Motion_System SHALL run one staggered fade-and-rise entrance across the header, the headline, the repository card, the Voice_Card and the Conversation_Panel, and SHALL NOT repeat this entrance on a rerender of the same mount.
+3. WHEN a new turn is appended to the active Conversation, THE Motion_System SHALL run a one-time reveal for that turn, and SHALL NOT run this reveal for a turn restored from History_Store or sessionStorage.
+4. THE Motion_System SHALL NOT hide again any content that has already been revealed.
+5. WHILE the Conversation_Panel, the Timeline or the History_Panel has overflow content, THE Motion_System SHALL show a scroll-linked edge fade.
+6. THE Motion_System SHALL animate the starter-card hover and focus state, the button press state, the citation reveal, the Details expand and collapse, the History_Panel open and close, a conversation selection, toggle changes, the copy confirmation and the drawer enter and exit.
+7. THE Motion_System SHALL animate only `transform` and `opacity` properties, and SHALL implement no scroll hijacking, no parallax effect and no artificial delay.
+8. WHILE `prefers-reduced-motion: reduce` applies, THE Motion_System SHALL disable every animation it defines.
+9. THE Motion_System SHALL run no continuous animation inside a hidden or unmounted component.
+
+### Requirement 77: Kin's Voice Presence
+
+**User Story:** As a user, I want the voice indicator to clearly and honestly reflect what Kin is doing, so that I trust the state I see.
+
+#### Acceptance Criteria
+
+1. THE Voice_Card SHALL show a calm appearance WHILE its status is ready.
+2. THE Voice_Card SHALL show a restrained recording visualization WHILE its status is listening.
+3. THE Voice_Card SHALL show a subtle transcribing appearance WHILE its status is transcribing.
+4. THE Voice_Card SHALL show concentric rings or a rotation appearance WHILE its status is investigating.
+5. THE Voice_Card SHALL show a state-driven waveform appearance WHILE its status is speaking, and SHALL NOT claim or imply that the waveform reacts to the actual audio signal.
+6. THE Voice_Card SHALL show a concise appearance WHILE its status is error.
+7. THE Voice_Card SHALL derive every state in this requirement from the existing status value only, and SHALL show no invented progress indication.
+8. THE Voice_Card SHALL change no state logic in `useVoiceChat.ts` and no `AudioPlayer.tsx` internals.
+
+### Requirement 78: Repository-Scoped Conversation History
+
+**User Story:** As a user, I want my past conversations saved per repository and easy to find again, so that I can return to earlier answers without re-asking questions.
+
+#### Acceptance Criteria
+
+1. THE History_Store SHALL persist Conversations in a versioned localStorage model keyed so that two repositories with the same display name never share Conversations, keyed instead by `repo_id`.
+2. THE History_Store SHALL give each Conversation the fields `id`, `repoId`, `title`, `createdAt`, `updatedAt`, `turns` and an optional `repoRevision`, where `turns` reuses the existing `StoredTurn` shape and contains no audio data.
+3. THE History_Store SHALL keep at most 30 Conversations per `repo_id`, and WHEN a 31st Conversation would be created for a `repo_id`, THE History_Store SHALL evict that `repo_id`'s least-recently-updated Conversation first.
+4. THE History_Store SHALL keep at most 50 turns per Conversation, and WHEN a 51st turn would be added to a Conversation, THE History_Store SHALL evict that Conversation's oldest turn first.
+5. IF a write to the History_Store raises `QuotaExceededError`, THEN THE History_Store SHALL evict the least-recently-updated Conversation across all repositories and retry the write exactly once, and IF the retry also fails, THEN THE History_Store SHALL discard the write and show one notice without throwing.
+6. IF data read from the History_Store fails shape validation, THEN THE History_Store SHALL discard that record and SHALL continue loading the remaining valid records.
+7. WHEN the History_Store loads and an existing `gitkin.turns.<repoId>` sessionStorage record is present for a `repo_id` with no migrated Conversation yet, THE History_Store SHALL migrate that record into one Conversation for that `repo_id`.
+8. THE History_Store SHALL persist which Conversation is the active Conversation for each `repo_id`.
+9. WHEN a Conversation's title is generated, THE History_Store SHALL derive it from the first user question in that Conversation by trimming the question, collapsing internal whitespace, and truncating to about 60 characters with an ellipsis when longer, and SHALL use "New conversation" WHEN no user question exists yet, and SHALL make no LLM call to generate a title.
+10. THE Workspace SHALL show a discoverable History_Panel control, and WHEN activated, THE Workspace SHALL open a panel or drawer listing the active repository's Conversations.
+11. THE History_Panel SHALL list the active repository's Conversations newest-first, grouped into Today, Yesterday and Earlier, each showing a timestamp, and SHALL highlight the active Conversation.
+12. WHILE the active repository has no Conversations, THE History_Panel SHALL show an empty state.
+13. THE History_Panel SHALL offer a New Chat action that starts a new, empty Conversation for the active repository.
+14. THE History_Panel SHALL offer a rename action that edits a Conversation's title inline.
+15. THE History_Panel SHALL offer a delete action that requires confirmation or offers undo, and WHEN a Conversation is deleted, THE History_Store SHALL send no `DELETE` request to the backend and SHALL make no change to the repository or its ChromaDB collection.
+16. THE History_Panel SHALL support keyboard navigation, SHALL manage focus when it opens and closes, and SHALL close WHEN the user presses Escape.
+17. WHEN the Workspace reloads, THE Workspace SHALL restore the active repository's active Conversation from the History_Store.
+18. WHEN the user opens a past Conversation, THE Workspace SHALL render its stored turns with no new inference call.
+19. WHEN the user activates a citation inside a restored turn, THE Workspace SHALL open the Commit Drawer using the existing `getCommit` call, and IF the cited commit is not found, THEN THE Workspace SHALL show a graceful "evidence unavailable" message in the drawer.
+20. THE Workspace SHALL show a "Saved answer" marker with a date on every turn rendered from a restored Conversation, so that a restored answer is never presented as newly generated.
+21. WHEN a restored Conversation's `repoRevision` differs from the active repository's current commit count, THE Workspace SHALL show a "Repository has changed since this answer" notice on that Conversation.
+22. WHEN the active repository changes, THE Workspace SHALL show the History_Panel contents for the newly active repository only.
+23. WHEN the user switches the active Conversation or the active repository, THE Workspace SHALL stop audio playback, SHALL abort every in-flight request for the previous Conversation, and SHALL discard any response that arrives for a Conversation that is no longer active.
+24. THE Workspace SHALL append a completed answer to the Conversation that was active WHEN its request started, even IF a different Conversation becomes active before the answer arrives.
+25. THE History_Store SHALL show no cross-repository Conversation data, and SHALL produce no duplicate turn WHEN the user switches Conversations or repositories in rapid succession.
+26. THE Workspace SHALL send no Conversation history to any inference call, and SHALL keep the existing prompt contract unchanged.
+27. IF the Workspace reloads WHILE a request is in flight, THEN THE History_Store SHALL NOT save a partial turn for that request.
+28. THE History_Store SHALL store no credential.
+
+### Requirement 79: Voice Replies Preference
+
+**User Story:** As a user, I want to turn off automatic spoken replies while keeping manual replay available, so that I can use the product quietly when I choose to.
+
+#### Acceptance Criteria
+
+1. THE Workspace SHALL show a Voice_Replies_Toggle with switch semantics and an `aria-checked` attribute, defaulting to on, and SHALL persist its state under the key `gitkin.prefs.voiceReplies`.
+2. WHILE the Voice_Replies_Toggle is off, THE Workspace SHALL generate answers normally and SHALL make no automatic `/tts/stream` call.
+3. WHILE the Voice_Replies_Toggle is off, THE Workspace SHALL keep the manual Replay action and the microphone input fully usable.
+4. WHEN the user turns the Voice_Replies_Toggle off during audio playback, THE Workspace SHALL stop that playback.
+5. THE Workspace SHALL keep the answer text and its citations visible regardless of the Voice_Replies_Toggle state.
+6. THE Workspace SHALL implement the Voice_Replies_Toggle through an `autoSpeak` option on the existing voice chat hook, and SHALL change no `AudioPlayer.tsx` internals.
+
+### Requirement 80: Answer Actions and Evidence Presentation
+
+**User Story:** As a user, I want to copy an answer with its evidence and see how many commits support it, so that I can reuse and trust the answer quickly.
+
+#### Acceptance Criteria
+
+1. THE Workspace SHALL show a Copy Answer action next to the existing Replay action.
+2. WHEN the user activates Copy Answer, THE Workspace SHALL copy the answer text, the cited commits' short SHAs and subjects where available, each claim's documented-or-inferred basis, and the listed unknowns, as plain text, and SHALL make no API call.
+3. WHEN the copy completes, THE Workspace SHALL show an accessible confirmation through `aria-live`.
+4. THE Workspace SHALL show an Evidence_Summary stating the count of unique verified citations for an answer, and SHALL show no confidence score.
+5. THE Workspace SHALL present the question, the answer, the citations, the Timeline, the unknowns and the answer actions in a clear visual hierarchy.
+6. THE Timeline SHALL make each commit subject available to assistive technology, either through `aria-describedby` or by including the subject in the accessible name, and SHALL keep every aria-label or accessible name that an existing test asserts, or SHALL update such an assertion to match an intentional, documented change.
+
+### Requirement 81: Onboarding and Conversation States
+
+**User Story:** As a user, I want every stage of connecting a repository and starting a conversation to look and behave correctly, so that the product never seems confused about its own state.
+
+#### Acceptance Criteria
+
+1. THE Workspace SHALL show a distinct, correct appearance for the no-repository state, the checking state, the ingesting state, the connected-with-no-Conversation state, a New Chat state showing the Starter_Cards, a restored historical Conversation state, an active investigation state, and a recoverable error state.
+2. WHILE the Workspace is in the New Chat state, THE Workspace SHALL show the four existing neutral starter prompts from Requirement 71.
+3. WHILE a repository is connected, THE Workspace SHALL show no onboarding instruction left over from before ingestion.
+
+### Requirement 82: Accessibility and Responsive Layout
+
+**User Story:** As a user on any device, input method or assistive technology, I want the interface to remain usable and navigable, so that nobody is blocked by the new features.
+
+#### Acceptance Criteria
+
+1. THE Workspace SHALL render without horizontal page overflow and without clipped or covered controls at 1920x1080, 1440x900, 1280x720, 768x1024 and 390x844.
+2. THE Workspace SHALL keep keyboard navigation and visible focus indicators across the Workspace, including the History_Panel and its items.
+3. WHEN a drawer or the History_Panel opens, THE Workspace SHALL trap focus inside it, and WHEN it closes, THE Workspace SHALL return focus to the control that opened it.
+4. THE Workspace SHALL show every confirmation message, including the copy confirmation and the delete confirmation, in an accessible manner.
+5. AN automated accessibility scan of the Workspace SHALL report no serious or critical issue.
+6. THE Motion_System SHALL cause no layout shift, and THE Workspace SHALL show no competing fixed element, at the viewports in criterion 1.
+
+### Requirement 83: Performance
+
+**User Story:** As a user, I want the new features to stay fast and light, so that the product does not feel heavier than before.
+
+#### Acceptance Criteria
+
+1. THE Workspace SHALL make no additional LLM call and no additional TTS call, and SHALL send no additional token to any provider, as a result of the features in this phase.
+2. THE History_Store SHALL write to persistent storage WHEN a turn completes and WHEN a Conversation is renamed or deleted, and SHALL NOT write on every render.
+3. THE Workspace SHALL remove every observer, event listener and timer it adds WHEN the owning component unmounts or the owning effect reruns.
+4. THE release tooling SHALL report the production JavaScript bundle size before and after this phase, and SHALL target growth of less than about 15%.
+
+### Requirement 84: Verification and Documentation
+
+**User Story:** As a maintainer, I want evidence that the premium experience works, performs and documents itself correctly, so that the release is trustworthy before feature freeze.
+
+#### Acceptance Criteria
+
+1. THE test suite SHALL add vitest tests, using property-based tests where the logic under test is pure, covering the History_Store bounds, migration, malformed-data handling, quota-failure handling, per-`repo_id` isolation including repositories that share a display name, and title generation.
+2. THE test suite SHALL add vitest tests covering the History_Panel's listing, grouping, New Chat, rename, delete and keyboard navigation.
+3. THE test suite SHALL add vitest tests covering stale-response discarding, rapid Conversation and repository switching, and playback behaviour during a switch.
+4. THE test suite SHALL add vitest tests covering the Voice_Replies_Toggle, Copy Answer, the Evidence_Summary, reduced-motion behaviour and the entrance-once behaviour from Requirement 76.2 and 76.3.
+5. THE release tooling SHALL extend the Chromium UI check harness with History_Panel, Voice_Replies_Toggle, motion and responsive checks across the five viewports in Requirement 82.1, together with an automated accessibility scan.
+6. THE release tooling SHALL capture BEFORE screenshots before any Phase 14 change and AFTER screenshots after this phase, for the initial workspace, a connected repository, the Voice_Card states, the History_Panel, an active Conversation, a multi-commit answer, the Commit Forensics drawer, and a mobile viewport.
+7. WHERE a short recording of the Motion_System is practical, THE release tooling SHALL capture one, and SHALL keep it out of version control unless it is small.
+8. THE release tooling SHALL run `npm test`, `npm run build`, `npm run test:e2e`, `npm run test:ui` and the backend `pytest` once, and SHALL report counts against the baselines of 565 backend tests, 244 frontend tests in 25 files, 6 Chromium audio e2e scenarios and 30 Chromium UI checks.
+9. THE release tooling SHALL update the README, `SUBMISSION.md` and the steering files to match the implementation delivered in this phase, and SHALL create one local git commit with no push.
+10. THE release tooling's final report SHALL distinguish mocked tests, real-browser tests and live inference, and SHALL state that no live inference was performed for this phase.

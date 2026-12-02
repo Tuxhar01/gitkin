@@ -24,8 +24,9 @@
   border-radius: var(--radius-sm, 9px);
   cursor: pointer;
   transition:
-    background 0.15s var(--ease, ease),
-    border-color 0.15s var(--ease, ease);
+    transform var(--dur-std) var(--ease-standard),
+    background-color var(--dur-std) var(--ease-standard),
+    border-color var(--dur-std) var(--ease-standard);
 }
 
 .starter-card__category {
@@ -44,6 +45,13 @@
 
 .starter-card:hover:not(:disabled) {
   background: var(--surface-hover, #1d1a26);
+  border-color: var(--border-accent, rgba(161, 138, 226, 0.38));
+}
+
+/* Hover and keyboard focus: a border tint (above) and a 2px lift. */
+.starter-card:hover:not(:disabled),
+.starter-card:focus-visible:not(:disabled) {
+  transform: translateY(-2px);
   border-color: var(--border-accent, rgba(161, 138, 226, 0.38));
 }
 

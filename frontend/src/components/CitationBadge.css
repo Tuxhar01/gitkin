@@ -27,8 +27,8 @@
   border-radius: 5px;
   user-select: none;
   transition:
-    background 0.15s var(--ease),
-    border-color 0.15s var(--ease);
+    background-color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard);
 }
 
 a.citation-badge {
@@ -71,10 +71,10 @@ button.citation-badge--copy-mini {
   border-top-left-radius: 0;
   border-bottom-left-radius: 0;
   font-size: 0.75em;
+  /* The copy button is revealed by a fade; its width changes at once (no layout animation). */
   transition:
-    max-width 0.15s var(--ease),
-    opacity 0.15s var(--ease),
-    background 0.15s var(--ease);
+    opacity var(--dur-fast) var(--ease-standard),
+    background-color var(--dur-fast) var(--ease-standard);
 }
 
 .citation-badge-group:hover button.citation-badge--open,
@@ -116,7 +116,7 @@ button.citation-badge:hover {
 }
 
 button.citation-badge:active {
-  transform: translateY(1px);
+  transform: scale(0.98);
 }
 
 .citation-badge--copied {

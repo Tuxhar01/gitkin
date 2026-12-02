@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
-import { getCommit } from "../api/client";
+import { ApiError, getCommit } from "../api/client";
 import type { CommitDetail, DiffFile } from "../api/client";
 import "./CommitDrawer.css";
 
@@ -27,6 +27,9 @@ type LoadState =
   | { kind: "loading" }
   | { kind: "error"; message: string }
   | { kind: "ready"; detail: CommitDetail };
+
+/** Shown when the commit is gone (404), e.g. for a citation in a restored conversation. */
+export const EVIDENCE_UNAVAILABLE = "Evidence for this commit is no longer available.";
 
 const LINE_PREFIX = { add: "+", del: "-", ctx: " " } as const;
 
@@ -124,7 +127,12 @@ export default function CommitDrawer({ open, repoId, sha, turnId, onClose }: Com
         if (err instanceof DOMException && err.name === "AbortError") return;
         setState({
           kind: "error",
-          message: err instanceof Error ? err.message : "Could not load this commit.",
+          message:
+            err instanceof ApiError && err.status === 404
+              ? EVIDENCE_UNAVAILABLE
+              : err instanceof Error
+                ? err.message
+                : "Could not load this commit.",
         });
       });
     return () => controller.abort();
@@ -188,6 +196,7 @@ export default function CommitDrawer({ open, repoId, sha, turnId, onClose }: Com
       <div
         ref={panelRef}
         className="commit-drawer"
+        data-state="open"
         role="dialog"
         aria-modal="true"
         aria-labelledby="commit-drawer-title"
@@ -221,7 +230,7 @@ export default function CommitDrawer({ open, repoId, sha, turnId, onClose }: Com
           </div>
         </header>
 
-        <div className="commit-drawer__body" aria-busy={state.kind === "loading"}>
+        <div className="commit-drawer__body gk-scroll" aria-busy={state.kind === "loading"}>
           {state.kind === "loading" && (
             <p className="commit-drawer__status" role="status">
               Loading commit…

@@ -30,23 +30,20 @@
   outline: none;
   isolation: isolate;
   transition:
-    transform 0.18s var(--ease),
-    box-shadow 0.25s var(--ease),
-    border-color 0.25s var(--ease),
-    color 0.25s var(--ease);
+    transform var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-std) var(--ease-standard),
+    color var(--dur-std) var(--ease-standard);
 }
 
+/* Ready: calm and static. Hover is a subtle lift only. */
 .mic-recorder__button:hover:not(.mic-recorder__button--disabled) {
-  transform: translateY(-1px) scale(1.03);
+  transform: translateY(-1px) scale(1.02);
   border-color: rgba(196, 181, 253, 0.6);
   color: #fff;
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.14) inset,
-    0 0 0 6px rgba(161, 138, 226, 0.12);
 }
 
 .mic-recorder__button:active:not(.mic-recorder__button--disabled) {
-  transform: scale(0.95);
+  transform: scale(0.98);
 }
 
 .mic-recorder__button:focus-visible {
@@ -66,19 +63,19 @@
     0 0 0 6px rgba(161, 138, 226, 0.2);
 }
 
-/* Listening: the orb breathes (transform only), on top of the rings. */
+/* Listening: the orb breathes very slightly (transform only) inside one ring pulse. */
 @keyframes mic-listening {
   0%,
   100% {
     transform: scale(1);
   }
   50% {
-    transform: scale(1.05);
+    transform: scale(1.03);
   }
 }
 
 .mic-recorder__button--recording:not(:active) {
-  animation: mic-listening 1.8s ease-in-out infinite;
+  animation: mic-listening 2.4s ease-in-out infinite;
 }
 
 .mic-recorder__button--disabled {
@@ -100,64 +97,59 @@
   pointer-events: none;
 }
 
-/* Three staggered rings: the span itself plus ::before and ::after. */
+/* Listening: one restrained ring (the span only exists while recording). */
 @keyframes mic-ring {
   0% {
     transform: scale(1);
-    opacity: 0.65;
+    opacity: 0.5;
   }
   100% {
-    transform: scale(2.1);
+    transform: scale(1.7);
     opacity: 0;
   }
 }
 
-.mic-recorder__pulse,
-.mic-recorder__pulse::before,
-.mic-recorder__pulse::after {
+.mic-recorder__pulse {
   position: absolute;
   inset: -1px;
-  border-radius: 50%;
-  border: 1.5px solid rgba(196, 181, 253, 0.75);
-  pointer-events: none;
-  animation: mic-ring 2.1s cubic-bezier(0.2, 0.6, 0.35, 1) infinite;
-}
-
-.mic-recorder__pulse {
   z-index: -1;
+  border-radius: 50%;
+  border: 1.5px solid rgba(196, 181, 253, 0.6);
+  pointer-events: none;
+  animation: mic-ring 2.4s cubic-bezier(0.2, 0.6, 0.35, 1) infinite;
 }
 
-.mic-recorder__pulse::before,
-.mic-recorder__pulse::after {
-  content: "";
-  inset: -1.5px;
+/* Transcribing: the orb breathes in opacity only. Driven by the parent's data-status. */
+@keyframes mic-breathe {
+  0%,
+  100% {
+    opacity: 0.75;
+  }
+  50% {
+    opacity: 0.45;
+  }
 }
 
-.mic-recorder__pulse::before {
-  animation-delay: 0.7s;
+[data-status="transcribing"] .mic-recorder__button--disabled {
+  animation: mic-breathe 1.8s ease-in-out infinite;
 }
 
-.mic-recorder__pulse::after {
-  animation-delay: 1.4s;
-}
-
-/* Processing: a thin arc turns around the orb (transform only), driven by the parent's data-status. */
+/* Investigating: a slow arc turns around a faint static track (transform only). */
 @keyframes mic-arc {
   to {
     transform: rotate(360deg);
   }
 }
 
-[data-status="transcribing"] .mic-recorder__button::after,
 [data-status="investigating"] .mic-recorder__button::after {
   content: "";
   position: absolute;
   inset: -8px;
   border-radius: 50%;
-  border: 2px solid transparent;
+  border: 2px solid rgba(196, 181, 253, 0.14);
   border-top-color: rgba(196, 181, 253, 0.85);
   pointer-events: none;
-  animation: mic-arc 1.2s linear infinite;
+  animation: mic-arc 1.8s linear infinite;
 }
 
 [data-status="transcribing"] .mic-recorder__button--disabled,
@@ -180,11 +172,14 @@
 }
 
 .mic-recorder__button--recording + .mic-recorder__label {
+  margin-top: 6px; /* clears the listening ring */
   color: var(--accent-3, #c4b5fd);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-status="transcribing"] .mic-recorder__button::after,
+  [data-status="transcribing"] .mic-recorder__button--disabled {
+    animation: none;
+  }
   [data-status="investigating"] .mic-recorder__button::after {
     animation: none;
     transform: rotate(45deg);
@@ -198,9 +193,5 @@
     animation: none;
     transform: scale(1.18);
     opacity: 0.6;
-  }
-  .mic-recorder__pulse::before,
-  .mic-recorder__pulse::after {
-    display: none;
   }
 }

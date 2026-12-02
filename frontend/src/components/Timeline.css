@@ -74,8 +74,8 @@
   border-radius: var(--radius-sm, 9px);
   cursor: pointer;
   transition:
-    background 0.15s var(--ease, ease),
-    border-color 0.15s var(--ease, ease);
+    background-color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard);
 }
 
 .timeline__node:hover {

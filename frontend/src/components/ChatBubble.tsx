@@ -1,6 +1,7 @@
 import { forwardRef } from "react";
 import CitationBadge from "./CitationBadge";
 import type { CitedCommit } from "../api/client";
+import { evidenceSummary } from "../lib/answerFormat";
 import "./ChatBubble.css";
 
 // ---------------------------------------------------------------------------
@@ -22,8 +23,17 @@ export interface ChatBubbleProps {
   replayReady?: boolean;
   /** Opens the commit drawer when a citation badge is activated. */
   onCitationActivate?: (sha: string) => void;
-  /** Extra content rendered under the ghost's text (e.g. a Timeline). */
+  /** Answer status (answered | partial | unknown | not_ingested); refusals hide the evidence summary. */
+  status?: string;
+  /** Extra actions shown next to Replay (e.g. Copy). */
+  actions?: React.ReactNode;
+  /** Extra content rendered under the actions row (e.g. a Timeline). */
   children?: React.ReactNode;
+  /**
+   * "new" for a turn added in this session: it gets the one-time reveal. Leave it undefined for
+   * restored or rehydrated turns, which render without animation.
+   */
+  turnOrigin?: "new";
 }
 
 // ---------------------------------------------------------------------------
@@ -76,16 +86,17 @@ function parseGhostText(
  * Requirements: 3.3, 3.4
  */
 const ChatBubble = forwardRef<HTMLDivElement, ChatBubbleProps>(function ChatBubble(
-  { userText, ghostText, repoBaseUrl, citations = [], onReplay, replayReady = true, onCitationActivate, children },
+  { userText, ghostText, repoBaseUrl, citations = [], onReplay, replayReady = true, onCitationActivate, status, actions, children, turnOrigin },
   ref,
 ) {
+  const summary = evidenceSummary(citations, status);
   const messages = new Map(
     citations.filter((c) => c.message).map((c) => [c.sha, c.message as string]),
   );
   const ghostNodes = parseGhostText(ghostText, repoBaseUrl, messages, onCitationActivate);
 
   return (
-    <div className="chat-bubble" ref={ref}>
+    <div className="chat-bubble" ref={ref} data-turn-origin={turnOrigin}>
       <div className="chat-bubble__turn chat-bubble__turn--user">
         <div className="chat-bubble__bubble chat-bubble__bubble--user">
           <p className="chat-bubble__text">
@@ -109,23 +120,33 @@ const ChatBubble = forwardRef<HTMLDivElement, ChatBubbleProps>(function ChatBubb
               <em className="chat-bubble__muted">(Kin answered only in sound)</em>
             )}
           </p>
-          {children}
-          {onReplay && (
+          {(onReplay || actions || summary) && (
             <div className="chat-bubble__actions">
-              <button
-                type="button"
-                className="chat-bubble__replay"
-                onClick={onReplay}
-                disabled={!replayReady}
-                aria-label="Replay Kin's answer"
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                  <path d="M8 5v14l11-7z" />
-                </svg>
-                {replayReady ? "Replay" : "Capturing voice…"}
-              </button>
+              {summary && (
+                <span className="chat-bubble__evidence" data-testid="evidence-summary">
+                  {summary}
+                </span>
+              )}
+              <div className="chat-bubble__action-group">
+                {onReplay && (
+                  <button
+                    type="button"
+                    className="chat-bubble__replay"
+                    onClick={onReplay}
+                    disabled={!replayReady}
+                    aria-label="Replay Kin's answer"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                      <path d="M8 5v14l11-7z" />
+                    </svg>
+                    {replayReady ? "Replay" : "Capturing voice…"}
+                  </button>
+                )}
+                {actions}
+              </div>
             </div>
           )}
+          {children}
         </div>
       </div>
     </div>

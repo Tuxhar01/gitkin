@@ -4,6 +4,7 @@ Nothing here has been pushed for you. The remote `origin` is `https://github.com
 
 ## Pre-push checklist
 
+- [x] Phase 14 counts (task 87, single run on one machine): backend 565 passed (unchanged), frontend 362 passed in 36 files, `npm run build` passes (JS 211.48 kB, 66.88 kB gzip, +11.0% over the 190.5 kB Phase 13 baseline), Chromium audio e2e 6 of 6, Chromium UI checks 110 of 110 (all `/api/*` mocked, no live inference). Axe reports 0 serious or critical issues on the empty, connected, conversation, history-open, drawer-open and mobile states.
 - [x] Phase 12 (browser audio fix, task 77): backend 565 passed, frontend 220 passed in 22 files, `npm run build` passes. Real Chromium (Playwright, headless, ffmpeg sine-wave MP3 fixtures, no LLM calls): 6 of 6 scenarios passed (single play, consecutive plays, stop then replay, rapid double play, slow chunked stream, MediaSource removed with Blob fallback), with no appendBuffer, SourceBuffer or InvalidStateError console errors. Single run on one machine. Only Chromium was tested (not Firefox or Safari), and the harness does not exercise the full app or the real `/tts/stream`.
 - [x] Final counts (task 74, Phase 11): backend 565 passed, frontend 179 passed in 18 files, `npm run build` passes (JS 186.26 kB, 59.21 kB gzip).
 - [ ] `git status` is clean and `git log origin/main..main` lists only the commits you intend to publish.
@@ -128,4 +129,5 @@ Test-Path "$tmp\.kiro"                   # expect True
 Remove-Item -Recurse -Force $tmp
 ```
 
+- Phase 14 product experience (repository-scoped history, motion, voice replies toggle, Copy answer, evidence summary): frontend only. History is stored in this browser's `localStorage` (`gitkin.history.v1`), holds repository-derived text, does not sync across devices and is never sent to inference. See the README section "Product experience (Phase 14)". Mocked tests, real-browser tests and live inference are separate: vitest is mocked, the Chromium checks run the real app in a real browser with every `/api/*` call mocked, and no live inference was performed.
 - Phase 13 UI polish: consistent repository states, persistent composer, centered mic, starter cards; verified by `npm run test:ui` (mocked Chromium, axe, before/after samples in `docs/screenshots/`).

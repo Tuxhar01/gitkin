@@ -150,13 +150,37 @@ function toTurn(answer: RAGAnswer, userText: string, repoId: string | null): Voi
 // Hook
 // ---------------------------------------------------------------------------
 
+/** Where a turn started. Captured when the turn begins and handed to `onTurnComplete`. */
+export interface TurnOrigin {
+  conversationId: string | null;
+  repoId: string | null;
+}
+
+export interface VoiceChatOptions {
+  /** Conversation the next turn belongs to. Read when a turn starts, not when it ends. */
+  conversationId?: string | null;
+  /**
+   * Called once when a turn finishes with a final answer, before speech starts.
+   * Never called for a cancelled, stale or failed turn, so partial turns are never reported.
+   */
+  onTurnComplete?: (turn: VoiceTurn, origin: TurnOrigin) => void;
+  /**
+   * Speak a finished answer automatically (default true). When false, no speech request is made
+   * after an answer and the status goes straight to idle. Read when the answer arrives.
+   * Manual replay is unaffected.
+   */
+  autoSpeak?: boolean;
+}
+
 /**
  * @param audioPlayerRef  Ref to the AudioPlayer used for playback.
  * @param repoId          Active repository; changing it cancels the in-flight turn.
+ * @param options         Conversation id and completion callback (see VoiceChatOptions).
  */
 export function useVoiceChat(
   audioPlayerRef?: React.RefObject<AudioPlayerHandle | null>,
   repoId?: string | null,
+  options?: VoiceChatOptions,
 ): VoiceChatState {
   const [status, setStatus] = useState<VoiceStatus>("idle");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -173,6 +197,12 @@ export function useVoiceChat(
   repoIdRef.current = repoId;
   const statusRef = useRef<VoiceStatus>("idle");
   statusRef.current = status;
+  const conversationIdRef = useRef<string | null>(options?.conversationId ?? null);
+  conversationIdRef.current = options?.conversationId ?? null;
+  const onTurnCompleteRef = useRef(options?.onTurnComplete);
+  onTurnCompleteRef.current = options?.onTurnComplete;
+  const autoSpeakRef = useRef(options?.autoSpeak ?? true);
+  autoSpeakRef.current = options?.autoSpeak ?? true;
 
   const stopAudio = useCallback(() => {
     audioPlayerRef?.current?.stop();
@@ -195,7 +225,11 @@ export function useVoiceChat(
     const gen = generationRef.current;
     setErrorMessage(null);
     setNotice(null);
-    return { gen, ctrl, isCurrent: () => generationRef.current === gen };
+    const origin: TurnOrigin = {
+      conversationId: conversationIdRef.current,
+      repoId: repoIdRef.current ?? null,
+    };
+    return { gen, ctrl, origin, isCurrent: () => generationRef.current === gen };
   }, [cancelCurrent]);
 
   const setError = useCallback((err: unknown) => {
@@ -216,7 +250,7 @@ export function useVoiceChat(
     async (
       text: string,
       turnId: string | null,
-      turn: { gen: number; ctrl: AbortController; isCurrent: () => boolean },
+      turn: { gen: number; ctrl: AbortController; origin?: TurnOrigin; isCurrent: () => boolean },
     ) => {
       const spoken = speechText(text);
       if (!spoken) {
@@ -265,7 +299,7 @@ export function useVoiceChat(
   const answerQuestion = useCallback(
     async (
       question: string,
-      turn: { gen: number; ctrl: AbortController; isCurrent: () => boolean },
+      turn: { gen: number; ctrl: AbortController; origin?: TurnOrigin; isCurrent: () => boolean },
     ) => {
       setStatus("investigating");
       let answer: RAGAnswer;
@@ -278,8 +312,20 @@ export function useVoiceChat(
       }
       if (!turn.isCurrent()) return;
 
-      const record = toTurn(answer, question, repoIdRef.current ?? null);
+      const record = toTurn(answer, question, turn.origin?.repoId ?? repoIdRef.current ?? null);
+      const speakNow = autoSpeakRef.current;
+      if (!speakNow) record.audioState = "none";
       setTurns((prev) => [...prev, record]);
+      try {
+        onTurnCompleteRef.current?.(record, turn.origin ?? { conversationId: null, repoId: record.repoId });
+      } catch {
+        // Saving a turn must never break the conversation.
+      }
+      if (!speakNow) {
+        // Voice replies are off: no /tts/stream call, no notice. The answer stays as text.
+        setStatus("idle");
+        return;
+      }
       await speakAndPlay(answer.text, record.turnId, turn);
     },
     [setError, speakAndPlay],

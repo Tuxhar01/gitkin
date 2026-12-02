@@ -22,6 +22,7 @@ GitKin lets a user question a Git repository's history by voice or text. Tagline
 - If the optional LLM fallback is configured (`LLM_FALLBACK_*`), that provider receives the same system prompt, question text and retrieved commit or diff excerpts as Groq, only after a transient Groq error. It never receives audio. Its output goes through the same evidence verifier.
 - edge-tts sends answer text to Microsoft's Edge online TTS service.
 - `REPO_ALLOWED_ROOTS` optionally restricts which folders `/ingest` may read.
+- Conversation history (Phase 14) lives only in this browser's `localStorage` under `gitkin.history.v1`. It holds repository-derived text (questions, answers, commit subjects and excerpts) and no credentials, does not sync across devices and is never sent to any provider. Deleting a conversation removes only that browser copy, never the repository or the index. The Voice replies preference is `gitkin.prefs.voiceReplies`.
 
 ### Wordmark colours (Phase 8)
 - G lavender `#A18AE2`; K vertical gradient `#EEEAF7` to `#9478D9`; "Git" white `#F5F5F7`; "Kin" lavender `#A18AE2`. The Phase 5 G and K path geometry is unchanged and has not been checked against the approved artwork.

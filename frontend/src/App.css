@@ -75,7 +75,7 @@
   color: var(--text);
   white-space: nowrap;
   min-width: 0;
-  transition: border-color 0.25s var(--ease), color 0.25s var(--ease);
+  transition: border-color var(--dur-std) var(--ease-standard), color var(--dur-std) var(--ease-standard);
 }
 
 .repo-pill__dot {
@@ -147,7 +147,8 @@
   color: var(--text-muted);
   text-decoration: none;
   white-space: nowrap;
-  transition: color 0.2s var(--ease), border-color 0.2s var(--ease), background 0.2s var(--ease);
+  transition: color var(--dur-fast) var(--ease-standard), border-color var(--dur-fast) var(--ease-standard),
+    background-color var(--dur-fast) var(--ease-standard);
 }
 
 .kiro-badge:hover {
@@ -204,6 +205,13 @@
   gap: 2px;
 }
 
+/* Onboarding intro: one line of copy on desktop keeps the empty state on one screen. */
+@media (min-width: 900px) {
+  .app__subtitle {
+    max-width: 90ch;
+  }
+}
+
 .workspace__intro--compact .app__title {
   font-size: 22px;
 }
@@ -230,9 +238,40 @@
 .workspace__rail {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-3);
   max-height: 100%;
+  min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
+  /* Room for the scrollbar so card borders are never clipped. */
+  padding-right: 2px;
+}
+
+/* Desktop: the page fills the viewport exactly. The grid takes what the intro leaves,
+   the rail and transcript scroll on their own, and the page itself never scrolls. */
+@media (min-width: 900px) {
+  .app {
+    height: 100vh;
+    height: 100dvh;
+  }
+
+  .workspace {
+    min-height: 0;
+    padding: var(--space-6) var(--space-6) var(--space-5);
+    gap: var(--space-4);
+  }
+
+  .workspace__grid {
+    flex: 1 1 0;
+    min-height: 460px;
+    height: auto;
+    align-items: stretch;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .transcript {
+    height: auto;
+  }
 }
 
 /* ---- Card surface ---- */
@@ -243,13 +282,10 @@
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow-card);
-  padding: 20px;
+  padding: var(--space-4) var(--space-5);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
-  transition:
-    border-color 0.25s var(--ease),
-    box-shadow 0.25s var(--ease),
-    transform 0.25s var(--ease);
+  transition: border-color var(--dur-std) var(--ease-standard);
 }
 
 /* Hairline highlight along the top edge */
@@ -279,7 +315,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 14px;
+  margin-bottom: var(--space-3);
 }
 
 .card__step {
@@ -334,7 +370,7 @@
   background: var(--inset);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  transition: border-color 0.2s var(--ease);
+  transition: border-color var(--dur-fast) var(--ease-standard);
 }
 
 .ingest-panel__input::placeholder {
@@ -370,16 +406,11 @@
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition: filter 0.2s var(--ease), transform 0.1s var(--ease), box-shadow 0.2s var(--ease);
 }
 
+/* Hover: a lighter fill (no filter, no animated shadow). Lift and press come from style.css. */
 .ingest-panel__button:hover:not(:disabled) {
-  filter: brightness(1.08);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.2) inset, 0 10px 24px -8px var(--accent-glow);
-}
-
-.ingest-panel__button:active:not(:disabled) {
-  transform: translateY(1px);
+  background: linear-gradient(180deg, #9a72f8 0%, #7747e6 100%);
 }
 
 .ingest-panel__button:disabled {
@@ -449,15 +480,15 @@
 }
 
 .ingest-panel__feedback {
-  margin-top: 12px;
-  padding: 12px;
+  margin-top: var(--space-3);
+  padding: var(--space-3);
   border-radius: var(--radius-sm);
   font-size: 12.5px;
   line-height: 1.5;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  animation: rise-in 0.35s var(--ease) both;
+  gap: var(--space-2);
+  animation: rise-in var(--dur-enter) var(--ease-out) both;
 }
 
 .ingest-panel__feedback--success {
@@ -536,13 +567,13 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 14px;
-  padding: 22px 16px 18px;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-3) var(--space-3);
   border-radius: var(--radius-sm);
   background: var(--inset);
   border: 1px solid var(--border);
   text-align: center;
-  transition: border-color 0.25s var(--ease);
+  transition: border-color var(--dur-std) var(--ease-standard);
 }
 
 .voice-panel__controls .status-indicator {
@@ -585,6 +616,25 @@
 .ingest-panel__change:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* Details stay short and scroll inside, so the voice card below never leaves the rail. */
+.ingest-details {
+  max-height: 104px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ingest-details[hidden] {
+  display: none;
+}
+
+/* Details expansion: an opacity and transform reveal (no height animation, so nothing below
+   reflows during the motion). Collapsing is immediate. */
+.ingest-details:not([hidden]) {
+  animation: gk-rise var(--dur-std) var(--ease-out) backwards;
 }
 
 .ingest-panel__summary + .ingest-panel__form {
@@ -766,7 +816,7 @@
     bottom: 0;
     z-index: 30;
     margin: 0;
-    padding: 0 14px calc(12px + env(safe-area-inset-bottom, 0px));
+    padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px));
     border-top: 1px solid var(--border-strong);
     border-radius: 0;
     display: flex;
@@ -811,4 +861,20 @@
 .kiro-badge:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* ---- Voice replies switch under the voice controls ---- */
+.voice-panel .voice-toggle {
+  margin-top: var(--space-3, 12px);
+}
+
+/* Reduced motion: the global rule in style.css already forces ~0 duration; these also stop the loops. */
+@media (prefers-reduced-motion: reduce) {
+  .repo-pill--busy .repo-pill__dot,
+  .ingest-panel__button--loading,
+  .ingest-panel__feedback,
+  .ingest-details:not([hidden]),
+  .app[data-entrance="run"] [data-enter] {
+    animation: none;
+  }
 }

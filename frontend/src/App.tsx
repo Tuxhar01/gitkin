@@ -20,13 +20,21 @@ import TypedInput from "./components/TypedInput";
 import StatusIndicator from "./components/StatusIndicator";
 import StarterQuestions from "./components/StarterQuestions";
 import { listRepos, type CitedCommit } from "./api/client";
-import { useVoiceChat, type VoiceTurn } from "./hooks/useVoiceChat";
+import HistoryPanel, { formatSavedDate } from "./components/HistoryPanel";
+import { useConversationHistory } from "./hooks/useConversationHistory";
+import { useNarrowViewport } from "./hooks/useNarrowViewport";
+import { useEntranceOnce } from "./hooks/useEntranceOnce";
+import { useScrollEdges } from "./hooks/useScrollEdges";
+import { useVoiceChat, type TurnOrigin, type VoiceTurn } from "./hooks/useVoiceChat";
+import CopyAnswerButton from "./components/CopyAnswerButton";
+import VoiceRepliesToggle from "./components/VoiceRepliesToggle";
+import { formatAnswerForCopy } from "./lib/answerFormat";
+import { getConversation } from "./lib/history";
+import { loadVoiceReplies, saveVoiceReplies } from "./lib/prefs";
 import {
   loadActiveRepo,
-  loadTurns,
   resolveActiveRepo,
   saveActiveRepo,
-  saveTurns,
   type StoredTurn,
 } from "./lib/storage";
 import {
@@ -274,7 +282,7 @@ function RepoStatusPill({ repo, view }: { repo: RepoState; view: RepoView }) {
 
 function TopBar({ repo, view }: { repo: RepoState; view: RepoView }) {
   return (
-    <header className="topbar">
+    <header className="topbar" data-enter="0">
       <div className="topbar__inner">
         <div className="topbar__brand">
           <Logo variant="wordmark" size={24} className="topbar__logo" />
@@ -422,7 +430,7 @@ function IngestPanel({ repo, view, onRepoChange }: IngestPanelProps) {
         : "Repository";
 
   return (
-    <section className="card ingest-panel" aria-label="Ingest repository">
+    <section className="card ingest-panel" aria-label="Ingest repository" data-enter="2">
       <div className="card__header">
         {view === "none" && (
           <span className="card__step" aria-hidden="true">01</span>
@@ -448,7 +456,7 @@ function IngestPanel({ repo, view, onRepoChange }: IngestPanelProps) {
               Details
             </button>
           </div>
-          <div id={detailsId} hidden={!detailsOpen}>
+          <div id={detailsId} className="ingest-details gk-scroll" hidden={!detailsOpen}>
             {stats ? (
               <dl className="ingest-stats">
                 <div className="ingest-stats__item">
@@ -554,6 +562,9 @@ function IngestPanel({ repo, view, onRepoChange }: IngestPanelProps) {
 // ---------------------------------------------------------------------------
 
 export default function App() {
+  // One-time workspace entrance: true only for the first moments of this mount.
+  const entering = useEntranceOnce();
+  const transcriptScrollRef = useScrollEdges();
   // AudioPlayer imperative handle.
   const audioPlayerRef = useRef<AudioPlayerHandle>(null);
 
@@ -564,9 +575,57 @@ export default function App() {
   const [validating, setValidating] = useState(() => loadActiveRepo() !== null);
   const repoView = deriveRepoView(repo, validating);
   const activeRepoId = repo.kind === "ingested" ? repo.repoId : null;
+  const commitCount = repo.kind === "ingested" ? repo.commits : null;
 
+  // Repository-scoped conversation history (History_Store). It restores or starts the
+  // active conversation whenever the repository changes.
+  const history = useConversationHistory(activeRepoId, commitCount);
+  const { append: appendToHistory } = history;
+  const activeRepoRef = useRef<string | null>(activeRepoId);
+  activeRepoRef.current = activeRepoId;
+  const commitCountRef = useRef<number | null>(commitCount);
+  commitCountRef.current = commitCount;
+  const [saveNotice, setSaveNotice] = useState<string | null>(null);
+
+  // A finished answer is stored in the conversation that was active when its request started.
+  // Stale answers never get here (the hook drops them), and pending, partial and
+  // not-ingested turns are never stored.
+  const handleTurnComplete = useCallback(
+    (turn: VoiceTurn, origin: TurnOrigin) => {
+      if (origin.conversationId === null || origin.repoId === null) return;
+      if (turn.repoId !== origin.repoId) return;
+      if (turn.status === "not_ingested" || turn.ghostText.startsWith(NOT_INGESTED_PREFIX)) return;
+      const revision = origin.repoId === activeRepoRef.current ? commitCountRef.current : null;
+      const failure = appendToHistory(
+        origin.repoId,
+        origin.conversationId,
+        toStoredTurn(turn, origin.repoId),
+        revision,
+      );
+      setSaveNotice(failure !== null && failure !== "not_found" ? "Couldn't save this conversation locally." : null);
+    },
+    [appendToHistory],
+  );
+
+  const conversationId =
+    history.active !== null && history.active.repoId === activeRepoId ? history.activeId : null;
+  // Voice replies preference: read once from localStorage, saved on every change.
+  const [voiceReplies, setVoiceReplies] = useState<boolean>(loadVoiceReplies);
   const { status, errorMessage, notice, turns, onBlobReady, askTyped, stop, replay, hydrate } =
-    useVoiceChat(audioPlayerRef, activeRepoId);
+    useVoiceChat(audioPlayerRef, activeRepoId, {
+      conversationId,
+      onTurnComplete: handleTurnComplete,
+      autoSpeak: voiceReplies,
+    });
+  const handleVoiceRepliesChange = useCallback(
+    (next: boolean) => {
+      setVoiceReplies(next);
+      saveVoiceReplies(next);
+      // Turning replies off while Kin is speaking stops the playback; the text stays.
+      if (!next && status === "speaking") stop();
+    },
+    [status, stop],
+  );
 
   // On load, restore the saved repository only if GET /repos still lists it.
   // A failure here is silent: the app behaves as if nothing was saved.
@@ -606,20 +665,28 @@ export default function App() {
     if (activeRepoId !== null) saveActiveRepo(activeRepoId);
   }, [activeRepoId]);
 
-  // Show only the active repository's turns. Layout effect so the previous
-  // repository's turns are never painted under the new one.
+  // Show the active conversation's stored turns. Layout effect so the previous repository's
+  // or conversation's turns are never painted. Hydrating also aborts anything in flight and
+  // stops playback, and it makes no inference or speech call. `restoredAt` remembers which
+  // turns came from storage so they get the "Saved answer" marker.
+  const [restoredAt, setRestoredAt] = useState<ReadonlyMap<string, number>>(() => new Map());
+  const historyActiveId = history.activeId;
   useLayoutEffect(() => {
-    hydrate(activeRepoId === null ? [] : loadTurns(activeRepoId).map(fromStoredTurn));
-  }, [activeRepoId, hydrate]);
+    const stored =
+      activeRepoId !== null && historyActiveId !== null
+        ? (getConversation(activeRepoId, historyActiveId)?.turns ?? [])
+        : [];
+    hydrate(stored.map(fromStoredTurn));
+    setRestoredAt(new Map(stored.map((t) => [t.turnId, t.at])));
+    setSaveNotice(null);
+  }, [activeRepoId, historyActiveId, hydrate]);
 
-  // Save the active repository's turns whenever they change. Turns of another
-  // repository (still in state for one render during a switch) are skipped.
+  // History panel: a slide-over on desktop, a drawer below 900px.
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const narrow = useNarrowViewport();
   useEffect(() => {
-    if (activeRepoId === null) return;
-    const own = turns.filter((t) => t.repoId === activeRepoId && t.status !== "not_ingested");
-    if (own.length === 0) return;
-    saveTurns(activeRepoId, own.map((t) => toStoredTurn(t, activeRepoId)));
-  }, [turns, activeRepoId]);
+    setHistoryOpen(false);
+  }, [activeRepoId]);
 
   // Recording state lives in MicRecorder; mirror it here for status and Stop.
   const [isRecording, setIsRecording] = useState(false);
@@ -665,6 +732,35 @@ export default function App() {
     stop();
   }, [stop]);
 
+  // Switching or starting a conversation first stops everything for the previous one:
+  // abort in-flight requests, bump the generation (so late responses are dropped) and stop playback.
+  const historyTriggerRef = useRef<HTMLButtonElement>(null);
+  const handleSelectConversation = useCallback(
+    (id: string) => {
+      if (id === history.activeId) return;
+      handleStop();
+      setDrawer(null);
+      history.select(id);
+    },
+    [history, handleStop],
+  );
+  const handleNewChat = useCallback(() => {
+    handleStop();
+    setDrawer(null);
+    history.startNew();
+  }, [history, handleStop]);
+  const handleDeleteConversation = useCallback(
+    (id: string) => {
+      // Deleting only removes the saved conversation; the repository and its index stay.
+      if (id === history.activeId) {
+        handleStop();
+        setDrawer(null);
+      }
+      history.remove(id);
+    },
+    [history, handleStop],
+  );
+
   const handleAskTyped = useCallback(
     (question: string) => {
       setMicError(null);
@@ -678,14 +774,30 @@ export default function App() {
   const latestTurnRef = useRef<HTMLDivElement>(null);
   const latestTurn = turns.length > 0 ? turns[turns.length - 1] : null;
   const latestTurnId = latestTurn ? latestTurn.id : null;
+  const restoredAtRef = useRef(restoredAt);
+  restoredAtRef.current = restoredAt;
   useEffect(() => {
     if (latestTurnId === null) return;
     const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    // Restored turns jump into place; only a turn added in this session scrolls smoothly.
+    const restored = restoredAtRef.current.has(latestTurnId);
     latestTurnRef.current?.scrollIntoView({
-      behavior: reduceMotion ? "auto" : "smooth",
+      behavior: reduceMotion || restored ? "auto" : "smooth",
       block: "end",
     });
   }, [latestTurnId]);
+
+  // Only conversations with answers are listed. A fresh, empty chat is the current view, not a saved item.
+  const savedConversations = history.conversations.filter((c) => c.turns.length > 0);
+  // Conversation-level notice: the repository gained or lost commits since these answers were saved.
+  const stored = history.active;
+  const revisionChanged =
+    stored !== null &&
+    stored.repoId === activeRepoId &&
+    restoredAt.size > 0 &&
+    typeof stored.repoRevision === "number" &&
+    commitCount !== null &&
+    stored.repoRevision !== commitCount;
 
   // Each answer also tells us whether the store has commits.
   useEffect(() => {
@@ -701,14 +813,17 @@ export default function App() {
   }, [latestTurnId]);
 
   return (
-    <div className="app">
+    <div className="app" data-entrance={entering ? "run" : "done"}>
       <a className="skip-link" href="#main">
         Skip to main content
       </a>
       <TopBar repo={repo} view={repoView} />
 
       <main className="workspace" id="main" tabIndex={-1} data-repo-view={repoView}>
-        <div className={`workspace__intro${repoView === "connected" ? " workspace__intro--compact" : ""}`}>
+        <div
+          className={`workspace__intro${repoView === "connected" ? " workspace__intro--compact" : ""}`}
+          data-enter="1"
+        >
           <h1 className="app__title">Ask Kin about your git history</h1>
           {repoView === "connected" ? (
             <p className="app__subtitle app__subtitle--compact">
@@ -722,13 +837,15 @@ export default function App() {
         </div>
 
         <div className="workspace__grid">
-          <aside className="workspace__rail">
+          <aside className="workspace__rail gk-scroll">
             <IngestPanel repo={repo} view={repoView} onRepoChange={setRepo} />
 
-            <section className="card voice-panel" aria-label="Voice chat">
+            <section className="card voice-panel" aria-label="Voice chat" data-enter="3">
               <div className="card__header">
-                <span className="card__step" aria-hidden="true">02</span>
-                <h2 className="voice-panel__heading">Ask out loud</h2>
+                {repoView === "none" && (
+                  <span className="card__step" aria-hidden="true">02</span>
+                )}
+                <h2 className="voice-panel__heading">Voice companion</h2>
               </div>
               <div className="voice-panel__controls" data-status={displayStatus}>
                 <MicRecorder
@@ -743,18 +860,59 @@ export default function App() {
                   message={displayError ?? notice ?? undefined}
                 />
               </div>
+              <VoiceRepliesToggle checked={voiceReplies} onChange={handleVoiceRepliesChange} />
             </section>
           </aside>
 
-          <section className="card transcript" aria-label="Transcript">
+          <section
+            className="card transcript"
+            aria-label="Transcript"
+            data-enter="4"
+            data-conversation={
+              turns.length === 0 ? "new" : busy ? "investigating" : restoredAt.size > 0 ? "restored" : "active"
+            }
+          >
             <div className="transcript__header">
               <h2 className="transcript__title">Transcript</h2>
-              <span className="transcript__count">
-                {turns.length} turn{turns.length !== 1 ? "s" : ""}
-              </span>
+              <div className="history-trigger">
+                {activeRepoId !== null && (
+                  <>
+                    <button
+                      ref={historyTriggerRef}
+                      type="button"
+                      className="history-trigger__btn"
+                      aria-expanded={historyOpen}
+                      onClick={() => setHistoryOpen((open) => !open)}
+                    >
+                      History
+                    </button>
+                    <button type="button" className="history-trigger__btn" onClick={handleNewChat}>
+                      New chat
+                    </button>
+                  </>
+                )}
+                <span className="transcript__count">
+                  {turns.length} turn{turns.length !== 1 ? "s" : ""}
+                </span>
+              </div>
             </div>
 
-            <div className="transcript__scroll" data-testid="transcript-scroll">
+            {revisionChanged && (
+              <p className="conversation-notice" role="note">
+                Repository has changed since these answers.
+              </p>
+            )}
+            {saveNotice !== null && (
+              <p className="conversation-notice" role="status">
+                {saveNotice}
+              </p>
+            )}
+
+            <div
+              ref={transcriptScrollRef}
+              className="transcript__scroll gk-scroll gk-fade-y"
+              data-testid="transcript-scroll"
+            >
               {turns.length > 0 && (
                 <div
                   className="voice-panel__history"
@@ -777,6 +935,9 @@ export default function App() {
                         onReplay={() => replay(turn.turnId ?? turn.ghostText)}
                         replayReady={!busy}
                         onCitationActivate={openDrawer}
+                        status={turn.status}
+                        turnOrigin={restoredAt.has(turn.turnId) ? undefined : "new"}
+                        actions={<CopyAnswerButton getText={() => formatAnswerForCopy(turn)} />}
                       >
                         {turn.timeline.length > 0 && (
                           <Timeline
@@ -785,6 +946,11 @@ export default function App() {
                             orderNote={turn.timelineNote}
                             onNodeClick={openDrawer}
                           />
+                        )}
+                        {restoredAt.has(turn.turnId) && (
+                          <p className="saved-marker" data-testid="saved-marker">
+                            Saved answer · {formatSavedDate(restoredAt.get(turn.turnId) ?? 0)}
+                          </p>
                         )}
                       </ChatBubble>
                     );
@@ -833,6 +999,18 @@ export default function App() {
                 Stop
               </button>
             </div>
+
+            <HistoryPanel
+              open={historyOpen && activeRepoId !== null}
+              drawer={narrow}
+              conversations={savedConversations}
+              activeId={history.activeId}
+              onSelect={handleSelectConversation}
+              onNewChat={handleNewChat}
+              onRename={history.rename}
+              onDelete={handleDeleteConversation}
+              onClose={() => setHistoryOpen(false)}
+            />
           </section>
         </div>
       </main>

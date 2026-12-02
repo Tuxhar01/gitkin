@@ -49,6 +49,21 @@ describe("Timeline", () => {
     expect(subject?.getAttribute("title")).toBe(subject?.textContent);
   });
 
+  it("keeps each node's accessible name and describes it with the subject and date", () => {
+    render(<Timeline entries={makeTimeline()} />);
+    const btn = screen.getByRole("button", { name: "Open commit aaaaaaa (introduced, documented)" });
+    const ids = (btn.getAttribute("aria-describedby") ?? "").split(" ").filter(Boolean);
+    expect(ids).toHaveLength(2);
+    const described = ids.map((id) => document.getElementById(id)?.textContent);
+    expect(described).toEqual(["Add lock", "2021-03-04"]);
+  });
+
+  it("omits aria-describedby when an entry has no subject or date", () => {
+    render(<Timeline entries={[{ order: 1, sha: SHA_A, stage: "modified", basis: "inferred" }]} />);
+    const btn = screen.getByRole("button", { name: "Open commit aaaaaaa (modified, inferred)" });
+    expect(btn.hasAttribute("aria-describedby")).toBe(false);
+  });
+
   it("renders nothing for an empty timeline", () => {
     const { container } = render(<Timeline entries={[]} orderNote="x" />);
     expect(container.firstChild).toBeNull();

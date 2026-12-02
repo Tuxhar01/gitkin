@@ -75,7 +75,7 @@ function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((v) => typeof v === "string");
 }
 
-function isStoredTurn(value: unknown, repoId: string): value is StoredTurn {
+export function isStoredTurn(value: unknown, repoId: string): value is StoredTurn {
   if (typeof value !== "object" || value === null) return false;
   const t = value as Record<string, unknown>;
   return (

@@ -435,3 +435,63 @@ test.describe("axe (1440x900)", () => {
     expect(await axe(page)).toEqual([]);
   });
 });
+
+// ---------------------------------------------------------------------------
+// 3. Voice replies, Copy Answer, evidence summary, timeline description (task 85)
+// ---------------------------------------------------------------------------
+
+test.describe("voice replies and copy (1440x900)", () => {
+  test.use({ viewport: DESKTOP, permissions: ["clipboard-read", "clipboard-write"] });
+
+  test("toggle off: no TTS after an answer; Replay then makes one TTS call; state survives reload", async ({ page }) => {
+    await open(page, { repos: [REPO] });
+    const calls: ApiCall[] = [];
+    page.on("request", (r) => {
+      const u = new URL(r.url());
+      if (u.pathname.startsWith("/api/")) calls.push({ method: r.method(), path: u.pathname });
+    });
+    const sw = page.getByRole("switch", { name: "Voice replies" });
+    await expect(sw).toHaveAttribute("aria-checked", "true");
+    await sw.click();
+    await expect(sw).toHaveAttribute("aria-checked", "false");
+
+    await ask(page);
+    await expect(page.getByLabel("Kin response")).toContainText("retry logic started");
+    await expect(status(page)).toHaveAttribute("data-status", "idle");
+    await expect(page.getByText("5 commits cited")).toBeVisible();
+    expect(count(calls, "/api/rag/answer")).toBe(1);
+    expect(count(calls, "/api/tts/stream")).toBe(0);
+
+    await page.getByRole("button", { name: "Replay Kin's answer" }).click();
+    await expect.poll(() => count(calls, "/api/tts/stream")).toBe(1);
+
+    await page.reload();
+    await expect(page.getByRole("switch", { name: "Voice replies" })).toHaveAttribute("aria-checked", "false");
+  });
+
+  test("Copy shows Copied, puts plain text on the clipboard and makes no API call", async ({ page }) => {
+    await open(page, { repos: [REPO] });
+    await ask(page);
+    await expect(status(page)).toHaveAttribute("data-status", "idle", { timeout: 25_000 });
+    const calls: ApiCall[] = [];
+    page.on("request", (r) => {
+      const u = new URL(r.url());
+      if (u.pathname.startsWith("/api/")) calls.push({ method: r.method(), path: u.pathname });
+    });
+    await page.getByRole("button", { name: "Copy Kin's answer" }).click();
+    await expect(page.getByTestId("copy-status")).toHaveText("Copied");
+    const text = await page.evaluate(() => navigator.clipboard.readText());
+    expect(text).toContain("Cited commits:");
+    expect(text).toContain("(3f9a1c2)");
+    expect(text).not.toContain("[SHA:");
+    expect(calls).toEqual([]);
+    await expect(page.getByTestId("copy-status")).toHaveText("", { timeout: 4000 });
+  });
+
+  test("timeline nodes keep their names and are described by subject and date", async ({ page }) => {
+    await open(page, { repos: [REPO] });
+    await ask(page);
+    const node = page.getByRole("button", { name: "Open commit 3f9a1c2 (introduced, documented)" });
+    await expect(node).toHaveAccessibleDescription(/Add fixed-interval retry to job runner.*2023-02-14/);
+  });
+});

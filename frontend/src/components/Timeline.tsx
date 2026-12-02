@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { TimelineEntry } from "../api/client";
 import "./Timeline.css";
 
@@ -39,6 +39,7 @@ export default function Timeline({
   orderNote,
   onNodeClick,
 }: TimelineProps) {
+  const idBase = useId();
   const listRef = useRef<HTMLOListElement>(null);
   const [fade, setFade] = useState<{ start: boolean; end: boolean }>({ start: false, end: false });
 
@@ -67,7 +68,7 @@ export default function Timeline({
   return (
     <section className="timeline" aria-label="Commit timeline">
       <ol
-        className="timeline__list"
+        className="timeline__list gk-scroll"
         ref={listRef}
         tabIndex={0}
         aria-label="Cited commits, scroll sideways for more"
@@ -78,6 +79,14 @@ export default function Timeline({
         {entries.map((entry, i) => {
           const shortSha = entry.short_sha ?? entry.sha.slice(0, 7);
           const date = displayDate(entry);
+          // The visible card text stays aria-hidden (no duplicate reading in browse mode). The
+          // overlay button keeps its name and is described by the subject and date instead.
+          const describedBy = [
+            entry.subject ? `${idBase}-${i}-subject` : null,
+            date ? `${idBase}-${i}-date` : null,
+          ]
+            .filter(Boolean)
+            .join(" ");
           return (
             <li className="timeline__item" key={`${entry.sha}-${i}`}>
               {/*
@@ -88,10 +97,19 @@ export default function Timeline({
               <div className="timeline__node">
                 <span className="timeline__meta" aria-hidden="true">
                   <span className="timeline__sha">{shortSha}</span>
-                  {date && <span className="timeline__date">{date}</span>}
+                  {date && (
+                    <span className="timeline__date" id={`${idBase}-${i}-date`}>
+                      {date}
+                    </span>
+                  )}
                 </span>
                 {entry.subject && (
-                  <span className="timeline__subject" title={entry.subject} aria-hidden="true">
+                  <span
+                    className="timeline__subject"
+                    id={`${idBase}-${i}-subject`}
+                    title={entry.subject}
+                    aria-hidden="true"
+                  >
                     {entry.subject}
                   </span>
                 )}
@@ -111,6 +129,7 @@ export default function Timeline({
                   type="button"
                   className="timeline__hit"
                   aria-label={`Open commit ${shortSha} (${entry.stage}, ${entry.basis})`}
+                  aria-describedby={describedBy || undefined}
                   onClick={() => onNodeClick?.(entry.sha)}
                 />
               </div>

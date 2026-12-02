@@ -24,10 +24,9 @@
   background: rgba(255, 255, 255, 0.03);
   color: var(--text-muted, #6e6a7d);
   transition:
-    background 0.3s var(--ease),
-    border-color 0.3s var(--ease),
-    color 0.3s var(--ease),
-    box-shadow 0.3s var(--ease);
+    background-color var(--dur-std) var(--ease-standard),
+    border-color var(--dur-std) var(--ease-standard),
+    color var(--dur-std) var(--ease-standard);
 }
 
 .status-indicator__dot--recording {

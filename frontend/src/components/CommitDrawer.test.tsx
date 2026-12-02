@@ -129,6 +129,7 @@ describe("CommitDrawer", () => {
     render(<Harness />);
     await user.click(screen.getByRole("button", { name: "open drawer" }));
     const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toBe("Commit not found");
+    // A 404 maps to friendly copy; the raw server text is not shown.
+    expect(alert.textContent).toBe("Evidence for this commit is no longer available.");
   });
 });

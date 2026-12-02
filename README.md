@@ -29,6 +29,7 @@ Know what leaves your machine before you ingest a private repository.
 - Set `REPO_ALLOWED_ROOTS` (`;`-separated folders) to restrict which local paths `/ingest` may read.
 - Your key lives in `backend/.env`, which is git-ignored and never committed. `.env.example` holds names only.
 - Stored commits, vectors and turn state stay on local disk (`CHROMA_PERSIST_DIR`) or in backend memory.
+- Conversation history is stored only in this browser's `localStorage` (`gitkin.history.v1`) and is never sent to a provider. It contains repository-derived text. See "Product experience (Phase 14)".
 
 ## Brand
 
@@ -36,6 +37,21 @@ Dark UI on obsidian `#0D0B14` with lavender accent `#A18AE2`. The wordmark is "G
 ## UI polish (Phase 13)
 
 The workspace renders from one repository state (none, ingesting, connected), so the top-bar pill, the repository summary and the empty state always agree, and a reload restores a saved repository without showing onboarding. "Change repository" reveals the path form without deleting anything. The transcript scrolls on its own while the composer and Stop stay in view, the microphone is centered, and a connected repository with no turns shows four categorized starter cards (nothing is sent until you click one). Run `npm run test:ui` in `frontend/` for the Chromium checks (all `/api/*` calls mocked, no backend or LLM): screenshots (`SHOT_SET=after` writes `frontend/e2e/screenshots/after/`, git-ignored), interaction flows, responsive and keyboard checks, reduced motion and an axe scan. Before and after samples are in `docs/screenshots/`.
+
+## Product experience (Phase 14)
+
+Phase 14 changed `frontend/` only. The backend, the provider chain, `AudioPlayer`, the API and credentials are unchanged, and no new LLM, TTS or other inference call was added.
+
+- **Repository-scoped history.** Each answered question is saved in a conversation for the active repository. Conversations live in this browser's `localStorage` under one key, `gitkin.history.v1`, grouped by `repo_id` (repositories that share a display name stay separate). The data contains repository-derived text (questions, answers, commit subjects and excerpts), is not synced across devices, never leaves the browser, and is never sent to inference. No credentials are stored. Limits: 30 conversations per repository and 50 turns per conversation, with the oldest dropped first. A quota or malformed-data failure does not break the app. Turns saved by earlier versions in per-session storage (`gitkin.turns.<repo_id>`) are migrated into one conversation the first time that repository loads.
+- **History panel, New chat, rename, delete.** The "History" button opens a panel of saved conversations grouped by day, with a title filter. On desktop it slides over the transcript; below 900 px it is a modal drawer with a focus trap, and Escape closes it and returns focus to the History button. Arrow keys move between conversations. "New chat" starts an empty conversation (empty ones are not listed). Rename edits the title. Delete asks for confirmation and removes only the saved conversation from this browser. It never touches the repository, the ChromaDB index or the backend. Delete is announced to screen readers.
+- **Saved answer marker and revision banner.** A turn restored from history is labelled "Saved answer" with its date, and restoring it makes no inference or speech request. If the repository was re-ingested or its commit count changed since the answer was saved, a "Repository has changed" notice says the saved answer may be out of date.
+- **Voice replies toggle.** A switch in the voice card turns automatic spoken replies on or off (default on). The choice is stored under `gitkin.prefs.voiceReplies`. Turning it off stops playback and sends no `/tts/stream` request for new answers. Replay still works.
+- **Copy answer.** "Copy" puts a plain-text version of the answer (text, cited commits with short SHAs, unknowns) on the clipboard and shows a "Copied" confirmation in a polite live region. It makes no network request.
+- **Evidence summary.** Each answer shows a one-line summary such as "5 commits cited", derived from the answer's own cited commits.
+- **Motion system.** Shared duration and easing tokens drive a one-time workspace entrance, a reveal for newly arrived turns only (restored turns do not animate), fading scroll edges and voice-state transitions. There are no exit animations. All of it is disabled under `prefers-reduced-motion`.
+- **Voice waveform.** The listening and speaking bars are state-driven decoration. They do not read the microphone or the audio signal, so they are not audio-reactive.
+- **Tests.** From `frontend/`: `npm test` (vitest, 362 tests in 36 files), `npm run build`, `npm run test:e2e` (6 Chromium audio scenarios) and `npm run test:ui` (110 Chromium checks: screenshots, history flows, motion, responsive sweep over 1920x1080, 1440x900, 1280x720, 768x1024 and 390x844, keyboard and focus, request counts and an axe scan). All `/api/*` calls are mocked, so the UI checks use no backend and no live inference. Screenshot sets are written under `frontend/e2e/screenshots/<SHOT_SET>/` (git-ignored); small before and after pairs are committed in `docs/screenshots/phase14/`.
+- **Bundle.** The production JS went from 190.5 kB to 211.48 kB (+11.0%), inside the 15% target. Single measurement on one machine.
 
 ## Architecture
 
@@ -260,8 +276,8 @@ One final Groq-only session (fallback disabled) on two fixture repos, run throug
 | Suite | Count |
 |---|---|
 | Backend (`pytest` in `backend/`) | 455 passed at the Phase 9 checkpoint; 565 passed at Phase 11 (see "Free provider chain (Phase 11)") |
-| Frontend (`npm test`) | 179 passed in 18 files |
-| `npm run build` | passes (JS 186.26 kB, 59.21 kB gzip) |
+| Frontend (`npm test`) | 362 passed in 36 files (Phase 14; 179 in 18 files at Phase 11) |
+| `npm run build` | passes (JS 211.48 kB, 66.88 kB gzip at Phase 14; 186.26 kB at Phase 11) |
 
 Backend tests are deterministic and use stubbed provider clients (no network): property tests with Hypothesis (design properties 1 to 44), unit and integration tests, and the offline tests of the manual tools below. The frontend was not changed in Phase 9.
 
@@ -505,12 +521,14 @@ Open the URL Vite prints (usually http://localhost:5173). Optionally set `VITE_R
 cd backend
 pytest
 
-# Frontend tests: 179 in 18 files
+# Frontend tests: 362 in 36 files (Phase 14)
 cd ..\frontend
 npm test
 
 # Frontend type-check and production build
 npm run build
+npm run test:e2e   # 6 Chromium audio scenarios
+npm run test:ui    # 110 Chromium UI checks, mocked API
 cd ..
 
 # Secret scan (the hook takes one file path; this scans every source file)

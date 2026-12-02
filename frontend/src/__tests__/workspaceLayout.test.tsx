@@ -230,7 +230,7 @@ describe("Voice identity", () => {
     expect(keyframes).not.toMatch(/box-shadow|filter|drop-shadow/);
 
     const block = mic.slice(mic.indexOf("@media (prefers-reduced-motion: reduce)"));
-    expect(block).toMatch(/data-status="transcribing"[^{]*::after[^{]*\{[^}]*animation:\s*none/);
+    expect(block).toMatch(/data-status="investigating"[^{]*::after[^{]*\{[^}]*animation:\s*none/);
     expect(mic).not.toMatch(/filter\s*:/);
   });
 });

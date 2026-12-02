@@ -1,0 +1,273 @@
+/* History panel: slide-over inside the transcript card on desktop, modal drawer below 900px.
+   No glow, shadow or filter on brand elements.
+   Motion (task 86): the panel slides in (translateX) with a fade, and the narrow-screen backdrop fades.
+   The panel unmounts when closed, so there is no exit animation: closing is immediate, which keeps
+   focus return and Escape handling synchronous. */
+
+.history-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--surface-1);
+  border-right: 1px solid var(--border-strong);
+  color: var(--text);
+  z-index: 20;
+}
+
+.history-panel:focus {
+  outline: none;
+}
+
+.history-panel[data-state="open"] {
+  animation: gk-slide-in-left var(--dur-enter) var(--ease-out) backwards;
+}
+
+.history-panel--slide {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: min(360px, 100%);
+  border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+}
+
+.history-panel__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(5, 4, 9, 0.62);
+  animation: gk-fade var(--dur-std) var(--ease-standard) backwards;
+}
+
+.history-panel--drawer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: min(360px, 90vw);
+}
+
+.history-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 14px var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+
+.history-panel__title {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text-h);
+}
+
+.history-panel__tools {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+}
+
+.history-panel__new {
+  min-height: 36px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--accent-border);
+  background: var(--accent-bg);
+  color: var(--text-strong);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.history-panel__new:hover {
+  background: rgba(161, 138, 226, 0.2);
+}
+
+.history-panel__filter,
+.history-panel__rename {
+  width: 100%;
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--inset);
+  color: var(--text-strong);
+  font: inherit;
+  font-size: var(--fs-sm);
+}
+
+.history-panel__list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 var(--space-2) var(--space-3);
+}
+
+.history-panel__empty {
+  padding: var(--space-5) var(--space-3);
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+.history-panel__group-title {
+  margin: var(--space-3) var(--space-2) var(--space-1);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.history-panel__items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.history-panel__item {
+  position: relative;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  padding: 2px;
+  /* Active indicator: the fill and border tint cross-fade when the selection moves. */
+  transition: background-color var(--dur-std) var(--ease-standard), border-color var(--dur-std) var(--ease-standard);
+}
+
+.history-panel__item:hover,
+.history-panel__item:focus-within {
+  background: var(--surface-2);
+}
+
+.history-panel__item--active {
+  background: var(--accent-bg);
+  border-color: var(--accent-border);
+}
+
+.history-panel__open {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-strong);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.history-panel__item-title {
+  display: block;
+  width: 100%;
+  font-size: var(--fs-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history-panel__item-time {
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+.history-panel__actions,
+.history-panel__confirm {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: 0 10px 6px;
+}
+
+.history-panel__confirm-text {
+  flex: 1 1 100%;
+  font-size: var(--fs-xs);
+  color: var(--text-strong);
+}
+
+.history-panel__rename {
+  margin: 4px 0;
+}
+
+.history-panel__btn {
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-xs);
+  cursor: pointer;
+}
+
+.history-panel__btn:hover {
+  background: var(--surface-3);
+  color: var(--text-strong);
+}
+
+.history-panel__btn--danger {
+  border-color: rgba(248, 113, 113, 0.5);
+  color: var(--danger);
+}
+
+.history-panel__footer {
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--border);
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+/* Transcript header controls that open the panel and start a new chat. */
+.history-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.history-trigger__btn {
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.history-trigger__btn:hover,
+.history-trigger__btn[aria-expanded="true"] {
+  background: var(--surface-3);
+  color: var(--text-strong);
+}
+
+/* Conversation-level and per-turn notices. */
+.conversation-notice {
+  margin: var(--space-3) var(--space-5) 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  font-size: var(--fs-xs);
+  color: var(--text);
+}
+
+.saved-marker {
+  margin-top: var(--space-2);
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}

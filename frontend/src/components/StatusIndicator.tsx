@@ -22,29 +22,13 @@ export interface StatusIndicatorProps {
 // ---------------------------------------------------------------------------
 
 interface StateConfig {
-  /** SVG icon rendered inside the dot area. */
-  icon: React.ReactNode;
+  /** SVG icon rendered inside the dot area. Idle has none, so no dot is drawn. */
+  icon: React.ReactNode | null;
   /** Primary label shown to the user. */
   label: string;
   /** BEM modifier applied to the root and dot elements. */
   modifier: string;
 }
-
-/** Microphone SVG (idle) */
-const IdleIcon = () => (
-  <svg
-    className="status-indicator__icon"
-    viewBox="0 0 24 24"
-    aria-hidden="true"
-    focusable="false"
-    xmlns="http://www.w3.org/2000/svg"
-  >
-    <path d="M12 1a4 4 0 0 1 4 4v7a4 4 0 0 1-8 0V5a4 4 0 0 1 4-4z" />
-    <path d="M6.5 11.5a5.5 5.5 0 0 0 11 0" />
-    <line x1="12" y1="22" x2="12" y2="17.5" />
-    <path d="M9 22h6" />
-  </svg>
-);
 
 /** Waveform / recording SVG */
 const RecordingIcon = () => (
@@ -114,7 +98,7 @@ const WAVE_BARS = [0, 1, 2, 3, 4, 5, 6];
 
 const STATE_CONFIG: Record<StatusState, StateConfig> = {
   idle: {
-    icon: <IdleIcon />,
+    icon: null,
     label: "Kin is ready",
     modifier: "idle",
   },
@@ -175,12 +159,14 @@ export default function StatusIndicator({
       data-status={status}
     >
       {/* Coloured dot + icon */}
-      <span
-        className={`status-indicator__dot status-indicator__dot--${modifier}`}
-        aria-hidden="true"
-      >
-        {icon}
-      </span>
+      {icon !== null && (
+        <span
+          className={`status-indicator__dot status-indicator__dot--${modifier}`}
+          aria-hidden="true"
+        >
+          {icon}
+        </span>
+      )}
 
       {/* Text region — polite live region so screen readers announce changes */}
       <span className="status-indicator__text" aria-live="polite">
@@ -188,6 +174,8 @@ export default function StatusIndicator({
         {(status === "transcribing" || status === "investigating") && (
           <span className="status-indicator__shimmer" aria-hidden="true" />
         )}
+        {/* Speaking waveform: purely state-driven. It runs while status is "speaking" and is
+            removed otherwise. It is NOT audio-reactive and does not measure the audio. */}
         {status === "speaking" && (
           <span className="status-indicator__wave" aria-hidden="true">
             {WAVE_BARS.map((i) => (

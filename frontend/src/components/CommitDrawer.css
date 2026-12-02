@@ -9,6 +9,16 @@
   background: rgba(3, 2, 6, 0.6);
 }
 
+/* The drawer unmounts when closed, so it has an enter animation only (slide plus fade);
+   closing is immediate so focus return and Escape stay synchronous. */
+.commit-drawer__backdrop {
+  animation: gk-fade var(--dur-std) var(--ease-standard) backwards;
+}
+
+.commit-drawer[data-state="open"] {
+  animation: gk-slide-in-right var(--dur-enter) var(--ease-out) backwards;
+}
+
 .commit-drawer {
   display: flex;
   flex-direction: column;

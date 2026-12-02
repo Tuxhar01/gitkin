@@ -35,6 +35,48 @@
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Type scale (extends --fs-xs .. --fs-answer above) */
+  --fs-md: 16px;
+  --fs-lg: 18px;
+  --fs-xl: 22px;
+  --fs-2xl: 26px;
+
+  /* Surface ladder, page to raised */
+  --surface-0: #0D0B14;
+  --surface-1: #121017;
+  /* --surface-2 (#18151f) is defined above */
+  --surface-3: #1d1a26;
+
+  /* Borders */
+  --border-subtle: rgba(255, 255, 255, 0.07);
+  /* --border-strong is defined above */
+
+  /* Radii */
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  /* Focus ring */
+  --focus-ring-color: #A18AE2;
+  --focus-ring: 2px solid var(--focus-ring-color);
+  --focus-offset: 2px;
+
+  /* Motion: durations and easings (zeroed under prefers-reduced-motion) */
+  --dur-fast: 120ms;
+  --dur-std: 200ms;
+  --dur-enter: 320ms;
+  --dur-workspace: 420ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+
+  /* Scrollbars */
+  --scroll-thumb: rgba(161, 138, 226, 0.28);
+  --scroll-thumb-hover: rgba(161, 138, 226, 0.5);
 
   /* Spacing: room kept below the page so the mobile control dock never hides content. */
   --dock-clearance: 168px;
@@ -59,7 +101,7 @@
   /* Legacy alias used by older component CSS */
   --code-bg: var(--surface-2);
 
-  --radius: 14px;
+  --radius: var(--radius-lg, 14px);
   --radius-sm: 9px;
   --shadow-card:
     0 0 0 1px rgba(0, 0, 0, 0.35), 0 1px 0 0 rgba(255, 255, 255, 0.04) inset,
@@ -152,9 +194,10 @@ code {
   color: #fff;
 }
 
+/* Focus ring */
 :focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
 }
 
 /* The main region is a skip-link target only; it takes no visible ring. */
@@ -184,6 +227,172 @@ main:focus {
   transform: translateY(0);
 }
 
+
+/* Thin themed scrollbars: transcript, workspace rail, timeline, drawer body, history panel. */
+.gk-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) transparent;
+}
+
+.gk-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.gk-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.gk-scroll::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb);
+  border-radius: var(--radius-pill);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+.gk-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--scroll-thumb-hover);
+  background-clip: content-box;
+}
+
+/* ---------------------------------------------------------------------------
+   Motion system (task 86). transform and opacity only: no filter, no box-shadow
+   animation, no layout properties. Durations use the --dur-* tokens, which are
+   zeroed under prefers-reduced-motion (see the block at the end of this file).
+--------------------------------------------------------------------------- */
+
+@keyframes gk-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes gk-fade-only {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes gk-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes gk-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes gk-slide-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+}
+
+@keyframes gk-slide-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+/* One-time workspace entrance. The App sets data-entrance="run" on first mount only and
+   moves it to "done" once the stagger has finished; it never goes back to "run".
+   `backwards` fill keeps the elements hidden during their stagger delay and leaves no
+   fill effect afterwards, so nothing shifts when the attribute changes. */
+.app[data-entrance="run"] [data-enter] {
+  animation: gk-enter var(--dur-workspace) var(--ease-out) backwards;
+}
+
+.app[data-entrance="run"] [data-enter="1"] { animation-delay: 50ms; }
+.app[data-entrance="run"] [data-enter="2"] { animation-delay: 100ms; }
+.app[data-entrance="run"] [data-enter="3"] { animation-delay: 150ms; }
+.app[data-entrance="run"] [data-enter="4"] { animation-delay: 200ms; }
+
+/* Below 900px the transcript holds the fixed composer. A transform ancestor would trap it,
+   so the transcript fades only. */
+@media (max-width: 899px) {
+  .app[data-entrance="run"] [data-enter="4"] {
+    animation-name: gk-fade-only;
+  }
+}
+
+/* Scroll-linked edge fades. data-fade-top / data-fade-bottom are set by useScrollEdges only
+   while content overflows in that direction. A mask, not a glow or filter. */
+.gk-fade-y[data-fade-bottom="true"] {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+}
+
+.gk-fade-y[data-fade-top="true"] {
+  -webkit-mask-image: linear-gradient(to top, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to top, #000 calc(100% - 28px), transparent);
+}
+
+.gk-fade-y[data-fade-top="true"][data-fade-bottom="true"] {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+}
+
+/* Button micro-interactions: 1px lift on hover, 0.98 press. Transform and colour only. */
+:is(
+    .ingest-panel__button,
+    .ingest-panel__change,
+    .ingest-summary__toggle,
+    .ingest-progress__cancel,
+    .voice-panel__stop,
+    .history-trigger__btn,
+    .history-panel__btn,
+    .history-panel__new,
+    .chat-bubble__replay,
+    .chat-bubble__action,
+    .commit-drawer__btn,
+    .kiro-badge
+  ):not(:disabled) {
+  transition:
+    transform var(--dur-fast) var(--ease-standard),
+    background-color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard);
+}
+
+:is(
+    .ingest-panel__button,
+    .ingest-panel__change,
+    .ingest-summary__toggle,
+    .ingest-progress__cancel,
+    .voice-panel__stop,
+    .history-trigger__btn,
+    .history-panel__btn,
+    .history-panel__new,
+    .chat-bubble__replay,
+    .chat-bubble__action,
+    .commit-drawer__btn
+  ):not(:disabled):hover {
+  transform: translateY(-1px);
+}
+
+:is(
+    .ingest-panel__button,
+    .ingest-panel__change,
+    .ingest-summary__toggle,
+    .ingest-progress__cancel,
+    .voice-panel__stop,
+    .history-trigger__btn,
+    .history-panel__btn,
+    .history-panel__new,
+    .chat-bubble__replay,
+    .chat-bubble__action,
+    .commit-drawer__btn
+  ):not(:disabled):active {
+  transform: scale(0.98);
+}
+
 /* Never let the page scroll sideways. */
 html,
 body {
@@ -192,6 +401,13 @@ body {
 
 /* Honour reduced-motion everywhere: no loops, no slides, instant transitions. */
 @media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-std: 0ms;
+    --dur-enter: 0ms;
+    --dur-workspace: 0ms;
+  }
+
   *,
   *::before,
   *::after {

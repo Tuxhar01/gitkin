@@ -14,24 +14,29 @@
   display: flex;
   align-items: flex-start;
   gap: var(--space-2, 8px);
-  animation: bubble-in 0.42s var(--ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
 }
 
 .chat-bubble__turn--user {
   flex-direction: row-reverse;
 }
 
-/* The ghost answers a beat after the question lands */
-.chat-bubble__turn--ghost {
-  animation-delay: 0.12s;
+/* New-message reveal. Only turns added in this session carry data-turn-origin="new";
+   restored and rehydrated turns have no attribute, so they never animate. The animation
+   runs once on mount and ends at the natural state (no fill), so nothing is ever re-hidden.
+   No delay: the answer is already complete when the turn appears. */
+.chat-bubble[data-turn-origin="new"] .chat-bubble__turn {
+  animation: gk-rise var(--dur-enter) var(--ease-out) backwards;
 }
 
-@keyframes bubble-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
+/* Evidence timeline cards inside a new answer step in one after another. */
+.chat-bubble[data-turn-origin="new"] .timeline__item {
+  animation: gk-rise var(--dur-enter) var(--ease-out) backwards;
 }
+
+.chat-bubble[data-turn-origin="new"] .timeline__item:nth-child(2) { animation-delay: 40ms; }
+.chat-bubble[data-turn-origin="new"] .timeline__item:nth-child(3) { animation-delay: 80ms; }
+.chat-bubble[data-turn-origin="new"] .timeline__item:nth-child(4) { animation-delay: 120ms; }
+.chat-bubble[data-turn-origin="new"] .timeline__item:nth-child(n + 5) { animation-delay: 160ms; }
 
 /* Speaker chip */
 .chat-bubble__label {
@@ -67,7 +72,7 @@
   border-radius: 12px;
   line-height: var(--leading-body, 1.6);
   word-break: break-word;
-  transition: border-color 0.2s var(--ease), background 0.2s var(--ease);
+  transition: border-color var(--dur-std) var(--ease-standard), background-color var(--dur-std) var(--ease-standard);
 }
 
 .chat-bubble__bubble--user {
@@ -107,15 +112,60 @@
 
 /* ---- Replay control ---- */
 
+/* Actions row: evidence summary on the left, Replay and Copy grouped on the right. */
 .chat-bubble__actions {
   display: flex;
-  justify-content: flex-end;
-  margin-top: 10px;
-  padding-top: 10px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2, 8px) var(--space-3, 12px);
+  margin-top: var(--space-3, 12px);
+  padding-top: var(--space-2, 8px);
   border-top: 1px solid var(--border, rgba(255, 255, 255, 0.07));
 }
 
-.chat-bubble__replay {
+.chat-bubble__evidence {
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: var(--fs-xs, 11.5px);
+  letter-spacing: 0.02em;
+  color: var(--text-muted, #9a96ab);
+}
+
+.chat-bubble__action-group {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  margin-left: auto;
+}
+
+/* The timeline, unknowns and saved marker sit below the actions with a clear step. */
+.chat-bubble__bubble--ghost > .timeline {
+  margin-top: var(--space-3, 12px);
+}
+
+.chat-bubble__copied {
+  /* Out of flow, to the left of the buttons: the confirmation never shifts Replay or Copy. */
+  position: absolute;
+  right: 100%;
+  margin-right: var(--space-2, 8px);
+  white-space: nowrap;
+  min-width: 0;
+  font-size: var(--fs-xs, 11.5px);
+  color: var(--accent-3, #C9BCEF);
+}
+
+.chat-bubble__copied:empty {
+  display: none;
+}
+
+/* Copy confirmation: a fade. The element is display:none while empty, so it replays each time. */
+.chat-bubble__copied:not(:empty) {
+  animation: gk-fade var(--dur-std) var(--ease-out) backwards;
+}
+
+.chat-bubble__replay,
+.chat-bubble__action {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -129,27 +179,25 @@
   border: 1px solid var(--border-strong, rgba(255, 255, 255, 0.12));
   border-radius: 7px;
   cursor: pointer;
-  transition: color 0.18s var(--ease), border-color 0.18s var(--ease), background 0.18s var(--ease),
-    transform 0.1s var(--ease);
+  /* Transitions come from style.css (transform and colour, --dur-fast). */
 }
 
-.chat-bubble__replay svg {
+.chat-bubble__replay svg,
+.chat-bubble__action svg {
   width: 11px;
   height: 11px;
   fill: currentColor;
 }
 
-.chat-bubble__replay:hover:not(:disabled) {
+.chat-bubble__replay:hover:not(:disabled),
+.chat-bubble__action:hover:not(:disabled) {
   color: #fff;
   border-color: var(--accent-border, rgba(167, 139, 250, 0.38));
   background: var(--accent-bg, rgba(139, 92, 246, 0.12));
 }
 
-.chat-bubble__replay:active:not(:disabled) {
-  transform: translateY(1px);
-}
-
-.chat-bubble__replay:focus-visible {
+.chat-bubble__replay:focus-visible,
+.chat-bubble__action:focus-visible {
   outline: 2px solid var(--accent, #A18AE2);
   outline-offset: 2px;
 }
@@ -166,7 +214,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .chat-bubble__turn {
+  .chat-bubble[data-turn-origin="new"] .chat-bubble__turn,
+  .chat-bubble[data-turn-origin="new"] .timeline__item,
+  .chat-bubble__copied:not(:empty) {
     animation: none;
   }
 }

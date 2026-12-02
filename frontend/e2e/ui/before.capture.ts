@@ -4,8 +4,8 @@ import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { QUESTION, REPO, mockApi, seedStorage, freezeMotion, type MockOptions } from "./mocks";
 
-// Screenshots go to e2e/screenshots/<SHOT_SET>/ (default "before"; task 81 uses "after").
-const SET = process.env.SHOT_SET ?? "before";
+// Screenshots go to e2e/screenshots/<SHOT_SET>/ (default "scratch" so a plain run never overwrites "before" or "after"; set SHOT_SET explicitly for those).
+const SET = process.env.SHOT_SET ?? "scratch";
 const OUT = join(dirname(fileURLToPath(import.meta.url)), "..", "screenshots", SET);
 mkdirSync(OUT, { recursive: true });
 
