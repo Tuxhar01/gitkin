@@ -1594,3 +1594,14 @@ For any 429 response with a parseable `retry-after` r and any `x-ratelimit-reset
 - Property 44 uses `hypothesis` with `@settings(max_examples=100)`, tagged `# Feature: necrocommit, Property 44: <text>`, in `backend/tests/test_hint_selection.py`.
 - Example tests: the q20 replay gives `rate_limited` with a cooldown of about 12 to 13 s; a TPD message gives `quota_exhausted`; only a long reset-requests with remaining-requests 0 gives quota or the long hint as designed; message parsing of "try again in 12.2s" and "try again in 1m30.5s"; and an offline runner test that a TPM 429 does not stop the session while a daily-limit message does.
 - No live call is made. The "Requested 6144" investigation reads recorded files only.
+
+## Phase 10: Final Release Checkpoint (feature freeze)
+
+### Design Note (Phase 10)
+
+This phase adds no feature, no UI change and no new dependency. It changes configuration, runs checks and updates documentation. Property-based testing does not apply, so this phase adds no Correctness Properties.
+
+- **Release configuration:** a one-off script edits `backend/.env` line by line (rename `OPENAI_API_KEY` to `GROQ_API_KEY`, drop `TTS_API_KEY`, comment out `LLM_FALLBACK_*`) and prints nothing from the file. `config.Settings()` confirms the result with a boolean for the key. Running dev servers need a manual restart, which the agent does not perform.
+- **Live check:** a throwaway script in `backend/tests/eval/` drives `main.app` through `TestClient` with a temporary Chroma store, one persistent `shared_health()` and Groq only. One Injected_Failure TPM-style 429 checks that the cooldown equals the `retry-after`. Results go to `backend/tests/eval/results/release_check.md` and `.json`, with injected and genuine failures in separate sections. The run stops on a daily-limit 429.
+- **Verification:** full pytest, `npm test` and `npm run build`, then git and documentation checks, a documentation touch-up limited to the check results and configuration notes, one local commit, and printed push commands.
+- **Code changes:** only for a reproducible release-blocking defect, recorded in the results file.

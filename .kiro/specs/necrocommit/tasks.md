@@ -604,7 +604,7 @@ Build NecroCommit incrementally: scaffold → config → ingestion → audio →
   - Write a mocked test for the plan builder and budget stop, with no network.
   - _Requirements: 54.1, 54.2, 54.3, 54.4, 54.5, 54.6, 54.7, 54.8, 54.9, 54.10_
 
-- [-] 59. Documentation, regression run and final checkpoint
+- [x] 59. Documentation, regression run and final checkpoint
   - Depends on tasks 52 to 58, and on tasks 60, 61, 62, 63 and 64, which run before it.
   - README, steering files, `.env.example` (names only) and `SUBMISSION.md`: the new variables, quota-aware behaviour, the Gemini outcome (stated honestly if blocked), measured results and the limits of the live runs. Verify each claim against the code and result files.
   - Run `pytest` from `backend/`, `npm test -- --run` and `npm run build` from `frontend/`, record exact counts against 308 and 179, and investigate and fix any reproducible regression. Make no unrelated frontend change.
@@ -656,8 +656,31 @@ Build NecroCommit incrementally: scaffold → config → ingestion → audio →
   - **Property 44: Selected hint never exceeds Retry-After**
   - _Requirements: 58.1, 58.2, 58.3, 58.4, 58.5, 58.6, 58.7, 58.8, 58.9_
 
+## Phase 10: Final Release Checkpoint (feature freeze)
+
+- [x] 65. Release configuration
+  - Feature freeze: no new features, no UI polish, and code changes only for a reproducible release-blocking defect. Do not touch `backend/chroma_data/`, and do not stop or restart the user's dev servers (uvicorn and vite need a manual restart to pick up `.env` changes).
+  - Edit `backend/.env` with a script that never prints contents or values: rename `OPENAI_API_KEY` to `GROQ_API_KEY` with a byte-identical value, remove the `TTS_API_KEY` line, and comment out the three `LLM_FALLBACK_*` lines. Create no backup file. Leave `LLM_REASONING_EFFORT` and `LLM_MAX_OUTPUT_TOKENS` unset.
+  - Verify through `config.Settings()`: `groq_api_key` is set (boolean only), `fallback_enabled` is False, the reasoning and output settings are None, and the model is `openai/gpt-oss-120b`.
+  - _Requirements: 59.1, 59.2, 59.3, 59.4, 59.5, 59.6, 59.7_
+
+- [x] 66. Final live reliability check
+  - Depends on task 65. This is a live task; run it alone with a budget of about 30K tokens or less.
+  - Read the Groq quota first (one minimal call reading `x-ratelimit-*` headers, or the recorded usage). Then run 8 to 10 questions through `TestClient` on `main.app` with a temp Chroma store, a persistent `shared_health()` with no resets and Groq only: basic, history, evidence-insufficient and at least 1 voice question through `/audio/stt`.
+  - Verify consecutive questions in one app instance; an injected TPM-style 429 (`retry-after` about 12 s, long `x-ratelimit-reset-requests`, tokens message) gives a cooldown equal to the `retry-after` and no quota cooldown; the next eligible request recovers; no fabricated answer or unsupported citation (dropped-claims accounting and SHA-in-repo checks); and earlier turns survive a recoverable error, by naming the existing frontend tests that cover it, with no frontend change.
+  - Report injected failures separately from genuine provider failures. Stop on a daily-limit 429 with no repeated retries. Write `backend/tests/eval/results/release_check.md` and `.json` with observed numbers only.
+  - _Requirements: 59.8, 59.9, 59.10, 59.11, 59.12, 59.13_
+
+- [-] 67. Final repository verification, docs touch-up, local commit and push commands
+  - Depends on task 66.
+  - Re-run the full backend pytest, `npm test` and `npm run build`, and confirm 453, 179 (18 files) and OK. Check `git status` and the `tasks.md` and `tasks.meta.json` completion state. Confirm the MIT `LICENSE`, tracked `.kiro` artifacts, README install instructions and `SUBMISSION.md`, and that `.env`, `chroma_data`, `node_modules` and `dist` are excluded.
+  - Confirm the docs describe the Gemini fallback as experimental and not verified live, with no claim of universal accuracy, unlimited capacity or successful live failover. Update `README.md` and `SUBMISSION.md` only for the release-check results and the final configuration notes.
+  - Create one local commit, do not push, and print the exact push commands (no remote exists; the branch is `main`).
+  - _Requirements: 59.14, 59.15, 59.16, 59.17, 59.18, 59.19, 59.20, 59.21_
+
 ## Notes
 
+- Phase 10 tasks 65-67 are appended after task 64 as a feature-freeze release checkpoint; tasks 1-64 are unchanged. No Phase 10 task is marked optional and none adds a property test. Task 66 is a live task and runs alone.
 - Phase 9 third follow-up: task 64 is appended after task 63 and runs before task 59, which now also depends on it. Tasks 52-58, 60-63 and all earlier tasks are unchanged. Task 64 makes no live calls.
 - Phase 9 second follow-up: tasks 62 and 63 are appended after task 61 and run before task 59, which now also depends on them. Tasks 52-58, 60, 61 and all earlier tasks are unchanged. Task 63 is a live task and runs alone.
 - Phase 9 follow-up: tasks 60 and 61 are appended after task 59 and run before it, so task 59 now depends on them. Tasks 52-58 and all earlier tasks are unchanged. Task 61 is a live task and runs alone.
@@ -740,7 +763,10 @@ Build NecroCommit incrementally: scaffold → config → ingestion → audio →
     { "id": 56, "tasks": ["62"] },
     { "id": 57, "tasks": ["63"] },
     { "id": 58, "tasks": ["64"] },
-    { "id": 59, "tasks": ["59"] }
+    { "id": 59, "tasks": ["59"] },
+    { "id": 60, "tasks": ["65"] },
+    { "id": 61, "tasks": ["66"] },
+    { "id": 62, "tasks": ["67"] }
   ]
 }
 ```

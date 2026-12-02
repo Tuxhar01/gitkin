@@ -907,3 +907,35 @@ The task 63 live run (`results/phase9_sustained_session_nofallback.md`) received
 7. WHEN the sustained-session runner evaluates a 429, THE runner SHALL stop only WHEN the error message names a daily limit, and SHALL treat a tokens-per-minute 429 as a recoverable throttle, with an offline test covering both cases.
 8. THE Phase 9 work SHALL investigate offline, using only the existing recorded data and no new live call, why Groq's "Requested 6144" exceeds the engine's estimate of about 3.4K prompt tokens plus 1,200 expected completion tokens, and SHALL document the finding.
 9. IF the recorded data supports the finding that Groq reserves the model's default maximum completion when `max_completion_tokens` is unset, THEN THE Phase 9 work SHALL recommend setting `LLM_MAX_OUTPUT_TOKENS` so the TPM reservation matches real usage, and SHALL change no default without that evidence.
+
+## Phase 10: Final Release Checkpoint (feature freeze)
+
+### Requirement 59: Release Configuration, Final Live Check and Repository Verification
+
+**User Story:** As a maintainer, I want a safe release configuration, one last live reliability check and a verified repository, so that the project can be submitted and pushed with accurate claims.
+
+This phase is a feature freeze. It adds no feature and no UI polish. Code changes are allowed only for a reproducible release-blocking defect. In this requirement, Release_Config is `backend/.env`, Release_Check is the live run through the app pipeline, and Injected_Failure is a fault the check creates on purpose, as opposed to a genuine provider failure. The Phase 9 commit is `6a5667e`, with 453 backend tests, 179 frontend tests in 18 files and a passing build.
+
+#### Acceptance Criteria
+
+1. WHEN the Release_Config is prepared, THE Release_Tool SHALL rename the `OPENAI_API_KEY` key to `GROQ_API_KEY` in `backend/.env` and keep the value byte-identical.
+2. WHEN the Release_Config is prepared, THE Release_Tool SHALL remove the `TTS_API_KEY` line from `backend/.env`.
+3. WHEN the Release_Config is prepared, THE Release_Tool SHALL comment out the three `LLM_FALLBACK_*` lines in `backend/.env` and SHALL create no backup file.
+4. THE Release_Config SHALL leave `LLM_REASONING_EFFORT` and `LLM_MAX_OUTPUT_TOKENS` unset.
+5. THE Release_Tool SHALL edit `backend/.env` with a script that never prints file contents or values.
+6. WHEN the Release_Config edit finishes, THE Release_Tool SHALL verify through `config.Settings()` that `groq_api_key` is set (reported as a boolean only), `fallback_enabled` is False, the reasoning and output settings are None, and the model is `openai/gpt-oss-120b`.
+7. THE Release_Tool SHALL leave `backend/chroma_data/` unchanged, and SHALL NOT stop or restart the user's running dev servers.
+8. WHEN the Release_Check starts, THE Release_Check SHALL read the Groq quota first, using one minimal call that reads the `x-ratelimit-*` headers or the recorded usage.
+9. THE Release_Check SHALL run 8 to 10 questions through the FastAPI `TestClient` on `main.app`, with a temporary Chroma store, a persistent `shared_health()` with no resets and Groq only, covering basic questions, history questions, evidence-insufficient questions and at least 1 voice question through `/audio/stt`.
+10. THE Release_Check SHALL verify that consecutive questions work in one app instance; that an Injected_Failure TPM-style 429 (`retry-after` of about 12 s, a long `x-ratelimit-reset-requests` and a tokens-per-minute message) gives a cooldown equal to the `retry-after` and not a quota cooldown; that the next eligible request after the Retry-After recovers; that no fabricated answer or unsupported citation reaches the user, using the verifier's dropped-claims accounting and a SHA-in-repository check; and that earlier turns survive a recoverable error, using the existing frontend error-handling tests without changing the frontend, with the covering tests named in the report.
+11. THE Release_Check SHALL report Injected_Failures separately from genuine provider failures.
+12. IF a daily-limit 429 occurs, THEN THE Release_Check SHALL stop without repeated retries, and THE Release_Check SHALL use about 30K tokens or fewer.
+13. WHEN the Release_Check finishes, THE Release_Check SHALL write its results to `backend/tests/eval/results/release_check.md` and `release_check.json`, recording only observed numbers.
+14. WHEN repository verification runs, THE Release_Tool SHALL re-run the full backend pytest suite, `npm test` and `npm run build`, and SHALL confirm 453 backend tests, 179 frontend tests and a successful build.
+15. WHEN repository verification runs, THE Release_Tool SHALL check `git status` and the completion state in `tasks.md` and `tasks.meta.json`.
+16. WHEN repository verification runs, THE Release_Tool SHALL confirm the MIT `LICENSE`, the tracked `.kiro` artifacts, the README install instructions and `SUBMISSION.md`.
+17. WHEN repository verification runs, THE Release_Tool SHALL confirm that `.env`, `chroma_data`, `node_modules` and `dist` are excluded from git.
+18. THE documentation SHALL describe the Gemini fallback as experimental and not verified live, and SHALL make no claim of universal accuracy, unlimited capacity or successful live failover.
+19. THE Release_Tool SHALL update `README.md` and `SUBMISSION.md` only for the release-check results and the final configuration notes.
+20. WHEN verification passes, THE Release_Tool SHALL create one local git commit and SHALL NOT push.
+21. WHEN the commit exists, THE Release_Tool SHALL print the exact push commands for a repository with no remote and the branch `main`.

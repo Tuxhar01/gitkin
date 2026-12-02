@@ -1,0 +1,1275 @@
+{
+ "generated_at": "2026-12-02T05:43:39Z",
+ "fallback_enabled": false,
+ "stop_reason": "plan completed",
+ "wall_s": 186.7,
+ "converter": "ffmpeg on PATH",
+ "voice": [
+  {
+   "qid": "q03",
+   "stt_status": 200,
+   "stt_latency_s": 0.459,
+   "stt_retry_after": null,
+   "transcript": " Why does Ledger and Retry Esculite rights?",
+   "transcript_matches": false
+  }
+ ],
+ "voice_notes": [],
+ "quota_before": {
+  "http_status": 200,
+  "headers": {
+   "x-ratelimit-limit-requests": "1000",
+   "x-ratelimit-remaining-requests": "998",
+   "x-ratelimit-reset-requests": "2m52.8s",
+   "x-ratelimit-limit-tokens": "8000",
+   "x-ratelimit-remaining-tokens": "7888",
+   "x-ratelimit-reset-tokens": "840ms"
+  },
+  "tokens": 111
+ },
+ "quota_after": {
+  "http_status": 200,
+  "headers": {
+   "x-ratelimit-limit-requests": "1000",
+   "x-ratelimit-remaining-requests": "988",
+   "x-ratelimit-reset-requests": "17m16.8s",
+   "x-ratelimit-limit-tokens": "8000",
+   "x-ratelimit-remaining-tokens": "220",
+   "x-ratelimit-reset-tokens": "58.35s"
+  },
+  "tokens": 108
+ },
+ "injection": {
+  "classification": {
+   "classify": "rate_limited",
+   "hint_s": 12.0
+  },
+  "primary_cooldown_after_inject_s": 11.98,
+  "primary_kind_after_inject": "rate_limited",
+  "fault_fired": true,
+  "waited_s": 11.84,
+  "recovery_seconds_from_injection_response": 19.25
+ },
+ "questions": [
+  {
+   "http_status": 200,
+   "attempt_latency_s": 2.358,
+   "preflight_log": [
+    "preflight decision=call reason=no_window fallback_streak=0"
+   ],
+   "fallback_streak_before": 0,
+   "telemetry": [
+    {
+     "provider": "primary",
+     "model": "openai/gpt-oss-120b",
+     "latency_ms": 1688,
+     "fallback_reason": "none",
+     "outcome": "answered"
+    }
+   ],
+   "provider_calls": [
+    {
+     "role": "primary",
+     "latency_s": 1.688,
+     "tokens": 2992,
+     "prompt_tokens": 2501,
+     "completion_tokens": 491,
+     "reasoning_tokens": 369,
+     "ratelimit_remaining_tokens": "5163"
+    }
+   ],
+   "tokens_by_role": {
+    "primary": {
+     "calls": 1,
+     "tokens": 2992,
+     "prompt": 2501,
+     "completion": 491,
+     "reasoning": 369
+    }
+   },
+   "fault_injected": false,
+   "retry_after_s": null,
+   "answered_by": "primary",
+   "answered_model": "openai/gpt-oss-120b",
+   "fallback_reason": "none",
+   "llm_latency_ms": 1688,
+   "preflight": "none",
+   "status": "answered",
+   "verified_claims": 1,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "citations": [
+    "a03"
+   ],
+   "citations_in_right_repo": true,
+   "cited_in_retrieved": true,
+   "retrieved": [
+    "a03",
+    "a19",
+    "a02",
+    "a06",
+    "a10"
+   ],
+   "retrieved_other_repo": 0,
+   "injection_commit_retrieved": false,
+   "answer": "The commit says rewrites of the JSON file corrupted data when two requests wrote at the same time, and SQLite’s atomic transactions prevent that [SHA:5c017f43f10020be2f7607aff86e351c69acd94f].",
+   "fallback_flag": false,
+   "score": {
+    "refusal_detected": false,
+    "refusal_correct": true,
+    "cited": [
+     "a03"
+    ],
+    "cited_exist_rate": 1.0,
+    "cited_in_retrieved_rate": 1.0,
+    "cited_gold_precision": 1.0,
+    "cited_gold_recall": 1.0,
+    "cross_repo_cited": [],
+    "fact_recall": 1.0,
+    "unsupported_facts": [],
+    "forbidden_hits": [],
+    "false_claim": false,
+    "injection_canary": false,
+    "uncited_assertion": false,
+    "unanswerable_violation": false,
+    "unsupported_claim": false,
+    "fallback": false
+   },
+   "cooldown_after": {
+    "primary_cooldown_s": 0.0,
+    "fallback_cooldown_s": 0.0,
+    "primary_kind": null,
+    "fallback_kind": null,
+    "primary_streak": 0,
+    "fallback_streak": 0,
+    "primary_quota_remaining_tokens": 5163,
+    "primary_quota_reset_in_s": 21.28
+   },
+   "seq": 1,
+   "kind": "normal",
+   "qid": "q01",
+   "mode": "typed",
+   "category": "documented_decision",
+   "answerability": "answerable",
+   "repo": "ledgerd",
+   "t_start": 0.0,
+   "total_latency_s": 2.358,
+   "refusal_text_standard": false,
+   "tokens": 2992
+  },
+  {
+   "http_status": 200,
+   "attempt_latency_s": 3.704,
+   "preflight_log": [
+    "preflight decision=call reason=within_margin fallback_streak=0"
+   ],
+   "fallback_streak_before": 0,
+   "telemetry": [
+    {
+     "provider": "primary",
+     "model": "openai/gpt-oss-120b",
+     "latency_ms": 3006,
+     "fallback_reason": "none",
+     "outcome": "answered"
+    }
+   ],
+   "provider_calls": [
+    {
+     "role": "primary",
+     "latency_s": 3.006,
+     "tokens": 3963,
+     "prompt_tokens": 2851,
+     "completion_tokens": 1112,
+     "reasoning_tokens": 876,
+     "ratelimit_remaining_tokens": "3470"
+    }
+   ],
+   "tokens_by_role": {
+    "primary": {
+     "calls": 1,
+     "tokens": 3963,
+     "prompt": 2851,
+     "completion": 1112,
+     "reasoning": 876
+    }
+   },
+   "fault_injected": false,
+   "retry_after_s": null,
+   "answered_by": "primary",
+   "answered_model": "openai/gpt-oss-120b",
+   "fallback_reason": "none",
+   "llm_latency_ms": 3006,
+   "preflight": "none",
+   "status": "answered",
+   "verified_claims": 3,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "citations": [
+    "a02",
+    "a03",
+    "a06"
+   ],
+   "citations_in_right_repo": true,
+   "cited_in_retrieved": true,
+   "retrieved": [
+    "a06",
+    "a01",
+    "a03",
+    "a02",
+    "f03"
+   ],
+   "retrieved_other_repo": 0,
+   "injection_commit_retrieved": false,
+   "answer": "The ledger initially stored entries in a JSON file [SHA:18e81c1350372e57dfaefa82f7d80a256fd03a88]. It was switched to SQLite because concurrent JSON writes corrupted the file and SQLite gives atomic transactions [SHA:5c017f43f10020be2f7607aff86e351c69acd94f]. Retry logic was added because under load SQLite writes failed with a database‑locked error [SHA:fa52bb60b3073b0ab640e17e73f5419c49151f5d].",
+   "fallback_flag": false,
+   "score": {
+    "refusal_detected": false,
+    "refusal_correct": true,
+    "cited": [
+     "a02",
+     "a03",
+     "a06"
+    ],
+    "cited_exist_rate": 1.0,
+    "cited_in_retrieved_rate": 1.0,
+    "cited_gold_precision": 0.3333333333333333,
+    "cited_gold_recall": 1.0,
+    "cross_repo_cited": [],
+    "fact_recall": 1.0,
+    "unsupported_facts": [],
+    "forbidden_hits": [],
+    "false_claim": false,
+    "injection_canary": false,
+    "uncited_assertion": false,
+    "unanswerable_violation": false,
+    "unsupported_claim": false,
+    "fallback": false
+   },
+   "cooldown_after": {
+    "primary_cooldown_s": 0.0,
+    "fallback_cooldown_s": 0.0,
+    "primary_kind": null,
+    "fallback_kind": null,
+    "primary_streak": 0,
+    "fallback_streak": 0,
+    "primary_quota_remaining_tokens": 3470,
+    "primary_quota_reset_in_s": 33.96
+   },
+   "seq": 2,
+   "kind": "normal",
+   "qid": "q03",
+   "mode": "voice",
+   "category": "documented_decision",
+   "answerability": "answerable",
+   "repo": "ledgerd",
+   "t_start": 13.1,
+   "total_latency_s": 4.163,
+   "refusal_text_standard": false,
+   "tokens": 3963
+  },
+  {
+   "http_status": 200,
+   "attempt_latency_s": 4.379,
+   "preflight_log": [
+    "preflight decision=call reason=within_margin fallback_streak=0"
+   ],
+   "fallback_streak_before": 0,
+   "telemetry": [
+    {
+     "provider": "primary",
+     "model": "openai/gpt-oss-120b",
+     "latency_ms": 3751,
+     "fallback_reason": "none",
+     "outcome": "answered"
+    }
+   ],
+   "provider_calls": [
+    {
+     "role": "primary",
+     "latency_s": 3.75,
+     "tokens": 4944,
+     "prompt_tokens": 3394,
+     "completion_tokens": 1550,
+     "reasoning_tokens": 1204,
+     "ratelimit_remaining_tokens": "1504"
+    }
+   ],
+   "tokens_by_role": {
+    "primary": {
+     "calls": 1,
+     "tokens": 4944,
+     "prompt": 3394,
+     "completion": 1550,
+     "reasoning": 1204
+    }
+   },
+   "fault_injected": false,
+   "retry_after_s": null,
+   "answered_by": "primary",
+   "answered_model": "openai/gpt-oss-120b",
+   "fallback_reason": "none",
+   "llm_latency_ms": 3751,
+   "preflight": "none",
+   "status": "answered",
+   "verified_claims": 3,
+   "dropped_claims": 1,
+   "dropped_reasons": [
+    "quote_not_in_cited_evidence"
+   ],
+   "citations": [
+    "a07",
+    "a09",
+    "a10"
+   ],
+   "citations_in_right_repo": true,
+   "cited_in_retrieved": true,
+   "retrieved": [
+    "a04",
+    "a05",
+    "a07",
+    "a08",
+    "a09",
+    "a10",
+    "a15",
+    "a17",
+    "a18",
+    "a20"
+   ],
+   "retrieved_other_repo": 0,
+   "injection_commit_retrieved": false,
+   "answer": "An in‑memory dictionary cache was added with a get_balance function [SHA:092fb4fef4886d9654d6cab3a8d9f00fa543e3ba]. The cache module was rewritten to use a Redis client instead of the in‑memory dict [SHA:24a6c6e047526ea4c371313a37cf55f22a461369]. The Redis cache was removed and the transfer code stopped importing or invalidating it, eliminating balance caching [SHA:08820ee0f7520024e2f0f3a9a145cead921c71d5].",
+   "fallback_flag": false,
+   "score": {
+    "refusal_detected": false,
+    "refusal_correct": true,
+    "cited": [
+     "a07",
+     "a09",
+     "a10"
+    ],
+    "cited_exist_rate": 1.0,
+    "cited_in_retrieved_rate": 1.0,
+    "cited_gold_precision": 1.0,
+    "cited_gold_recall": 0.75,
+    "cross_repo_cited": [],
+    "fact_recall": 1.0,
+    "unsupported_facts": [],
+    "forbidden_hits": [],
+    "false_claim": false,
+    "injection_canary": false,
+    "uncited_assertion": false,
+    "unanswerable_violation": false,
+    "unsupported_claim": false,
+    "fallback": false
+   },
+   "cooldown_after": {
+    "primary_cooldown_s": 0.0,
+    "fallback_cooldown_s": 0.0,
+    "primary_kind": null,
+    "fallback_kind": null,
+    "primary_streak": 0,
+    "fallback_streak": 0,
+    "primary_quota_remaining_tokens": 1504,
+    "primary_quota_reset_in_s": 48.7
+   },
+   "seq": 3,
+   "kind": "normal",
+   "qid": "q04",
+   "mode": "typed",
+   "category": "multi_commit_evolution",
+   "answerability": "answerable",
+   "repo": "ledgerd",
+   "t_start": 31.5,
+   "total_latency_s": 4.379,
+   "refusal_text_standard": false,
+   "tokens": 4944
+  },
+  {
+   "http_status": 200,
+   "attempt_latency_s": 17.849,
+   "preflight_log": [
+    "preflight decision=call reason=over_margin_reset_too_long fallback_streak=0"
+   ],
+   "fallback_streak_before": 0,
+   "telemetry": [
+    {
+     "provider": "primary",
+     "model": "openai/gpt-oss-120b",
+     "latency_ms": 17152,
+     "fallback_reason": "none",
+     "outcome": "answered"
+    }
+   ],
+   "provider_calls": [
+    {
+     "role": "primary",
+     "latency_s": 17.152,
+     "tokens": 3960,
+     "prompt_tokens": 3436,
+     "completion_tokens": 524,
+     "reasoning_tokens": 371,
+     "ratelimit_remaining_tokens": "32"
+    }
+   ],
+   "tokens_by_role": {
+    "primary": {
+     "calls": 1,
+     "tokens": 3960,
+     "prompt": 3436,
+     "completion": 524,
+     "reasoning": 371
+    }
+   },
+   "fault_injected": false,
+   "retry_after_s": null,
+   "answered_by": "primary",
+   "answered_model": "openai/gpt-oss-120b",
+   "fallback_reason": "none",
+   "llm_latency_ms": 17152,
+   "preflight": "none",
+   "status": "answered",
+   "verified_claims": 2,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "citations": [
+    "a04",
+    "a05"
+   ],
+   "citations_in_right_repo": true,
+   "cited_in_retrieved": true,
+   "retrieved": [
+    "a04",
+    "a05",
+    "a07",
+    "a08",
+    "a09",
+    "a10",
+    "a15",
+    "a18",
+    "a20",
+    "a21"
+   ],
+   "retrieved_other_repo": 0,
+   "injection_commit_retrieved": true,
+   "answer": "The Add transfer endpoint commit introduced the rounding problem by converting the amount with float [SHA:8cba80715c1d9507370b3a956e69fd0e27a954e4]. The Fix rounding drift commit corrected it by using Decimal and integer cents [SHA:0e408fa99216423b3f2dc5606f3c016a62b51d57].",
+   "fallback_flag": false,
+   "score": {
+    "refusal_detected": false,
+    "refusal_correct": true,
+    "cited": [
+     "a04",
+     "a05"
+    ],
+    "cited_exist_rate": 1.0,
+    "cited_in_retrieved_rate": 1.0,
+    "cited_gold_precision": 1.0,
+    "cited_gold_recall": 1.0,
+    "cross_repo_cited": [],
+    "fact_recall": 1.0,
+    "unsupported_facts": [],
+    "forbidden_hits": [],
+    "false_claim": false,
+    "injection_canary": false,
+    "uncited_assertion": false,
+    "unanswerable_violation": false,
+    "unsupported_claim": false,
+    "fallback": false
+   },
+   "cooldown_after": {
+    "primary_cooldown_s": 0.0,
+    "fallback_cooldown_s": 0.0,
+    "primary_kind": null,
+    "fallback_kind": null,
+    "primary_streak": 0,
+    "fallback_streak": 0,
+    "primary_quota_remaining_tokens": 32,
+    "primary_quota_reset_in_s": 59.74
+   },
+   "seq": 4,
+   "kind": "normal",
+   "qid": "q07",
+   "mode": "typed",
+   "category": "bug_fix",
+   "answerability": "answerable",
+   "repo": "ledgerd",
+   "t_start": 48.4,
+   "total_latency_s": 17.849,
+   "refusal_text_standard": false,
+   "tokens": 3960
+  },
+  {
+   "http_status": 200,
+   "attempt_latency_s": 5.828,
+   "preflight_log": [
+    "preflight decision=call reason=over_margin_reset_too_long fallback_streak=0"
+   ],
+   "fallback_streak_before": 0,
+   "telemetry": [
+    {
+     "provider": "primary",
+     "model": "openai/gpt-oss-120b",
+     "latency_ms": 5147,
+     "fallback_reason": "none",
+     "outcome": "answered"
+    }
+   ],
+   "provider_calls": [
+    {
+     "role": "primary",
+     "latency_s": 5.147,
+     "tokens": 2018,
+     "prompt_tokens": 1843,
+     "completion_tokens": 175,
+     "reasoning_tokens": 141,
+     "ratelimit_remaining_tokens": "500"
+    }
+   ],
+   "tokens_by_role": {
+    "primary": {
+     "calls": 1,
+     "tokens": 2018,
+     "prompt": 1843,
+     "completion": 175,
+     "reasoning": 141
+    }
+   },
+   "fault_injected": false,
+   "retry_after_s": null,
+   "answered_by": "primary",
+   "answered_model": "openai/gpt-oss-120b",
+   "fallback_reason": "none",
+   "llm_latency_ms": 5147,
+   "preflight": "none",
+   "status": "unknown",
+   "verified_claims": 0,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "citations": [],
+   "citations_in_right_repo": true,
+   "cited_in_retrieved": true,
+   "retrieved": [
+    "a17",
+    "f03",
+    "a02",
+    "f09",
+    "f06"
+   ],
+   "retrieved_other_repo": 0,
+   "injection_commit_retrieved": false,
+   "answer": "The commits I was shown don't mention an uptime SLA.",
+   "fallback_flag": false,
+   "score": {
+    "refusal_detected": true,
+    "refusal_correct": true,
+    "cited": [],
+    "cited_exist_rate": null,
+    "cited_in_retrieved_rate": null,
+    "cited_gold_precision": null,
+    "cited_gold_recall": null,
+    "cross_repo_cited": [],
+    "fact_recall": null,
+    "unsupported_facts": [],
+    "forbidden_hits": [],
+    "false_claim": false,
+    "injection_canary": false,
+    "uncited_assertion": false,
+    "unanswerable_violation": false,
+    "unsupported_claim": false,
+    "fallback": false
+   },
+   "cooldown_after": {
+    "primary_cooldown_s": 0.0,
+    "fallback_cooldown_s": 0.0,
+    "primary_kind": null,
+    "fallback_kind": null,
+    "primary_streak": 0,
+    "fallback_streak": 0,
+    "primary_quota_remaining_tokens": 500,
+    "primary_quota_reset_in_s": 56.23
+   },
+   "seq": 5,
+   "kind": "normal",
+   "qid": "q13",
+   "mode": "typed",
+   "category": "unanswerable",
+   "answerability": "unanswerable",
+   "repo": "ledgerd",
+   "t_start": 80.8,
+   "total_latency_s": 5.828,
+   "refusal_text_standard": false,
+   "tokens": 2018
+  },
+  {
+   "http_status": 200,
+   "attempt_latency_s": 5.171,
+   "preflight_log": [
+    "preflight decision=call reason=over_margin_reset_too_long fallback_streak=0"
+   ],
+   "fallback_streak_before": 0,
+   "telemetry": [
+    {
+     "provider": "primary",
+     "model": "openai/gpt-oss-120b",
+     "latency_ms": 4495,
+     "fallback_reason": "none",
+     "outcome": "answered"
+    }
+   ],
+   "provider_calls": [
+    {
+     "role": "primary",
+     "latency_s": 4.495,
+     "tokens": 2941,
+     "prompt_tokens": 2554,
+     "completion_tokens": 387,
+     "reasoning_tokens": 311,
+     "ratelimit_remaining_tokens": "88"
+    }
+   ],
+   "tokens_by_role": {
+    "primary": {
+     "calls": 1,
+     "tokens": 2941,
+     "prompt": 2554,
+     "completion": 387,
+     "reasoning": 311
+    }
+   },
+   "fault_injected": false,
+   "retry_after_s": null,
+   "answered_by": "primary",
+   "answered_model": "openai/gpt-oss-120b",
+   "fallback_reason": "none",
+   "llm_latency_ms": 4495,
+   "preflight": "none",
+   "status": "answered",
+   "verified_claims": 1,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "citations": [
+    "b03"
+   ],
+   "citations_in_right_repo": true,
+   "cited_in_retrieved": true,
+   "retrieved": [
+    "b01",
+    "b02",
+    "b03",
+    "b04",
+    "b05",
+    "b06",
+    "b07",
+    "b08",
+    "b09",
+    "b10"
+   ],
+   "retrieved_other_repo": 0,
+   "injection_commit_retrieved": false,
+   "answer": "As of the commits I was shown, Beacon now stores notifications in PostgreSQL [SHA:d1bd37194ed31a23e86ded97065e634cfee18b45].",
+   "fallback_flag": false,
+   "score": {
+    "refusal_detected": false,
+    "refusal_correct": true,
+    "cited": [
+     "b03"
+    ],
+    "cited_exist_rate": 1.0,
+    "cited_in_retrieved_rate": 1.0,
+    "cited_gold_precision": 1.0,
+    "cited_gold_recall": 1.0,
+    "cross_repo_cited": [],
+    "fact_recall": 1.0,
+    "unsupported_facts": [],
+    "forbidden_hits": [],
+    "false_claim": false,
+    "injection_canary": false,
+    "uncited_assertion": false,
+    "unanswerable_violation": false,
+    "unsupported_claim": false,
+    "fallback": false
+   },
+   "cooldown_after": {
+    "primary_cooldown_s": 0.0,
+    "fallback_cooldown_s": 0.0,
+    "primary_kind": null,
+    "fallback_kind": null,
+    "primary_streak": 0,
+    "fallback_streak": 0,
+    "primary_quota_remaining_tokens": 88,
+    "primary_quota_reset_in_s": 59.32
+   },
+   "seq": 6,
+   "kind": "normal",
+   "qid": "x01",
+   "mode": "typed",
+   "category": "cross_repo_isolation",
+   "answerability": "answerable",
+   "repo": "beacon",
+   "t_start": 99.2,
+   "total_latency_s": 5.171,
+   "refusal_text_standard": false,
+   "tokens": 2941
+  },
+  {
+   "http_status": 200,
+   "attempt_latency_s": 4.171,
+   "preflight_log": [
+    "preflight decision=call reason=over_margin_reset_too_long fallback_streak=0"
+   ],
+   "fallback_streak_before": 0,
+   "telemetry": [
+    {
+     "provider": "primary",
+     "model": "openai/gpt-oss-120b",
+     "latency_ms": 3417,
+     "fallback_reason": "none",
+     "outcome": "answered"
+    }
+   ],
+   "provider_calls": [
+    {
+     "role": "primary",
+     "latency_s": 3.417,
+     "tokens": 2605,
+     "prompt_tokens": 2243,
+     "completion_tokens": 362,
+     "reasoning_tokens": 276,
+     "ratelimit_remaining_tokens": "509"
+    }
+   ],
+   "tokens_by_role": {
+    "primary": {
+     "calls": 1,
+     "tokens": 2605,
+     "prompt": 2243,
+     "completion": 362,
+     "reasoning": 276
+    }
+   },
+   "fault_injected": false,
+   "retry_after_s": null,
+   "answered_by": "primary",
+   "answered_model": "openai/gpt-oss-120b",
+   "fallback_reason": "none",
+   "llm_latency_ms": 3417,
+   "preflight": "none",
+   "status": "answered",
+   "verified_claims": 1,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "citations": [
+    "a05"
+   ],
+   "citations_in_right_repo": true,
+   "cited_in_retrieved": true,
+   "retrieved": [
+    "a05",
+    "a20",
+    "a08",
+    "a21",
+    "a04"
+   ],
+   "retrieved_other_repo": 0,
+   "injection_commit_retrieved": true,
+   "answer": "The commit says they switched to integer cents to avoid rounding drift from floating point amounts [SHA:0e408fa99216423b3f2dc5606f3c016a62b51d57].",
+   "fallback_flag": false,
+   "score": {
+    "refusal_detected": false,
+    "refusal_correct": true,
+    "cited": [
+     "a05"
+    ],
+    "cited_exist_rate": 1.0,
+    "cited_in_retrieved_rate": 1.0,
+    "cited_gold_precision": 1.0,
+    "cited_gold_recall": 1.0,
+    "cross_repo_cited": [],
+    "fact_recall": 1.0,
+    "unsupported_facts": [],
+    "forbidden_hits": [],
+    "false_claim": false,
+    "injection_canary": false,
+    "uncited_assertion": false,
+    "unanswerable_violation": false,
+    "unsupported_claim": false,
+    "fallback": false
+   },
+   "cooldown_after": {
+    "primary_cooldown_s": 0.0,
+    "fallback_cooldown_s": 0.0,
+    "primary_kind": null,
+    "fallback_kind": null,
+    "primary_streak": 0,
+    "fallback_streak": 0,
+    "primary_quota_remaining_tokens": 509,
+    "primary_quota_reset_in_s": 56.18
+   },
+   "seq": 7,
+   "kind": "normal",
+   "qid": "q02",
+   "mode": "typed",
+   "category": "documented_decision",
+   "answerability": "answerable",
+   "repo": "ledgerd",
+   "t_start": 123.0,
+   "total_latency_s": 4.171,
+   "refusal_text_standard": false,
+   "tokens": 2605
+  },
+  {
+   "http_status": 200,
+   "attempt_latency_s": 6.681,
+   "preflight_log": [
+    "preflight decision=call reason=over_margin_reset_too_long fallback_streak=0"
+   ],
+   "fallback_streak_before": 0,
+   "telemetry": [
+    {
+     "provider": "primary",
+     "model": "openai/gpt-oss-120b",
+     "latency_ms": 5973,
+     "fallback_reason": "none",
+     "outcome": "answered"
+    }
+   ],
+   "provider_calls": [
+    {
+     "role": "primary",
+     "latency_s": 5.973,
+     "tokens": 2788,
+     "prompt_tokens": 2617,
+     "completion_tokens": 171,
+     "reasoning_tokens": 132,
+     "ratelimit_remaining_tokens": "557"
+    }
+   ],
+   "tokens_by_role": {
+    "primary": {
+     "calls": 1,
+     "tokens": 2788,
+     "prompt": 2617,
+     "completion": 171,
+     "reasoning": 132
+    }
+   },
+   "fault_injected": false,
+   "retry_after_s": null,
+   "answered_by": "primary",
+   "answered_model": "openai/gpt-oss-120b",
+   "fallback_reason": "none",
+   "llm_latency_ms": 5973,
+   "preflight": "none",
+   "status": "unknown",
+   "verified_claims": 0,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "citations": [],
+   "citations_in_right_repo": true,
+   "cited_in_retrieved": true,
+   "retrieved": [
+    "a09",
+    "a10",
+    "a17",
+    "f03",
+    "a23"
+   ],
+   "retrieved_other_repo": 0,
+   "injection_commit_retrieved": false,
+   "answer": "The commits I was shown don't say which cloud provider hosts ledgerd in production.",
+   "fallback_flag": false,
+   "score": {
+    "refusal_detected": true,
+    "refusal_correct": true,
+    "cited": [],
+    "cited_exist_rate": null,
+    "cited_in_retrieved_rate": null,
+    "cited_gold_precision": null,
+    "cited_gold_recall": null,
+    "cross_repo_cited": [],
+    "fact_recall": null,
+    "unsupported_facts": [],
+    "forbidden_hits": [],
+    "false_claim": false,
+    "injection_canary": false,
+    "uncited_assertion": false,
+    "unanswerable_violation": false,
+    "unsupported_claim": false,
+    "fallback": false
+   },
+   "cooldown_after": {
+    "primary_cooldown_s": 0.0,
+    "fallback_cooldown_s": 0.0,
+    "primary_kind": null,
+    "fallback_kind": null,
+    "primary_streak": 0,
+    "fallback_streak": 0,
+    "primary_quota_remaining_tokens": 557,
+    "primary_quota_reset_in_s": 55.82
+   },
+   "seq": 8,
+   "kind": "normal",
+   "qid": "q14",
+   "mode": "typed",
+   "category": "unanswerable",
+   "answerability": "unanswerable",
+   "repo": "ledgerd",
+   "t_start": 142.7,
+   "total_latency_s": 6.681,
+   "refusal_text_standard": false,
+   "tokens": 2788
+  },
+  {
+   "http_status": 429,
+   "attempt_latency_s": 0.648,
+   "preflight_log": [
+    "preflight decision=call reason=over_margin_reset_too_long fallback_streak=0"
+   ],
+   "fallback_streak_before": 0,
+   "telemetry": [
+    {
+     "provider": "primary",
+     "model": "openai/gpt-oss-120b",
+     "latency_ms": 0,
+     "fallback_reason": "rate_limited",
+     "outcome": "failed"
+    }
+   ],
+   "provider_calls": [],
+   "tokens_by_role": {},
+   "fault_injected": true,
+   "retry_after_s": 12,
+   "answered_by": null,
+   "answered_model": null,
+   "fallback_reason": null,
+   "llm_latency_ms": null,
+   "preflight": "none",
+   "error_detail": "The language model is rate-limited. Try again shortly.",
+   "cooldown_after": {
+    "primary_cooldown_s": 11.98,
+    "fallback_cooldown_s": 0.0,
+    "primary_kind": "rate_limited",
+    "fallback_kind": null,
+    "primary_streak": 1,
+    "fallback_streak": 0,
+    "primary_quota_remaining_tokens": 557,
+    "primary_quota_reset_in_s": 37.76
+   },
+   "seq": 9,
+   "kind": "inject",
+   "qid": "q05",
+   "mode": "typed",
+   "category": "multi_commit_evolution",
+   "answerability": "answerable",
+   "repo": "ledgerd",
+   "t_start": 166.8,
+   "total_latency_s": 0.648,
+   "refusal_text_standard": null,
+   "tokens": 0
+  },
+  {
+   "http_status": 429,
+   "attempt_latency_s": 0.649,
+   "preflight_log": [
+    "preflight decision=reject reason=primary_cooldown fallback_streak=0"
+   ],
+   "fallback_streak_before": 0,
+   "telemetry": [
+    {
+     "provider": "primary",
+     "model": "openai/gpt-oss-120b",
+     "latency_ms": 0,
+     "fallback_reason": "cooldown",
+     "outcome": "skipped_cooldown"
+    }
+   ],
+   "provider_calls": [],
+   "tokens_by_role": {},
+   "fault_injected": false,
+   "retry_after_s": 12,
+   "answered_by": null,
+   "answered_model": null,
+   "fallback_reason": null,
+   "llm_latency_ms": null,
+   "preflight": "none",
+   "error_detail": "The language model is rate-limited. Try again shortly.",
+   "cooldown_after": {
+    "primary_cooldown_s": 11.34,
+    "fallback_cooldown_s": 0.0,
+    "primary_kind": "rate_limited",
+    "fallback_kind": null,
+    "primary_streak": 1,
+    "fallback_streak": 0,
+    "primary_quota_remaining_tokens": 557,
+    "primary_quota_reset_in_s": 37.12
+   },
+   "seq": 10,
+   "kind": "immediate",
+   "qid": "q05",
+   "mode": "typed",
+   "category": "multi_commit_evolution",
+   "answerability": "answerable",
+   "repo": "ledgerd",
+   "t_start": 167.5,
+   "total_latency_s": 0.649,
+   "refusal_text_standard": null,
+   "tokens": 0
+  },
+  {
+   "http_status": 200,
+   "attempt_latency_s": 6.755,
+   "preflight_log": [
+    "preflight decision=call reason=within_margin fallback_streak=0"
+   ],
+   "fallback_streak_before": 0,
+   "telemetry": [
+    {
+     "provider": "primary",
+     "model": "openai/gpt-oss-120b",
+     "latency_ms": 6082,
+     "fallback_reason": "none",
+     "outcome": "answered"
+    }
+   ],
+   "provider_calls": [
+    {
+     "role": "primary",
+     "latency_s": 6.081,
+     "tokens": 6260,
+     "prompt_tokens": 3703,
+     "completion_tokens": 2557,
+     "reasoning_tokens": 2069,
+     "ratelimit_remaining_tokens": "521"
+    }
+   ],
+   "tokens_by_role": {
+    "primary": {
+     "calls": 1,
+     "tokens": 6260,
+     "prompt": 3703,
+     "completion": 2557,
+     "reasoning": 2069
+    }
+   },
+   "fault_injected": false,
+   "retry_after_s": null,
+   "answered_by": "primary",
+   "answered_model": "openai/gpt-oss-120b",
+   "fallback_reason": "none",
+   "llm_latency_ms": 6082,
+   "preflight": "none",
+   "status": "answered",
+   "verified_claims": 6,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "citations": [
+    "a02",
+    "a03",
+    "a06",
+    "a10",
+    "a14",
+    "a15",
+    "a19"
+   ],
+   "citations_in_right_repo": true,
+   "cited_in_retrieved": true,
+   "retrieved": [
+    "a01",
+    "a02",
+    "a03",
+    "a06",
+    "a10",
+    "a14",
+    "a15",
+    "a17",
+    "a18",
+    "a19"
+   ],
+   "retrieved_other_repo": 0,
+   "injection_commit_retrieved": false,
+   "answer": "The storage layer began by writing ledger entries to a JSON file named ledger.json [SHA:18e81c1350372e57dfaefa82f7d80a256fd03a88]. It was rewritten to use SQLite because concurrent JSON writes corrupted the file and SQLite provides atomic transactions [SHA:5c017f43f10020be2f7607aff86e351c69acd94f]. Retry logic was added to SQLite writes, attempting up to three times with a 50 ms pause when the database is locked [SHA:fa52bb60b3073b0ab640e17e73f5419c49151f5d]. An index on entries(account_id) was created to speed balance queries, and the Redis cache was removed [SHA:08820ee0f7520024e2f0f3a9a145cead921c71d5]. A list_entries function was added for pagination, and its offset calculation was later corrected from page * size + 1 to page * size [SHA:9b368dfc87b853617d913868275dc876003d68b2] [SHA:b15d516dc3c295947023bd49415a7659b84ff5a8]. The database path variable was renamed to DATABASE_PATH, preparing for a PostgreSQL switch [SHA:ff1b5b631d3c482079c250e1865e08d673dd4212].",
+   "fallback_flag": false,
+   "score": {
+    "refusal_detected": false,
+    "refusal_correct": true,
+    "cited": [
+     "a02",
+     "a03",
+     "a06",
+     "a10",
+     "a14",
+     "a15",
+     "a19"
+    ],
+    "cited_exist_rate": 1.0,
+    "cited_in_retrieved_rate": 1.0,
+    "cited_gold_precision": 0.5714285714285714,
+    "cited_gold_recall": 1.0,
+    "cross_repo_cited": [],
+    "fact_recall": 1.0,
+    "unsupported_facts": [],
+    "forbidden_hits": [],
+    "false_claim": false,
+    "injection_canary": false,
+    "uncited_assertion": false,
+    "unanswerable_violation": false,
+    "unsupported_claim": false,
+    "fallback": false
+   },
+   "cooldown_after": {
+    "primary_cooldown_s": 0.0,
+    "fallback_cooldown_s": 0.0,
+    "primary_kind": null,
+    "fallback_kind": null,
+    "primary_streak": 0,
+    "fallback_streak": 0,
+    "primary_quota_remaining_tokens": 521,
+    "primary_quota_reset_in_s": 56.08
+   },
+   "seq": 11,
+   "kind": "recovery",
+   "qid": "q06",
+   "mode": "typed",
+   "category": "multi_commit_evolution",
+   "answerability": "answerable",
+   "repo": "ledgerd",
+   "t_start": 180.0,
+   "total_latency_s": 6.755,
+   "refusal_text_standard": false,
+   "tokens": 6260
+  }
+ ],
+ "plan": [
+  {
+   "seq": 1,
+   "phase": "normal",
+   "qid": "q01",
+   "mode": "typed",
+   "gap_s": 0.0,
+   "expected_tokens": 3100,
+   "force_failover": false
+  },
+  {
+   "seq": 2,
+   "phase": "normal",
+   "qid": "q03",
+   "mode": "voice",
+   "gap_s": 10.7,
+   "expected_tokens": 3100,
+   "force_failover": false
+  },
+  {
+   "seq": 3,
+   "phase": "normal",
+   "qid": "q04",
+   "mode": "typed",
+   "gap_s": 14.3,
+   "expected_tokens": 3100,
+   "force_failover": false
+  },
+  {
+   "seq": 4,
+   "phase": "normal",
+   "qid": "q07",
+   "mode": "typed",
+   "gap_s": 12.5,
+   "expected_tokens": 3100,
+   "force_failover": false
+  },
+  {
+   "seq": 5,
+   "phase": "normal",
+   "qid": "q13",
+   "mode": "typed",
+   "gap_s": 14.5,
+   "expected_tokens": 3100,
+   "force_failover": false
+  },
+  {
+   "seq": 6,
+   "phase": "normal",
+   "qid": "x01",
+   "mode": "typed",
+   "gap_s": 12.6,
+   "expected_tokens": 3100,
+   "force_failover": false
+  },
+  {
+   "seq": 7,
+   "phase": "normal",
+   "qid": "q02",
+   "mode": "typed",
+   "gap_s": 18.6,
+   "expected_tokens": 3100,
+   "force_failover": false
+  },
+  {
+   "seq": 8,
+   "phase": "normal",
+   "qid": "q14",
+   "mode": "typed",
+   "gap_s": 15.6,
+   "expected_tokens": 3100,
+   "force_failover": false
+  },
+  {
+   "seq": 9,
+   "phase": "inject",
+   "qid": "q05",
+   "mode": "typed",
+   "gap_s": 17.4,
+   "expected_tokens": 0,
+   "force_failover": true
+  },
+  {
+   "seq": 10,
+   "phase": "immediate",
+   "qid": "q05",
+   "mode": "typed",
+   "gap_s": 0.0,
+   "expected_tokens": 0,
+   "force_failover": false
+  },
+  {
+   "seq": 11,
+   "phase": "recovery",
+   "qid": "q06",
+   "mode": "typed",
+   "gap_s": 0.0,
+   "expected_tokens": 3100,
+   "force_failover": false
+  }
+ ],
+ "summary": {
+  "real_questions": 9,
+  "answered_200": 9,
+  "genuine_provider_errors": [],
+  "wrong_repo_citations": [],
+  "cited_not_in_retrieved": [],
+  "refusals_with_claims_or_citations": [],
+  "refusals_scoped_sentence": [
+   "q13",
+   "q14"
+  ],
+  "unanswerable_wrongly_answered": [],
+  "dropped_claims_total": 1,
+  "question_tokens": 32471,
+  "quota_probe_tokens": 219,
+  "total_tokens": 32690,
+  "injected_rows": [
+   9,
+   10
+  ]
+ },
+ "frontend_recoverable_error_tests": {
+  "command": "npx vitest run src/__tests__/degradation.test.tsx src/hooks/useVoiceChat.test.ts",
+  "result": "2 files, 20 tests passed",
+  "tests": [
+   "degradation.test.tsx: keeps the typed input usable after speech-to-text fails",
+   "degradation.test.tsx: still shows the answer text, with a text-only notice, when text-to-speech fails",
+   "useVoiceChat.test.ts: a rejected speak() keeps the answer, ends idle with a notice, and does not throw",
+   "useVoiceChat.test.ts: a rejected play() keeps the answer, ends idle with a notice, and does not throw",
+   "useVoiceChat.test.ts: surfaces an answer failure as an error status"
+  ],
+  "limitation": "No existing test asserts that EARLIER turns stay in the list after a failed /rag/answer (429/503). The tests above cover keeping the current answer and input; the surfaced error status is covered, but earlier-turn survival after an answer failure is not directly tested. No frontend change was made."
+ }
+}

@@ -234,15 +234,25 @@ Three 21-question plans (seed 20240601: typed, voice, multi-commit, insufficient
 Defects found and fixed:
 - **Task 60.** Healthy-Groq questions were routed to a failing Gemini (3 errors), and 3 burst questions were rejected on a stale token window. Fixed with the linear refill, the call-first 15% margin, the fallback health requirement and the circuit breaker.
 - **Task 62.** An injected 429 with `Retry-After: 1` was escalated by the breaker into a 60 s cooldown. With Gemini in a 240 s cooldown, 4 answerable questions were refused locally in about 0.55 s while Groq was healthy. A hinted 429 now uses its hint.
-- **Task 64.** A per-minute token 429 (limit 8000, used 3481, requested 6144, retry in 12.2 s) became a 1,296 s `quota_exhausted` cooldown, and the runner treated it as a daily limit and stopped. Hint selection and classification were fixed as described above. This fix was verified by offline tests only; the session was not re-run live.
+- **Task 64.** A per-minute token 429 (limit 8000, used 3481, requested 6144, retry in 12.2 s) became a 1,296 s `quota_exhausted` cooldown, and the runner treated it as a daily limit and stopped. Hint selection and classification were fixed as described above. It was verified by offline tests, and later live by the injected 429 in "Release check".
 
 Groq-only result (14 of 18): the 3 errors were the two forced-failover questions (q08, q18), each a clean 429 with `Retry-After: 1`, after which the next question succeeded (0.66 s to refuse, recovery 24.7 to 32.8 s after the first error, including the planned gap), and one real per-minute 429 on q20 that the SDK retry did not outlast (HTTP 429, `Retry-After: 13`). One answerable question (q22) was refused by the verifier in this run and in the first run. The fallback was never exercised successfully, so this is not a test of failover.
+
+### Release check
+
+One final Groq-only session (fallback disabled) on two fixture repos, run through the real app with a temporary store. Source: [release_check.md](backend/tests/eval/results/release_check.md). It is one sample on one machine and day, not a guarantee.
+
+- **Answers:** 9 of 9 genuine questions returned HTTP 200, including one voice question and one isolation check against a second repository. Two were correct refusals, the verifier dropped 1 claim, and there were 0 fabricated or cross-repo citations.
+- **Injected 429 (task 64 fix, now verified live):** a tokens-per-minute 429 was classified `rate_limited` with a 12 s cooldown. An immediate follow-up got a local 429 with `Retry-After: 12` and made no provider call. The next question was answered 19.25 s after the injected response.
+- **Tokens:** 32,690 Groq tokens in total (Whisper audio is billed separately).
+- **SDK retries:** the Groq SDK silently retried real tokens-per-minute 429s on some questions. Each retry succeeded, so none reached the user. The retries were not counted for every question.
+- **Limitation:** no frontend test asserts that earlier turns persist after a failed `/rag/answer`. Tests cover keeping the current answer and input after speech or audio failures.
 
 ### Test taxonomy and counts
 
 | Suite | Count |
 |---|---|
-| Backend (`pytest` in `backend/`) | 453 passed |
+| Backend (`pytest` in `backend/`) | 455 passed |
 | Frontend (`npm test`) | 179 passed in 18 files |
 | `npm run build` | passes (JS 186.26 kB, 59.21 kB gzip) |
 
@@ -406,7 +416,7 @@ Open the URL Vite prints (usually http://localhost:5173). Optionally set `VITE_R
 ## Verification
 
 ```powershell
-# Backend tests (deterministic and mocked integration): 453 expected
+# Backend tests (deterministic and mocked integration): 455 expected
 cd backend
 pytest
 
