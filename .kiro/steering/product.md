@@ -35,3 +35,9 @@ GitKin lets a user question a Git repository's history by voice or text. Tagline
 - Provider resilience: the token-window preflight, circuit breaker and hinted cooldowns are described in the README. A hinted 429 uses exactly the provider's hint.
 - Token results are measured on 8 questions: prompt tokens -25.9%. `LLM_REASONING_EFFORT=low` saves tokens but cost citation recall in one run, so it is not the default. The 35 to 50% simple-question target was not fully met.
 - Phase 9 live runs are single samples on one machine and day. Do not present them as guarantees.
+
+### Phase 11 disclosure (free provider chain)
+- When `LLM_PROVIDERS` is set, Cloudflare Workers AI (and Groq `gpt-oss-20b`) receive the same system prompt, question text and retrieved commit or diff excerpts as Groq `gpt-oss-120b`, only when an earlier provider is throttled or unavailable. No provider other than Groq ever receives audio. All provider output goes through the same evidence verifier, and a verifier refusal is final.
+- SambaNova (402 payment required) and OpenRouter (no free gpt-oss model) were rejected and are never part of the chain. Gemini stays off and has never produced a live verified answer. Free tiers only: no billing, no paid credits. Free limits differ per provider and can change.
+- Results are single samples on one machine and day: acceptance 10 of 10 after one re-run, sustained 22/22, judge sessions 16/18 = 0.889. Cloudflare is slower (p50 about 9 s). Do not present these as guarantees.
+- Logs never contain keys, base URLs, the Cloudflare account ID, prompts or commit text. The optional answer cache is off by default and stores only fully verified answers.

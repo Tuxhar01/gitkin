@@ -317,7 +317,7 @@ def build_engine(label: str, col, chunks, health):
     from config import Settings
     from rag.engine import RAG_Engine
 
-    settings = Settings()
+    settings = Settings().model_copy(update={"answer_cache_enabled": False})
     if label == "primary":
         settings = settings.model_copy(update={"llm_fallback_api_key": None})  # Groq only, as in Phase 6
         engine = RAG_Engine(settings, col, chunks=chunks, health=health)

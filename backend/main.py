@@ -16,6 +16,7 @@ from ingestion.pipeline import get_embedding_function, ingest_repository
 from ingestion.repos import RepoPathError, RepoStore, validate_repo_path
 import re
 
+from rag.answer_cache import shared_cache
 from rag.engine import NOT_INGESTED_TEXT, RAG_Engine, RAGResponse, PersonaFileNotFoundError, _load_persona
 from rag.forensics import commit_detail
 from rag.turns import TurnStore, turn_record
@@ -24,6 +25,9 @@ from tts.router import set_tts_service as set_tts_router_service
 from tts.service import TTS_Service
 
 logging.basicConfig(level=logging.INFO)
+# httpx logs every request line at INFO, including the full provider URL (the Cloudflare URL carries the account ID).
+for _noisy in ("httpx", "httpcore"):
+    logging.getLogger(_noisy).setLevel(logging.WARNING)
 logger = logging.getLogger(__name__)
 
 try:
@@ -144,6 +148,8 @@ def ingest(request: IngestRequest) -> IngestResponse:
         if collection.count() == 0:
             store.delete(info.repo_id)
         raise HTTPException(status_code=400, detail=str(exc))
+    # New revision: earlier cached answers for this repository must not be returned.
+    shared_cache(settings).invalidate_repo(info.repo_id)
     return IngestResponse(ingested=result.ingested, skipped=result.skipped, errors=result.errors,
                           repo_id=info.repo_id, repo_name=info.name, commit_count=collection.count())
 
@@ -168,6 +174,7 @@ def delete_repo(repo_id: str) -> dict:
         raise to_http(from_store_error(exc))
     if not deleted:
         raise HTTPException(status_code=404, detail="Unknown repository.")
+    shared_cache(settings).invalidate_repo(repo_id)
     return {"deleted": repo_id}
 
 

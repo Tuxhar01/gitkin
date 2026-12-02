@@ -939,3 +939,123 @@ This phase is a feature freeze. It adds no feature and no UI polish. Code change
 19. THE Release_Tool SHALL update `README.md` and `SUBMISSION.md` only for the release-check results and the final configuration notes.
 20. WHEN verification passes, THE Release_Tool SHALL create one local git commit and SHALL NOT push.
 21. WHEN the commit exists, THE Release_Tool SHALL print the exact push commands for a repository with no remote and the branch `main`.
+
+
+## Phase 11: Multi-Provider Free Inference Reliability
+
+This phase keeps GitKin free and reliable for repeated demo and judging sessions. It adds no unrelated feature and does not redesign the frontend. In this phase, Provider_Chain is the ordered list of providers that the Engine tries one at a time, Provider_Id is the short name of one entry (for example `groq_120b`), and Provider_Definition is a built-in record of the model, base URL, credential variable and supported parameters for one Provider_Id. Request_Deadline is the total time one question may spend across all attempts, Chain_Mode is the behaviour when `LLM_PROVIDERS` is set, and Legacy_Mode is the behaviour when it is unset. Validation_Tool is `backend/tools/validate_providers.py`, Answer_Cache is the optional verified-answer cache, and Injected_Failure is a fault created on purpose, as opposed to a genuine provider failure. The Phase 10 release commit is `fae6234`, with 455 backend tests, 179 frontend tests in 18 files and a passing build. Credentials live only in the git-ignored `backend/.env` and are never printed or logged.
+
+### Requirement 60: Provider Candidates and Validation Before Integration
+
+**User Story:** As a maintainer, I want every free provider proven with live verified answers before it enters the chain, so that no provider is trusted on a catalog listing alone.
+
+The candidates are: Groq `openai/gpt-oss-120b` at `https://api.groq.com/openai/v1` (primary); Groq `openai/gpt-oss-20b` on the same key with its own per-model limits; Cloudflare Workers AI `@cf/openai/gpt-oss-120b` at `https://api.cloudflare.com/client/v4/accounts/{CF_ACCOUNT_ID}/ai/v1`; SambaNova `gpt-oss-120b` at `https://api.sambanova.ai/v1`; and OpenRouter `openai/gpt-oss-120b:free` at `https://openrouter.ai/api/v1`. Other Groq reasoning models are candidates only when live validation and account quota justify them. Gemini stays disabled unless it produces verified live answers.
+
+#### Acceptance Criteria
+
+1. THE Validation_Tool SHALL exist at `backend/tools/validate_providers.py` and SHALL NOT be collected by pytest.
+2. WHEN a candidate is validated, THE Validation_Tool SHALL check account eligibility and the free quota through rate-limit headers or account endpoints, including OpenRouter `GET /api/v1/key` for limits and `is_free_tier`, and the Cloudflare neuron allowance where visible.
+3. WHEN a candidate is validated, THE Validation_Tool SHALL make one minimal live generation call and one structured JSON generation call.
+4. WHEN a candidate passes the minimal and JSON calls, THE Validation_Tool SHALL run 2 to 3 representative GitKin questions through the actual evidence contract and the deterministic verifier.
+5. WHEN a candidate is validated, THE Validation_Tool SHALL record latency, prompt and completion tokens, schema validity and citation quality for each call.
+6. IF the OpenRouter model `openai/gpt-oss-120b:free` is unavailable, THEN THE Validation_Tool SHALL select a zero-price replacement that supports JSON output, verified through the `/models` pricing fields where `prompt` and `completion` are both "0".
+7. THE Validation_Tool SHALL treat a catalog listing as insufficient proof of availability.
+8. IF a candidate returns no valid live answer within its call budget, THEN THE Validation_Tool SHALL mark the candidate rejected and SHALL NOT re-test it in the same run.
+9. THE Validation_Tool SHALL enforce a bounded total call budget per candidate and per run.
+10. THE Validation_Tool SHALL use no billing, no paid credits, no second account and no key rotation to get around limits.
+11. WHEN validation finishes, THE Validation_Tool SHALL write sanitized results to `backend/tests/eval/results/phase11_provider_validation.md` and `phase11_provider_validation.json`, with no keys, account identifiers, full URLs containing account identifiers, prompts or commit text.
+12. THE final Provider_Chain SHALL prefer GPT-OSS-120B on independent providers and SHALL contain only candidates with valid live answers.
+
+### Requirement 61: Ordered Provider Chain
+
+**User Story:** As a judge using GitKin repeatedly, I want the app to move to another free provider when one is rate-limited, so that questions keep being answered.
+
+#### Acceptance Criteria
+
+1. WHERE `LLM_PROVIDERS` is set to a comma-separated list of Provider_Ids, THE Engine SHALL try those providers in the listed order, using built-in Provider_Definitions and credentials from the environment.
+2. WHEN `LLM_PROVIDERS` is unset, THE Engine SHALL behave as in Legacy_Mode, using `GROQ_API_KEY` as primary and the optional `LLM_FALLBACK_*` settings as fallback.
+3. THE Provider_Definition SHALL hold, for each provider, the Provider_Id, model, base URL, credential variable name, timeout, supported generation parameters (JSON response format, reasoning effort, maximum output tokens) and validation status.
+4. THE ProviderHealth SHALL key cooldown, circuit breaker and token-window state by Provider_Id, and SHALL keep "primary" and "fallback" as aliases for the Legacy_Mode providers.
+5. THE ProviderHealth SHALL scope Groq rate-limit state per model, so that `groq_120b` and `groq_20b` hold separate windows and cooldowns on the same account.
+6. WHEN selecting the next provider, THE Engine SHALL skip providers that are unconfigured, in cooldown, quota-exhausted or marked rejected.
+7. THE Engine SHALL call providers sequentially and SHALL NOT call two providers for one question at the same time.
+8. THE Engine SHALL make at most `LLM_MAX_PROVIDER_ATTEMPTS` attempts for one question, with a default equal to the number of configured providers.
+9. THE Engine SHALL cap the total time for one question at `LLM_REQUEST_DEADLINE_S`, with a default of 45 seconds.
+10. WHEN an attempt starts, THE Engine SHALL set its timeout to the smaller of the provider timeout and the remaining Request_Deadline.
+11. IF the remaining Request_Deadline is below 1 second, THEN THE Engine SHALL stop attempting providers and return the accurate error.
+12. WHILE in Chain_Mode, THE Engine SHALL create each provider client with SDK `max_retries=0` and SHALL NOT retry an exhausted provider within the same question.
+13. IF every provider is unavailable, THEN THE Engine SHALL return one 429 or 503 with the soonest Retry-After across providers, and SHALL NOT fabricate an answer.
+14. WHEN a provider attempt finishes, THE Engine SHALL log one `llm_call` line with the Provider_Id, model, latency in milliseconds, reason and outcome, and SHALL log no key, URL, prompt or commit text.
+15. IF a Provider_Definition names a model that is not free, THEN THE Config_Loader SHALL reject the provider at config load.
+16. THE Config_Loader SHALL accept an OpenRouter model only when its name ends in `:free` or when a recorded zero-price check from the Validation_Tool names it.
+17. IF `LLM_PROVIDERS` names an unknown Provider_Id or a provider without a credential, THEN THE Config_Loader SHALL skip that provider, log a warning that names the Provider_Id only, and keep the remaining providers.
+18. THE existing backend tests SHALL pass with no change, or with minimal changes that the task records.
+
+### Requirement 62: Evidence Integrity Across Providers
+
+**User Story:** As a user, I want every provider held to the same evidence rules, so that switching provider never weakens an answer.
+
+Design decision: when a provider returns structured output that cannot be parsed or fails the schema after the existing plain-text retry, the Engine treats it as that provider's failure and moves to the next healthy provider within the Request_Deadline. A verifier that drops unsupported claims is not a provider failure, so an honest refusal after dropped claims is final and does not trigger failover.
+
+#### Acceptance Criteria
+
+1. THE Engine SHALL use the same retrieval, prompt, evidence contract, verifier, Documented/Inferred/Unknown distinctions, injection handling and credential redaction for every provider.
+2. THE Engine SHALL NOT weaken the prompt, the verifier or the acceptance threshold for any provider or model.
+3. IF a provider returns output that is not valid structured output, THEN THE Engine SHALL record that provider as failed with reason `invalid_output` and try the next eligible provider within the Request_Deadline.
+4. WHEN a provider records `invalid_output`, THE ProviderHealth SHALL apply a short cooldown to that provider that grows with repeated consecutive invalid outputs.
+5. IF every eligible provider returns invalid output or the Request_Deadline ends, THEN THE Engine SHALL return a refusal and SHALL NOT show any unverified claim.
+6. WHEN the verifier drops every claim from a valid structured answer, THE Engine SHALL return the refusal and SHALL NOT call another provider.
+7. THE Engine SHALL show a claim only when its SHA, quote and numbers pass the verifier, regardless of which provider produced it.
+8. WHEN an answer is returned, THE Engine SHALL keep the response fields and headers unchanged and SHALL NOT add a provider field to the response or UI.
+
+### Requirement 63: Optional Verified-Answer Cache (Lower Priority)
+
+**User Story:** As a judge repeating a question, I want an instant verified answer without spending free quota, so that sessions stay within provider limits.
+
+This requirement is lower priority and is implemented after the chain. The task may close with a documented deferral if the cache is judged risky.
+
+#### Acceptance Criteria
+
+1. WHERE the Answer_Cache is enabled, THE Engine SHALL look up a stored answer before calling any provider.
+2. THE Answer_Cache SHALL be bounded by a maximum entry count and a time-to-live, and SHALL evict the least recently used entry first.
+3. THE Answer_Cache SHALL build its key from the `repo_id`, the indexed repository revision, the normalized question, a hash of the selected retrieval SHAs and a contract version hash covering `EVIDENCE_CONTRACT` and the verifier version.
+4. THE Answer_Cache SHALL be scoped by `repo_id` and SHALL NOT return an entry stored for another repository.
+5. THE Answer_Cache SHALL store only responses with status answered or partial whose claims all passed the verifier.
+6. THE Answer_Cache SHALL NOT store refusals, provider errors, rate-limit errors or unverified answers.
+7. WHEN a repository is re-ingested, THE Answer_Cache SHALL stop returning entries stored under the earlier revision.
+8. THE Answer_Cache SHALL store no audio, no user identifier and no session identifier.
+9. WHEN a cache hit occurs, THE Engine SHALL log a `cache hit` telemetry line and SHALL count the hit separately in evaluation output.
+10. THE Answer_Cache SHALL be disabled by default and SHALL be disabled in evaluation runs unless the run measures the cache.
+
+### Requirement 64: Live Reliability Acceptance
+
+**User Story:** As a maintainer, I want live proof of failover and sustained success, so that reliability claims rest on observed numbers.
+
+#### Acceptance Criteria
+
+1. THE final Provider_Chain SHALL have at least 2, and preferably 3, independent providers that produced live verified answers during validation.
+2. WHEN the acceptance runs, THE test harness SHALL cover primary success, a real secondary answer after an injected primary 429, failover to a third provider after injected failures on the first two, cooldown and recovery, injected invalid structured output, injected all-providers-unavailable and repository isolation across providers.
+3. WHEN the acceptance runs the voice path, THE test harness SHALL send audio produced by edge-tts and converted by ffmpeg through `/audio/stt`, check the answer, and call `POST /tts/stream` and check that audio bytes are returned.
+4. THE test harness SHALL run one sustained session of at least 20 consecutive questions in a single app instance with no artificial pacing.
+5. THE test harness SHALL run three further sessions of about 6 to 8 questions each, each on a fresh app instance, to approximate separate judges.
+6. THE question sets SHALL include simple fact questions, multi-commit questions and evidence-insufficient questions.
+7. THE test harness SHALL report Injected_Failures separately from genuine provider failures.
+8. THE test harness SHALL count verified answers and correct refusals as success, and SHALL NOT count an HTTP 200 alone, a mocked response or a cache hit as success.
+9. THE test harness SHALL report the success rate, p50 and p95 latency, number of failovers by provider and any genuine failure, as observed numbers only.
+10. IF a daily-limit 429 occurs on a provider, THEN THE test harness SHALL stop using that provider for the run without repeated retries.
+11. THE test harness SHALL write results to `backend/tests/eval/results/phase11_acceptance.md` and `phase11_acceptance.json`.
+
+### Requirement 65: Preserve the Release, Documentation and Local Commit
+
+**User Story:** As a maintainer, I want the release preserved and the docs accurate, so that the project can be submitted with honest claims.
+
+#### Acceptance Criteria
+
+1. THE phase SHALL leave the frontend, `backend/chroma_data/`, the API routes, response fields, headers, the verifier and the frozen evaluation artifacts (`scoring.py` and `questions.json`) unchanged.
+2. WHEN the phase completes, THE Release_Tool SHALL run the full backend pytest suite, `npm test` and `npm run build`, and SHALL report the counts as observed.
+3. THE `README.md` and `.env.example` SHALL describe free-provider setup steps, including the variable names for Cloudflare, SambaNova and OpenRouter, with no values.
+4. THE `README.md` SHALL disclose that Cloudflare, SambaNova and OpenRouter, when configured, receive the same system prompt, question text and retrieved commit or diff excerpts as Groq, and never receive audio.
+5. THE `README.md` SHALL state that each free provider has its own limits, that free availability can change, and that live results are single samples from one machine and day.
+6. THE phase SHALL add no paid dependency.
+7. THE phase SHALL commit no secret and SHALL leave `backend/.env` untracked.
+8. WHEN verification passes, THE Release_Tool SHALL create one local git commit and SHALL NOT push.

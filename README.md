@@ -21,6 +21,7 @@ Know what leaves your machine before you ingest a private repository.
 | Embeddings | Locally. ChromaDB's default all-MiniLM-L6-v2 ONNX model | Nothing. No data leaves the machine for embeddings, and there is no embedding API. |
 | Transcription (Whisper `whisper-large-v3-turbo`) | **Groq** API | The recorded audio |
 | Answer generation (`openai/gpt-oss-120b`) | **Groq** API | The question text and the retrieved commit messages and diff excerpts (credentials are redacted first) |
+| Answer generation chain (optional, `LLM_PROVIDERS`) | **Cloudflare Workers AI** (`@cf/openai/gpt-oss-120b`) and Groq `openai/gpt-oss-20b`, tried in order after the first provider is throttled | The same system prompt, question text and retrieved commit messages and diff excerpts that Groq receives. Never audio. See "Free provider chain (Phase 11)". |
 | Answer generation fallback (optional) | The provider you configure with `LLM_FALLBACK_*`, for example Google Gemini through its OpenAI-compatible endpoint | Only after a transient Groq error: the same system prompt, question text and retrieved commit messages and diff excerpts that Groq would receive. Never audio. |
 | Speech synthesis | **edge-tts**, which calls Microsoft's Edge online text-to-speech service | The answer text |
 
@@ -252,7 +253,7 @@ One final Groq-only session (fallback disabled) on two fixture repos, run throug
 
 | Suite | Count |
 |---|---|
-| Backend (`pytest` in `backend/`) | 455 passed |
+| Backend (`pytest` in `backend/`) | 455 passed at the Phase 9 checkpoint; 565 passed at Phase 11 (see "Free provider chain (Phase 11)") |
 | Frontend (`npm test`) | 179 passed in 18 files |
 | `npm run build` | passes (JS 186.26 kB, 59.21 kB gzip) |
 
@@ -267,6 +268,83 @@ Manual tools and harnesses, never collected by pytest. These use the network or 
 | `python -m tests.eval.profile_tokens` | Offline by default; `--live-sample` calls Groq | Token breakdown of the real prompts |
 | `python -m tests.eval.run_sustained_session` | Yes, Groq (and Gemini unless `--no-fallback`) | Sustained 21-question session with fault injection |
 | `python -m tests.eval.report_phase9_before_after` | No | Merges saved live runs into `phase9_before_after.md` |
+
+## Free provider chain (Phase 11)
+
+Groq's free tier allows 8,000 tokens per minute for `openai/gpt-oss-120b`, so a second question inside a minute can be rate limited. Phase 11 puts independent free providers behind the same engine. When one is throttled, the next one answers. Retrieval, prompt, evidence contract and verifier are unchanged, and every provider's output goes through the same verifier. No billing and no paid credits are needed.
+
+### Providers investigated
+
+Source: [phase11_provider_validation.md](backend/tests/eval/results/phase11_provider_validation.md). One live run on one machine and day.
+
+| Provider id | Model | Verdict |
+|---|---|---|
+| `groq_120b` | `openai/gpt-oss-120b` (Groq) | Verified |
+| `cf_120b` | `@cf/openai/gpt-oss-120b` (Cloudflare Workers AI) | Verified |
+| `groq_20b` | `openai/gpt-oss-20b` (Groq, same key, separate per-model limits) | Verified in acceptance (it produced live verified answers), but invalid structured output was observed (judge session B2, question q06) and it returned a genuine 429 in acceptance scenario 4a. Last in the chain. |
+| `samba_120b` | `gpt-oss-120b` (SambaNova) | Rejected: the endpoint lists the model but generation returns 402 (a payment method is required) |
+| `openrouter_free` | none | Rejected: no free gpt-oss model is offered. The first validation run picked a zero-price-listed non-text model (a text+audio model), and the key's usage counter then showed 0.04. The picker now requires an id ending in `:free` and a text-only model, and `OPENROUTER_MODEL` must end in `:free` or the config refuses to load. |
+| `gemini` | `LLM_FALLBACK_*` | Disabled. It has never produced a live verified answer (see "LLM fallback"). |
+
+Sambanova and OpenRouter are never called by the chain. Their variable names exist only for the validation tool (`python -m tools.validate_providers`).
+
+### Setup (free credentials only)
+
+1. **Groq.** Create a free key at https://console.groq.com/keys and put it in `backend/.env` as `GROQ_API_KEY`. The same key serves `groq_120b`, `groq_20b` and Whisper.
+2. **Cloudflare Workers AI.** In the Cloudflare dashboard (dash.cloudflare.com) open Workers AI, then **Use REST API**. Copy the Account ID into `CF_ACCOUNT_ID`, and create an API token with the Workers AI permission into `CF_API_TOKEN`. The free allocation is 10,000 neurons per day.
+3. Enable the chain in `backend/.env` and restart uvicorn:
+
+```
+LLM_PROVIDERS=groq_120b,cf_120b,groq_20b
+```
+
+Unknown ids and providers without credentials are skipped with a warning. With `LLM_PROVIDERS` unset the app runs in legacy mode (Groq primary plus the optional `LLM_FALLBACK_*`), which has no per-minute failover.
+
+| Variable | Purpose | Default |
+|---|---|---|
+| `LLM_PROVIDERS` | Ordered, comma-separated provider ids. Recommended: `groq_120b,cf_120b,groq_20b` | unset (legacy mode) |
+| `CF_ACCOUNT_ID`, `CF_API_TOKEN` | Cloudflare Workers AI credentials | unset |
+| `SAMBANOVA_API_KEY`, `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` | Used only by the validation tool. Both providers were rejected | unset |
+| `LLM_REQUEST_DEADLINE_S` | Total time one question may spend across all providers | `45` |
+| `LLM_MAX_PROVIDER_ATTEMPTS` | Maximum provider calls per question | number of providers in the chain |
+| `LLM_ANSWER_CACHE` | Set to `1` to turn the verified-answer cache on | off |
+| `LLM_ANSWER_CACHE_MAX`, `LLM_ANSWER_CACHE_TTL_S` | Cache size and lifetime | `200` entries, `1800` s |
+
+### Routing
+
+- **Ordered and sequential.** Providers are tried one at a time in `LLM_PROVIDERS` order, inside the request deadline and the attempt cap. A provider is not started with less than 3 s of the deadline left.
+- **Health per provider.** Cooldowns and failure streaks are kept per provider id. Groq token windows (from `x-ratelimit-*` headers) are scoped per model, so `groq_120b` and `groq_20b` do not share one window. Cloudflare is scoped to its account.
+- **Cooldown skips.** A provider in cooldown, or whose token window cannot fit the request when a later provider is ready, is skipped without a call.
+- **Invalid output fails over; a verifier refusal is final.** If a provider returns output that is not valid structured JSON, the engine records a short escalating cooldown (5, 15, then 45 s) and tries the next provider. If every provider answered but none produced valid output, the Kin refuses. Once a provider returns valid output, the verifier's result is final: if it drops every claim, the answer is a refusal and no other provider is asked.
+- **Non-transient errors disable the provider.** In chain mode any status error other than 429 and 503 (for example 400, 401, 402, 403, 404 or 422) disables that provider for 600 s (3600 s for 401, 402 and 403) and the engine moves on. If every attempted provider failed that way, the API returns the legacy error mapping.
+- **Cloudflare gets `max_tokens=4096`.** Without it, Workers AI cut completions at 256 tokens and the JSON contract was unparseable (both validation questions failed before the fix).
+- **Final error.** If no provider can answer, the API returns one 429 or 503 with the soonest `Retry-After`. It never fabricates an answer.
+- **Telemetry.** All lines are sanitized: no keys, base URLs, account ID, prompts or commit text. `llm_call` (one per provider call or skip), `llm_chain` (one per question: outcome, attempts, elapsed, provider trail), `llm_provider_disabled` (provider, status, code, cooldown) and `llm_cache` (hit or miss, repo id). httpx and httpcore request logging is set to WARNING at startup, because their INFO lines print the full request URL.
+
+### Answer cache (optional, off by default)
+
+`LLM_ANSWER_CACHE=1` turns on an in-memory, bounded LRU cache with a TTL. It is optional, and useful for repeated demo questions. The key is a hash of: `repo_id`, a revision (an ingest counter plus the collection's commit count), the normalized question, a hash of the retrieved SHAs, and a hash of the evidence contract and verifier version. It stores only `answered` or `partial` responses whose claims are all verified, never refusals, errors, fallback responses or unverified answers. Entries hold no audio, turn id or user identifier. Re-ingesting or deleting a repository drops its entries, and a restart clears everything. Evaluations run with the cache off.
+
+### Data disclosure for the chain
+
+When the chain is configured, Cloudflare Workers AI receives the same system prompt, question text and retrieved commit or diff excerpts that Groq receives (credentials redacted first). SambaNova and OpenRouter, if you ever configure them for the validation tool, would receive the same content. No provider other than Groq ever receives audio: Whisper transcription stays on Groq with no failover. Free limits differ per provider and can change.
+
+### Phase 11 results
+
+Evidence: [phase11_provider_validation.md](backend/tests/eval/results/phase11_provider_validation.md), [phase11_chain_acceptance.md](backend/tests/eval/results/phase11_chain_acceptance.md), [rerun of 4a](backend/tests/eval/results/phase11_chain_acceptance_rerun_4a.md), [phase11_sustained_chain.md](backend/tests/eval/results/phase11_sustained_chain.md), [phase11_judge_sessions.md](backend/tests/eval/results/phase11_judge_sessions.md) and [phase11_judge_sessions_b2b3.md](backend/tests/eval/results/phase11_judge_sessions_b2b3.md). These are single samples from one machine and one day. The harnesses drive `main.app` through `TestClient` on fixture repositories with a temporary Chroma store and the cache off.
+
+- **Acceptance (forced failover, cooldown, recovery, invalid output, all-unavailable, isolation, voice):** 10 of 10 scenarios passed after one re-run of 4a. Scenario 4a first failed on a genuine `groq_20b` 429, not an injected one. Every provider produced live verified answers.
+- **Sustained session:** 22 of 22 questions succeeded (18 verified answers and 4 correct refusals) with no pacing. `groq_120b` answered 9 and `cf_120b` 13, with 13 token-window skips of `groq_120b`. Latency p50 4.88 s, p95 23.4 s.
+- **Judge-like sessions (fresh app each, B1, B2, B3):** 16 of 18 = 0.889. The 2 failures were both in B2: question q06 was a wrong refusal (`cf_120b` timed out after 35 s, then `groq_20b` returned invalid output), and question q02 returned HTTP 429 (`groq_120b` skipped on its token window, `cf_120b` in timeout cooldown, `groq_20b` rate limited). When `groq_120b` hit its daily limit in B3, the first request got one fast 429 (265 ms), failed over to `cf_120b` in the same request, and the following five questions skipped it at zero latency.
+- **Cloudflare latency:** p50 about 9 s, p95 about 28 s (sustained session). `groq_120b` answers took 1.3 to 3.6 s.
+- **Cloudflare neurons:** about 130 per answer (77 to 152 per question in the judge sessions), against an allowance of 10,000 per day. That is roughly 75 answers a day.
+
+Limitations:
+- Fresh-app sessions have no learned cooldowns, so they approximate a judge's first minutes, not a long-running server.
+- Groq's free daily limit was reached during the live runs, so results depend on that day's quota and traffic.
+- `groq_20b` was never the sole verified answerer in the sustained or B3 runs, and the all-three-exhausted case was only tested with injected failures.
+- Cloudflare is slow (9 s typical, 35 s timeout). With 18 questions, one failure moves a rate by about 5.6 points.
+- The Gemini fallback is off and has still never produced a live verified answer.
 
 ## Results: Phase 1 baseline vs final
 
@@ -355,6 +433,7 @@ Edit `backend/.env` and set `GROQ_API_KEY`. Older files that keep the Groq key i
 | `LLM_MAX_OUTPUT_TOKENS` | Optional positive integer, sent on every provider call. Reasoning tokens count toward it. Also the completion size the preflight expects. Leave unset | unset |
 | `LLM_REASONING_EFFORT` | Optional `low`, `medium` or `high`, sent to Groq only. Leave unset for quality; `low` trades citation recall for tokens (see "Token optimisation") | unset |
 | `FALLBACK_MODEL_CHECK` | Optional. `1` logs a startup warning if the fallback model is not listed | unset |
+| `LLM_PROVIDERS`, `CF_ACCOUNT_ID`, `CF_API_TOKEN`, `LLM_REQUEST_DEADLINE_S`, `LLM_MAX_PROVIDER_ATTEMPTS`, `LLM_ANSWER_CACHE*` | Optional free provider chain and answer cache. See "Free provider chain (Phase 11)" | unset |
 
 #### LLM fallback (optional)
 
@@ -416,7 +495,7 @@ Open the URL Vite prints (usually http://localhost:5173). Optionally set `VITE_R
 ## Verification
 
 ```powershell
-# Backend tests (deterministic and mocked integration): 455 expected
+# Backend tests (deterministic and mocked integration): 565 passed at the Phase 11 commit
 cd backend
 pytest
 

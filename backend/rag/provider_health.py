@@ -1,4 +1,4 @@
-﻿"""Per-provider cooldown state and rate-limit hint parsing.
+"""Per-provider cooldown state and rate-limit hint parsing.
 
 No network calls. State is guarded by one ``threading.Lock``; critical
 sections are short and never await, so asyncio tasks and threads can share
@@ -25,10 +25,21 @@ KIND_UNAVAILABLE = "unavailable"
 KIND_TIMEOUT = "timeout"
 KIND_CONNECTION = "connection"
 KIND_NON_TRANSIENT = "non_transient"
+KIND_INVALID_OUTPUT = "invalid_output"
+INVALID_OUTPUT_STEPS_S = (5.0, 15.0, 45.0)
 
 DEFAULT_COOLDOWN_S = 30.0
 SHORT_THROTTLE_CAP_S = 120.0
 QUOTA_CAP_S = 3600.0
+# Chain mode: cooldown of a provider that returned a non-transient error (400, 402, 404, 422 ...),
+# and the longer one for credential and permission errors (401, 403) and billing (402).
+DISABLED_COOLDOWN_S = 600.0
+DISABLED_STRONG_COOLDOWN_S = 3600.0
+DISABLED_STRONG_STATUSES = (401, 402, 403)
+
+
+def disabled_cooldown_seconds(status: int | None) -> float:
+    return DISABLED_STRONG_COOLDOWN_S if status in DISABLED_STRONG_STATUSES else DISABLED_COOLDOWN_S
 
 _HINT_HEADERS = ("retry-after", "x-ratelimit-reset-requests", "x-ratelimit-reset-tokens")
 
@@ -385,6 +396,8 @@ class ProviderHealth:
         # Same, but counting only failures without a usable rate-limit hint. It drives the breaker
         # escalation and is_ready(), so a short hinted 429 does not keep a provider "not ready".
         self._breaker: dict[str, int] = {}
+        # Consecutive invalid structured outputs per role (Phase 11).
+        self._invalid: dict[str, int] = {}
 
     def update_quota(self, role: str, limit: int | None, remaining: int | None,
                      reset_seconds: float | None, dimension: str = TOKENS) -> bool:
@@ -503,6 +516,7 @@ class ProviderHealth:
             self._kind.pop(role, None)
             self._streak.pop(role, None)
             self._breaker.pop(role, None)
+            self._invalid.pop(role, None)
 
     def last_kind(self, role: str) -> str | None:
         """Failure kind that started the current cooldown of *role*, if any."""
@@ -521,6 +535,7 @@ class ProviderHealth:
             self._quota.clear()
             self._streak.clear()
             self._breaker.clear()
+            self._invalid.clear()
 
     def remaining(self, role: str) -> float:
         with self._lock:
@@ -538,6 +553,63 @@ class ProviderHealth:
         left = [e - now for e in ends if e - now > 0]
         return min(left) if left else 0.0
 
+
+    # ----- Phase 11: invalid structured output and the chain helpers -----
+
+    def record_invalid_output(self, role: str) -> float:
+        """Cool *role* down after output that is not valid structured output.
+
+        The cooldown grows with consecutive invalid outputs: 5, 15, then 45 s. It does not touch the
+        transport breaker, so the provider is tried again as soon as the cooldown ends."""
+        with self._lock:
+            count = self._invalid.get(role, 0) + 1
+            self._invalid[role] = count
+            seconds = INVALID_OUTPUT_STEPS_S[min(count, len(INVALID_OUTPUT_STEPS_S)) - 1]
+            self._until[role] = self._clock() + seconds
+            self._kind[role] = KIND_INVALID_OUTPUT
+        return seconds
+
+    def record_disabled(self, role: str, seconds: float) -> float:
+        """Take *role* out of rotation for a long, bounded time after a non-transient error
+        (auth, config, billing or parameter). The transient streak and breaker are untouched."""
+        seconds = float(seconds) if math.isfinite(seconds) and seconds > 0 else DISABLED_COOLDOWN_S
+        seconds = min(seconds, DISABLED_STRONG_COOLDOWN_S)
+        with self._lock:
+            self._until[role] = self._clock() + seconds
+            self._kind[role] = KIND_NON_TRANSIENT
+        return seconds
+
+    def soonest_retry_after(self, roles) -> float:
+        """Smallest remaining cooldown among *roles* that are cooling down, 0 if none.
+
+        Providers disabled by a non-transient error count only when no other provider is cooling down."""
+        roles = list(roles)
+        transient = [r for r in (self.remaining(x) for x in roles
+                                 if self.last_kind(x) != KIND_NON_TRANSIENT) if r > 0]
+        if transient:
+            return min(transient)
+        left = [r for r in (self.remaining(x) for x in roles) if r > 0]
+        return min(left) if left else 0.0
+
+
+# Providers are keyed by Provider_Id. The Legacy_Mode role names are aliases of the legacy ids, so state
+# recorded under "primary" is the state of "groq_120b" and the other way round.
+ROLE_ALIASES = {"primary": "groq_120b", "fallback": "gemini"}
+
+
+def _with_alias(fn):
+    def wrapper(self, role, *args, **kwargs):
+        return fn(self, ROLE_ALIASES.get(role, role), *args, **kwargs)
+    wrapper.__name__, wrapper.__doc__ = fn.__name__, fn.__doc__
+    return wrapper
+
+
+for _name in ("update_quota", "update_quota_from_headers", "_live_quota", "quota_remaining",
+              "refilled_remaining", "quota_limit", "quota_reset_in", "clear_quota", "record_failure",
+              "failure_streak", "is_ready", "record_success", "last_kind", "last_failure_kind",
+              "remaining", "record_invalid_output", "record_disabled"):
+    setattr(ProviderHealth, _name, _with_alias(getattr(ProviderHealth, _name)))
+del _name
 
 _SHARED = ProviderHealth()
 

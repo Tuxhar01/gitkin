@@ -671,14 +671,65 @@ Build NecroCommit incrementally: scaffold → config → ingestion → audio →
   - Report injected failures separately from genuine provider failures. Stop on a daily-limit 429 with no repeated retries. Write `backend/tests/eval/results/release_check.md` and `.json` with observed numbers only.
   - _Requirements: 59.8, 59.9, 59.10, 59.11, 59.12, 59.13_
 
-- [-] 67. Final repository verification, docs touch-up, local commit and push commands
+- [x] 67. Final repository verification, docs touch-up, local commit and push commands
   - Depends on task 66.
   - Re-run the full backend pytest, `npm test` and `npm run build`, and confirm 453, 179 (18 files) and OK. Check `git status` and the `tasks.md` and `tasks.meta.json` completion state. Confirm the MIT `LICENSE`, tracked `.kiro` artifacts, README install instructions and `SUBMISSION.md`, and that `.env`, `chroma_data`, `node_modules` and `dist` are excluded.
   - Confirm the docs describe the Gemini fallback as experimental and not verified live, with no claim of universal accuracy, unlimited capacity or successful live failover. Update `README.md` and `SUBMISSION.md` only for the release-check results and the final configuration notes.
   - Create one local commit, do not push, and print the exact push commands (no remote exists; the branch is `main`).
   - _Requirements: 59.14, 59.15, 59.16, 59.17, 59.18, 59.19, 59.20, 59.21_
 
+## Phase 11: Multi-Provider Free Inference Reliability
+
+- [x] 68. Provider validation tool and live validation of all candidates (live)
+  - Create `backend/tools/validate_providers.py`, modelled on `validate_fallback.py`, never collected by pytest and never writing `.env`. For each candidate (Groq 120b, Groq 20b, Cloudflare 120b, SambaNova 120b, OpenRouter free) check account eligibility and free quota, make one minimal call and one JSON call, then run 2 to 3 GitKin questions through the contract and verifier on a temporary Chroma store. Record latency, tokens, schema validity and citation quality.
+  - For OpenRouter use `GET /api/v1/key` and the `/models` pricing fields, and if the 120b free model is unavailable choose a zero-price model that supports JSON output. Leave Gemini disabled.
+  - Enforce a bounded call budget per candidate and per run, reject a failing candidate without re-testing, and use no billing, paid credits, second account or key rotation. Never print or log credentials, account ids or full URLs.
+  - Write `backend/tests/eval/results/phase11_provider_validation.md` and `.json`, then choose the final Provider_Chain from the accepted providers.
+  - _Requirements: 60.1, 60.2, 60.3, 60.4, 60.5, 60.6, 60.7, 60.8, 60.9, 60.10, 60.11, 60.12_
+
+- [x] 69. Provider registry and config
+  - Depends on task 68.
+  - Add `backend/rag/providers.py` with `ProviderDefinition` and built-in definitions for the accepted providers. Extend `backend/config.py` with `LLM_PROVIDERS`, `LLM_REQUEST_DEADLINE_S` (default 45), `LLM_MAX_PROVIDER_ATTEMPTS`, `CF_ACCOUNT_ID`, `CF_API_TOKEN`, `SAMBANOVA_API_KEY`, `OPENROUTER_API_KEY` and the cache settings, and a loader that skips unknown or credential-less ids with a warning naming only the id.
+  - Add the zero-price guard: an OpenRouter model passes only with a `:free` suffix or a recorded zero-price check, otherwise config load rejects it. Keep Legacy_Mode unchanged when `LLM_PROVIDERS` is unset.
+  - Write offline tests for ordering, Legacy_Mode, skipped providers and the guard. Add the new variable names, with no values, to `.env.example`.
+  - _Requirements: 61.1, 61.2, 61.3, 61.15, 61.16, 61.17, 61.18_
+
+- [x] 70. Ordered chain routing in the engine
+  - Depends on task 69.
+  - Key `ProviderHealth` by Provider_Id with `primary` and `fallback` aliases, scope Groq windows per model, and add the `invalid_output` outcome with a short escalating cooldown and a `soonest_retry_after` helper.
+  - Turn `_complete` into a sequential loop over eligible providers with the attempt cap, the Request_Deadline, per-attempt timeout equal to the smaller of the provider timeout and the remaining deadline, SDK `max_retries=0` in Chain_Mode, per-provider parameter profiles, and one telemetry line per attempt with no secret. Treat invalid structured output as a provider failure that fails over inside the deadline, and keep a verifier-dropped answer as a final refusal. Return one 429 or 503 with the soonest Retry-After when all providers are unavailable. Keep Legacy_Mode and all API fields unchanged.
+  - Write mocked tests with stub clients for the full matrix: primary success, 429 then second, two failures then third, invalid-output failover, all unavailable, deadline and attempt caps, no retry of an exhausted provider, cooldown and recovery, and telemetry without secrets. Confirm the existing tests pass, and record any minimal test change.
+  - _Requirements: 61.4, 61.5, 61.6, 61.7, 61.8, 61.9, 61.10, 61.11, 61.12, 61.13, 61.14, 62.1, 62.2, 62.3, 62.4, 62.5, 62.6, 62.7, 62.8_
+
+- [x] 71. Verified-answer cache, or documented deferral
+  - Depends on task 70. Lower priority.
+  - Check which revision marker the collection metadata offers (HEAD SHA, ingest count or time). If a safe key can be built without touching `backend/chroma_data/` or any collection name, add `backend/rag/answer_cache.py` (bounded LRU and TTL, off by default) keyed by `repo_id`, revision, normalized question, selected SHAs hash and contract version hash. Store only answered or partial responses with all claims verified, never refusals or errors, and invalidate on re-ingest. Log cache hits and count them separately in evaluations, and disable the cache in evaluation runs.
+  - Write offline tests for hit, miss, eviction, TTL, repository isolation, re-ingest invalidation and not caching failures.
+  - If the cache is judged risky, skip the code and record the reason and the decision in the design Decisions list and the README. Either outcome completes this task.
+  - _Requirements: 63.1, 63.2, 63.3, 63.4, 63.5, 63.6, 63.7, 63.8, 63.9, 63.10_
+
+- [x] 72. Live acceptance: forced failover, voice and isolation (live)
+  - Depends on task 71.
+  - Add a manual harness under `backend/tests/eval/` (never collected by pytest) that drives `main.app` through `TestClient` with a temporary Chroma store and one persistent `shared_health()`. Cover primary success, a real secondary answer after an injected primary 429, a third-provider answer after injection on both, cooldown and recovery, injected invalid structured output, injected all-unavailable, and repository isolation across providers.
+  - Cover voice: edge-tts audio converted by ffmpeg through `/audio/stt`, a verified answer, and `POST /tts/stream` returning audio bytes.
+  - Report injected and genuine failures separately, count only verified answers and correct refusals as success, stop a provider after a daily-limit 429, and write `phase11_acceptance.md` and `.json` with observed numbers only.
+  - _Requirements: 64.1, 64.2, 64.3, 64.7, 64.8, 64.10, 64.11_
+
+- [x] 73. Live sustained session and judge-like sessions (live)
+  - Depends on task 72.
+  - Run one session of at least 20 consecutive questions in one app instance with no artificial pacing, then three fresh-app sessions of about 6 to 8 questions each. Include simple fact, multi-commit and evidence-insufficient questions. Reuse `run_sustained_session.py` where it fits, with the cache off.
+  - Record success rate, p50 and p95 latency, failovers by provider and any genuine failure in `phase11_acceptance.md` and `.json`, with injected and genuine failures separate.
+  - _Requirements: 64.4, 64.5, 64.6, 64.7, 64.8, 64.9, 64.10, 64.11_
+
+- [-] 74. Docs, regression, local commit and report data
+  - Depends on task 73.
+  - Update `README.md` and `.env.example` with free-provider setup steps and the disclosure that Cloudflare, SambaNova and OpenRouter receive the same system prompt, question text and retrieved excerpts as Groq and never receive audio. State that free limits differ per provider and can change, and that live results are single samples. Keep the Gemini fallback described as off and not verified live.
+  - Run the full backend pytest, `npm test` and `npm run build` and report observed counts. Confirm the frontend, `backend/chroma_data/`, API contracts, verifier and frozen eval artifacts are unchanged and `backend/.env` is untracked.
+  - Create one local commit with no push, and collect the data for the 10-section final report from the validation and acceptance result files.
+  - _Requirements: 65.1, 65.2, 65.3, 65.4, 65.5, 65.6, 65.7, 65.8_
 ## Notes
+
+- Phase 11 tasks 68-74 are appended after task 67; tasks 1-67 are unchanged. No Phase 11 task is marked optional and none adds a property test. Tasks 69-71 edit the same files and stay sequential. Tasks 68, 72 and 73 are live and run alone. Task 71 may complete by documented deferral.
 
 - Phase 10 tasks 65-67 are appended after task 64 as a feature-freeze release checkpoint; tasks 1-64 are unchanged. No Phase 10 task is marked optional and none adds a property test. Task 66 is a live task and runs alone.
 - Phase 9 third follow-up: task 64 is appended after task 63 and runs before task 59, which now also depends on it. Tasks 52-58, 60-63 and all earlier tasks are unchanged. Task 64 makes no live calls.
@@ -766,7 +817,14 @@ Build NecroCommit incrementally: scaffold → config → ingestion → audio →
     { "id": 59, "tasks": ["59"] },
     { "id": 60, "tasks": ["65"] },
     { "id": 61, "tasks": ["66"] },
-    { "id": 62, "tasks": ["67"] }
+    { "id": 62, "tasks": ["67"] },
+    { "id": 63, "tasks": ["68"] },
+    { "id": 64, "tasks": ["69"] },
+    { "id": 65, "tasks": ["70"] },
+    { "id": 66, "tasks": ["71"] },
+    { "id": 67, "tasks": ["72"] },
+    { "id": 68, "tasks": ["73"] },
+    { "id": 69, "tasks": ["74"] }
   ]
 }
 ```

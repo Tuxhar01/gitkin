@@ -1605,3 +1605,77 @@ This phase adds no feature, no UI change and no new dependency. It changes confi
 - **Live check:** a throwaway script in `backend/tests/eval/` drives `main.app` through `TestClient` with a temporary Chroma store, one persistent `shared_health()` and Groq only. One Injected_Failure TPM-style 429 checks that the cooldown equals the `retry-after`. Results go to `backend/tests/eval/results/release_check.md` and `.json`, with injected and genuine failures in separate sections. The run stops on a daily-limit 429.
 - **Verification:** full pytest, `npm test` and `npm run build`, then git and documentation checks, a documentation touch-up limited to the check results and configuration notes, one local commit, and printed push commands.
 - **Code changes:** only for a reproducible release-blocking defect, recorded in the results file.
+
+
+## Phase 11: Multi-Provider Free Inference Reliability
+
+### Design Note (Phase 11)
+
+Groq's free tier allows 8,000 tokens per minute for `openai/gpt-oss-120b`. One question costs about 2.8K prompt tokens plus 0.2 to 2K completion tokens, so a second question inside a minute can be rate-limited. This phase adds independent free providers behind the existing Engine so that a throttled provider hands the question to the next one. Retrieval, prompt, contract and verifier are unchanged. Property-based testing does not apply to this phase: the logic is routing and state over external calls, and mocked example tests with stub clients cover the matrix. This phase adds no Correctness Properties.
+
+### Architecture
+
+```mermaid
+flowchart TD
+    Q[Question] --> C{Answer_Cache enabled and hit?}
+    C -- hit --> R[Verified response]
+    C -- miss --> P[Retrieve and build prompt]
+    P --> S[Select next eligible provider]
+    S --> A[Attempt with timeout = min of provider timeout and remaining deadline]
+    A -- transport error or 429 --> H[Record health, cooldown or breaker]
+    H --> S
+    A -- invalid structured output --> I[Record invalid_output, short cooldown]
+    I --> S
+    A -- valid structured output --> V[Verifier]
+    V --> R
+    S -- none eligible or deadline spent --> E[429 or 503 with soonest Retry-After]
+```
+
+The loop is sequential. It stops on a verified response, on the attempt cap, on the Request_Deadline, or when no provider is eligible.
+
+### Components and Interfaces
+
+- **Provider registry** (new `backend/rag/providers.py`): a frozen `ProviderDefinition` (id, model, base URL template, credential env name, timeout, `supports_json_mode`, `supports_reasoning_effort`, `send_max_tokens`, `rate_limit_scope`, `validated`) and a `BUILTIN_PROVIDERS` map for `groq_120b`, `groq_20b`, `cloudflare_120b`, `sambanova_120b` and `openrouter_free`. Final membership comes from task 68 results. The Cloudflare base URL is built from `CF_ACCOUNT_ID` at runtime and is never logged.
+- **Config** (`backend/config.py`): new optional settings `llm_providers` (comma list), `llm_request_deadline_s` (default 45), `llm_max_provider_attempts`, `cf_account_id`, `cf_api_token`, `sambanova_api_key`, `openrouter_api_key`, `answer_cache_enabled` and its size and TTL settings. A loader resolves the list to configured providers, skips unknown or credential-less ids with a warning naming only the id, and applies the zero-price guard. `CHAT_MODEL` stays as the Legacy_Mode default.
+- **Zero-price guard:** an OpenRouter provider passes only if the model ends in `:free`, or the Validation_Tool recorded `prompt` and `completion` pricing of "0" for that exact model. Otherwise config load rejects it.
+- **ProviderHealth** (`backend/rag/provider_health.py`): state is keyed by Provider_Id. `primary` and `fallback` resolve to the Legacy_Mode ids through an alias map. Groq token windows use the key `groq:<model>` so 120b and 20b are separate. New `invalid_output` outcome with a short escalating cooldown (5, 15, 45 s). A `soonest_retry_after(ids)` helper serves the all-unavailable response.
+- **Engine** (`backend/rag/engine.py`): `_complete` becomes a loop over `eligible_providers()`. `_call_provider` gains a per-provider parameter profile (JSON mode, reasoning effort, max tokens) from the definition and a per-attempt timeout. In Chain_Mode each client is built with `max_retries=0`. Legacy_Mode keeps its current code path and settings. Telemetry keeps the `llm_call` and `preflight decision` lines and adds the Provider_Id.
+- **Validation_Tool** (`backend/tools/validate_providers.py`): follows `validate_fallback.py`. It runs per candidate: eligibility and quota check, minimal call, JSON call, then 2 to 3 GitKin questions through the contract and verifier on a temporary Chroma store. It enforces per-candidate and per-run call budgets, rejects a failing candidate without re-testing, never writes `.env`, and writes sanitized `phase11_provider_validation.md` and `.json`.
+- **Answer_Cache** (new `backend/rag/answer_cache.py`, lower priority): an in-process `OrderedDict` with LRU eviction and TTL, behind a setting that defaults to off.
+
+### Data Models
+
+- `ProviderDefinition` as above, plus a runtime `ProviderStatus` (eligible, cooldown_until, reason).
+- `AttemptRecord`: provider id, model, latency_ms, reason, outcome. Used for telemetry and for the evaluation harness only, never in the API response.
+- Cache key: `sha256(repo_id | revision | normalized_question | sorted selected SHAs | contract_version)`. The cache value holds the verified response body only.
+- Validation results JSON: per provider, eligibility flags, call counts, latency, token counts, schema validity, citation quality and a decision (accepted or rejected, with a reason code).
+
+### Design Decisions
+
+- **Invalid structured output triggers failover.** A malformed or schema-invalid output after the existing plain-text retry is that provider's failure, so the next provider is tried inside the Request_Deadline. This is safe because nothing is shown before the verifier runs. If the verifier drops all claims from a valid answer, the refusal is final: a second provider would only be sampling until a claim passes, which weakens the contract in spirit.
+- **Chain order** follows validation results and prefers GPT-OSS-120B on independent providers. `groq_20b` sits last because it shares the Groq account.
+- **Answer_Cache scoping:** keyed by repository and revision, not by session, because answers hold repository content only and no user data. Only answered and partial responses are stored. Refusals are not cached, so a later, better retrieval is not blocked. The revision comes from collection metadata. Task 71 checks what exists (HEAD SHA, ingest count or time) and stores a revision marker at ingest if none exists, without touching `backend/chroma_data/` collections or names in existing data. If that cannot be done safely, the cache is deferred and documented.
+- **Answer_Cache decision (task 71): implemented, off by default.** Collection metadata holds no HEAD SHA, ingest count or ingest time, and nothing is written to the Chroma store. The revision is an in-memory per-repo counter bumped by `/ingest` and `DELETE /repos/{id}`, plus the collection `count()` in the key. A restart clears cache and counters together. The lookup runs after retrieval, so the key holds the hash of the retrieved SHAs. Only answered or partial responses with at least one claim and no unverified claim are stored. A hit returns a copy with a new turn id, logs `llm_cache hit`, and adds no response field. Settings: `LLM_ANSWER_CACHE` (default off), `LLM_ANSWER_CACHE_MAX` (200), `LLM_ANSWER_CACHE_TTL_S` (1800). The evaluation harnesses force it off. README note for task 74: describe it as optional, in memory and repository scoped, and say it is recommended on for demos only.
+- **Backward compatibility:** unset `LLM_PROVIDERS` keeps the Phase 9 code path and settings.
+- **No new response field:** the provider used is visible in logs only.
+
+### Error Handling
+
+- 429 and 503: the existing hint rules apply per provider id. A hinted 429 uses exactly its hint. A daily-limit message marks that provider quota-exhausted.
+- 400, 401 and 403: no cooldown and no failover, as in Phase 9. 404 and 422 map to `LLM_CONFIG_ERROR`.
+- Deadline spent or attempt cap reached: 429 or 503 with the soonest Retry-After across providers.
+- Invalid structured output on every provider: refusal, never an unverified claim.
+- Logs and the validation report contain no key, account identifier, full URL, prompt or commit text.
+
+### Testing Strategy
+
+Property-based testing does not apply, because the phase is routing over external services. Tests are example-based with stub clients and run offline:
+
+- Registry and config: Legacy_Mode when unset, ordering, unknown or credential-less ids skipped, zero-price guard accepts `:free` and a recorded zero-price model and rejects others.
+- Engine matrix: primary success, 429 then second success, two failures then third, `invalid_output` failover, all unavailable with the soonest Retry-After, deadline cap and per-attempt timeout, attempt cap, no retry of an exhausted provider, `max_retries=0`.
+- Health: per-id keying, aliases, separate Groq model scopes, cooldown and recovery.
+- Telemetry contains no secret.
+- Cache (if implemented): hit, miss, LRU and TTL eviction, repo isolation, re-ingest invalidation, refusals and failures not stored.
+- Existing 455 backend and 179 frontend tests keep passing.
+
+Live work (never collected by pytest): task 68 validation, task 72 forced-failover, voice and isolation acceptance, and task 73 sessions. Results are single samples from one machine and day and are not guarantees.

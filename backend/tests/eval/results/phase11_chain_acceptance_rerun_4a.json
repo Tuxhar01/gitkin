@@ -1,0 +1,220 @@
+{
+ "generated_at": "2026-12-02T13:26:30Z",
+ "git_commit": "fae6234",
+ "git_dirty": true,
+ "chain": [
+  "groq_120b",
+  "cf_120b",
+  "groq_20b"
+ ],
+ "cache": "off",
+ "converter": "ffmpeg on PATH",
+ "stop_reason": "all scenarios ran",
+ "wall_s": 113.6,
+ "budget": {
+  "groq_tokens_spent": 14551,
+  "groq_budget": 40000,
+  "cf_neurons_used": 0.0,
+  "cf_neuron_cap": 6000,
+  "cf_neuron_allowance": 10000
+ },
+ "provider_coverage": {
+  "groq_120b": 1,
+  "cf_120b": 0,
+  "groq_20b": 2
+ },
+ "scenarios": [
+  {
+   "http_status": 200,
+   "latency_s": 2.348,
+   "telemetry": [
+    "preflight:groq_120b=call(no_window)",
+    "groq_120b/failed/rate_limited/0ms",
+    "preflight:cf_120b=call(no_window)",
+    "cf_120b/failed/rate_limited/0ms",
+    "preflight:groq_20b=call(no_window)",
+    "groq_20b/answered/rate_limited/1750ms",
+    "chain:answered attempts=3 providers=groq_120b,cf_120b,groq_20b"
+   ],
+   "injected_fired": [
+    "groq_120b",
+    "cf_120b"
+   ],
+   "answered_by": "groq_20b",
+   "real_calls": [
+    "groq_20b"
+   ],
+   "provider_calls": [
+    {
+     "provider": "groq_20b",
+     "latency_s": 1.73,
+     "neurons": null,
+     "tokens": 4405,
+     "prompt_tokens": 3380,
+     "completion_tokens": 1025
+    }
+   ],
+   "retry_after_s": null,
+   "genuine_failures": [],
+   "groq_tokens": 4405,
+   "neurons": null,
+   "cooldowns_after_s": {
+    "groq_120b": 78.2,
+    "cf_120b": 78.2,
+    "groq_20b": 0.0
+   },
+   "status": "answered",
+   "verified_claims": 4,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "citations": [
+    "a07",
+    "a08",
+    "a09",
+    "a10"
+   ],
+   "citations_in_asked_repo": true,
+   "cited_in_retrieved": true,
+   "retrieved_other_repo": 0,
+   "answer": "In-memory balance cache was added [SHA:092fb4fef4886d9654d6cab3a8d9f00fa543e3ba]. Cache entries were invalidated after each transfer [SHA:83d0e6aee7dab4ad46ef65fa02d791b9a7b6767f]. The cache was replaced by a Redis-backed store [SHA:24a6c6e047526ea4c371313a37cf55f22a461369]. The Redis cache was removed entirely [SHA:08820ee0f7520024e2f0f3a9a145cead921c71d5].",
+   "sid": "3r",
+   "name": "Real third provider after injected 429 on both (re-run)",
+   "question_id": "q04",
+   "repo": "ledgerd",
+   "note": "429 (retry-after 80) on groq_120b and cf_120b",
+   "injected": [
+    "groq_120b:429/80",
+    "cf_120b:429/80"
+   ],
+   "waited_before_s": 0.0,
+   "result": "PASS",
+   "why": []
+  },
+  {
+   "http_status": 200,
+   "latency_s": 2.965,
+   "telemetry": [
+    "groq_120b/skipped_cooldown/cooldown/0ms",
+    "cf_120b/skipped_cooldown/cooldown/0ms",
+    "preflight:groq_20b=call(no_window)",
+    "groq_20b/answered/none/2421ms",
+    "chain:answered attempts=1 providers=groq_20b"
+   ],
+   "injected_fired": [],
+   "answered_by": "groq_20b",
+   "real_calls": [
+    "groq_20b"
+   ],
+   "provider_calls": [
+    {
+     "provider": "groq_20b",
+     "latency_s": 2.418,
+     "neurons": null,
+     "tokens": 4785,
+     "prompt_tokens": 3230,
+     "completion_tokens": 1555
+    }
+   ],
+   "retry_after_s": null,
+   "genuine_failures": [],
+   "groq_tokens": 4785,
+   "neurons": null,
+   "cooldowns_after_s": {
+    "groq_120b": 15.3,
+    "cf_120b": 15.3,
+    "groq_20b": 0.0
+   },
+   "status": "answered",
+   "verified_claims": 3,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "citations": [
+    "a11",
+    "a12",
+    "a13"
+   ],
+   "citations_in_asked_repo": true,
+   "cited_in_retrieved": true,
+   "retrieved_other_repo": 0,
+   "answer": "The API key system began with a set of plaintext keys stored in a module variable, and the authorized function simply checked the request header against that set [SHA:8c5bf8f3a4b77f1af9d9a62656fbcd8dc8bde81d]. It then switched to hashing keys with SHA-256, storing the digests in a set, and the authorized function compared the hash of the header to that set [SHA:09eaa1929b625c5fb2c2fdcafa382b58d827b04c]. Finally it moved to bcrypt, loading a list of bcrypt hashes and using bcrypt.checkpw to verify the key [SHA:a90efde845823b1076bb43204b38ef5051efdc41].",
+   "sid": "4ar",
+   "name": "Cooldown: next request skips the cooled providers (re-run)",
+   "question_id": "q05",
+   "repo": "ledgerd",
+   "note": "no injection; 60 s pause so the groq_20b window refills",
+   "injected": [],
+   "waited_before_s": 60.0,
+   "result": "PASS",
+   "why": []
+  },
+  {
+   "http_status": 200,
+   "latency_s": 4.83,
+   "telemetry": [
+    "preflight:groq_120b=call(no_window)",
+    "groq_120b/answered/none/4280ms",
+    "chain:answered attempts=1 providers=groq_120b"
+   ],
+   "injected_fired": [],
+   "answered_by": "groq_120b",
+   "real_calls": [
+    "groq_120b"
+   ],
+   "provider_calls": [
+    {
+     "provider": "groq_120b",
+     "latency_s": 4.28,
+     "neurons": null,
+     "tokens": 5361,
+     "prompt_tokens": 3703,
+     "completion_tokens": 1658
+    }
+   ],
+   "retry_after_s": null,
+   "genuine_failures": [],
+   "groq_tokens": 5361,
+   "neurons": null,
+   "cooldowns_after_s": {
+    "groq_120b": 0.0,
+    "cf_120b": 0.0,
+    "groq_20b": 0.0
+   },
+   "status": "answered",
+   "verified_claims": 6,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "citations": [
+    "a02",
+    "a03",
+    "a06",
+    "a10",
+    "a14",
+    "a15"
+   ],
+   "citations_in_asked_repo": true,
+   "cited_in_retrieved": true,
+   "retrieved_other_repo": 0,
+   "answer": "The initial storage used a JSON file named ledger.json [SHA:18e81c1350372e57dfaefa82f7d80a256fd03a88]. The storage was rewritten to use SQLite with atomic transactions [SHA:5c017f43f10020be2f7607aff86e351c69acd94f]. A retry loop was added to handle SQLite \"database is locked\" errors, trying up to three times with a short pause [SHA:fa52bb60b3073b0ab640e17e73f5419c49151f5d]. An index on entries(account_id) was created to speed balance queries, removing the need for a Redis cache [SHA:08820ee0f7520024e2f0f3a9a145cead921c71d5]. A list_entries function was introduced to paginate entry results using LIMIT and OFFSET [SHA:9b368dfc87b853617d913868275dc876003d68b2]. The pagination offset was corrected to page * size, fixing an off‑by‑one error [SHA:b15d516dc3c295947023bd49415a7659b84ff5a8].",
+   "sid": "4br",
+   "name": "Recovery: groq_120b used again after Retry-After (re-run)",
+   "question_id": "q06",
+   "repo": "ledgerd",
+   "note": "waits only for groq_120b",
+   "injected": [],
+   "waited_before_s": 15.8,
+   "result": "PASS",
+   "why": []
+  }
+ ],
+ "summary": {
+  "scenarios": 3,
+  "ran": 3,
+  "passed": 3,
+  "failed": [],
+  "skipped": [],
+  "injected_failures_fired": 2,
+  "genuine_failures": [],
+  "latency_p50_s": 2.965,
+  "latency_p95_s": 4.83
+ }
+}

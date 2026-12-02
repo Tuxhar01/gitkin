@@ -267,7 +267,7 @@ async def capture_prompt(question: str, col, chunks):
     from rag.engine import RAG_Engine
     from rag.provider_health import ProviderHealth
 
-    settings = Settings().model_copy(update={"llm_fallback_api_key": None})
+    settings = Settings().model_copy(update={"llm_fallback_api_key": None, "answer_cache_enabled": False})
     stub = RecordingStub()
     engine = RAG_Engine(settings, col, client=stub, chunks=chunks, health=ProviderHealth())
     await engine.answer(question)

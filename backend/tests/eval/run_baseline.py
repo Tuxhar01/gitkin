@@ -147,7 +147,7 @@ def _engine(col, live: bool, chunks=None):
     from rag.engine import RAG_Engine
     if live:
         from config import Settings
-        settings = Settings()
+        settings = Settings().model_copy(update={"answer_cache_enabled": False})
     else:
         settings = types.SimpleNamespace(persona_prompt_path=str(BACKEND / "prompts" / "persona.txt"),
                                          groq_api_key="offline", top_k=5)

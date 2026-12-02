@@ -1,4 +1,4 @@
-﻿"""Phase 8 task 49: live evaluation on a real public repository (Groq primary only).
+"""Phase 8 task 49: live evaluation on a real public repository (Groq primary only).
 
 Run from ``backend/``:  python -m tests.eval.run_real_repo --clone <dir> --url <url>
 Uses a temp ChromaDB directory (never backend/chroma_data), local MiniLM embeddings,
@@ -85,7 +85,7 @@ async def main_async(ns) -> dict:
                                "commit_docs": col.count(), "chunks": chunks.count()}
         print("ingested", result["ingestion"], flush=True)
 
-        settings = Settings().model_copy(update={"llm_fallback_api_key": None})
+        settings = Settings().model_copy(update={"llm_fallback_api_key": None, "answer_cache_enabled": False})
         rows = []
         tokens_total = 0
         for i, q in enumerate(QUESTIONS):

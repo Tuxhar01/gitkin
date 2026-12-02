@@ -1,10 +1,16 @@
 # GitKin submission guide
 
-Nothing here has been run for you. No remote is configured yet (`git remote -v` is empty) and the branch is `main`.
+Nothing here has been pushed for you. The remote `origin` is `https://github.com/Tuxhar01/gitkin.git`, the branch is `main`, and before the Phase 11 commit it was ahead of `origin/main` by 4 commits (the Phase 11 commit makes it 5). Nothing is pushed until you run `git push`.
 
 ## Pre-push checklist
 
-- [x] Final counts (task 67): backend 455 passed, frontend 179 passed in 18 files, `npm run build` passes.
+- [x] Final counts (task 74, Phase 11): backend 565 passed, frontend 179 passed in 18 files, `npm run build` passes (JS 186.26 kB, 59.21 kB gzip).
+- [ ] `git status` is clean and `git log origin/main..main` lists only the commits you intend to publish.
+- [ ] `backend/.env`, `backend/chroma_data/`, `node_modules`, `dist`, `.hypothesis`, `.pytest_cache`, `__pycache__` and `*.partial.json` are not staged.
+- [ ] Re-run the secret scan on the files in the push, including `gsk_`, `AIza`, `org_`, `sk-or-` and your Cloudflare Account ID and token. None may appear in a tracked file or result file.
+- [ ] Check the OpenRouter billing page (https://openrouter.ai/settings/credits and the activity page). The first Phase 11 validation run called a zero-price-listed non-text model and the key's usage counter showed 0.04. The guard now prevents that, but confirm no charge appeared, or revoke the key.
+- [ ] Rotate keys you are unsure about (Groq, Cloudflare token, SambaNova, OpenRouter, Gemini).
+- [x] Earlier final counts (task 67, Phase 10): backend 455 passed, frontend 179 passed in 18 files, `npm run build` passes.
 - [x] `LICENSE` (MIT, 2026) and `.kiro` are tracked. `backend/.env`, `backend/chroma_data`, `node_modules`, `dist`, `.hypothesis` and `.pytest_cache` are ignored and untracked.
 - [x] Secret scan of the staged files clean (task 67).
 
@@ -51,10 +57,25 @@ Evidence: `backend/tests/eval/results/release_check.md`. One Groq-only session o
 - Limitation: no frontend test asserts that earlier turns persist after a failed `/rag/answer`.
 - The Gemini fallback was disabled for this run and remains unverified live.
 
+## Phase 11 results (free provider chain)
+
+Evidence: `backend/tests/eval/results/phase11_*`. All live numbers are single samples on one machine and one day.
+
+- **Providers:** `groq_120b` and `cf_120b` verified. `groq_20b` produced live verified answers in acceptance, but invalid structured output was seen once (judge session B2, q06) and it returned a genuine 429 in acceptance scenario 4a. SambaNova rejected (402 payment required). OpenRouter rejected (no free gpt-oss model). Gemini disabled and never verified live. Evidence: `phase11_provider_validation.md`.
+- **Acceptance:** 10 of 10 scenarios passed after one re-run of 4a, which first failed on a genuine `groq_20b` 429. Every provider produced live verified answers. Evidence: `phase11_chain_acceptance.md` and `phase11_chain_acceptance_rerun_4a.md`.
+- **Sustained session:** 22/22 with no pacing (`groq_120b` 9, `cf_120b` 13; p50 4.88 s, p95 23.4 s). Evidence: `phase11_sustained_chain.md`.
+- **Judge-like sessions:** 16/18 = 0.889 across B1, B2 and B3. The 2 failures were in B2: q06 wrong refusal (`cf_120b` 35 s timeout, then `groq_20b` invalid output) and q02 HTTP 429 (all providers throttled or cooling down). Groq's daily limit was handled with one fast 429, then skipped. Evidence: `phase11_judge_sessions.md` and `phase11_judge_sessions_b2b3.md`.
+- **Cloudflare:** latency p50 about 9 s, p95 about 28 s. About 130 neurons per answer against 10,000 per day.
+- **Counts:** backend 565 passed (545 baseline + 9 acceptance runner tests + 10 sessions runner tests + 1 log-disclosure test), frontend 179 in 18 files, build passes. The frontend is unchanged.
+- **Log fix:** httpx and httpcore request logging is set to WARNING at startup, because their INFO lines print the full request URL (the Cloudflare URL contains the account ID).
+- **Limits:** results depend on that day's quota and traffic. Fresh-app sessions have no learned cooldowns. Cloudflare is slow. The Gemini fallback has still never produced a live verified answer.
+
 ## Final release configuration
 
-- Groq only. `LLM_FALLBACK_API_KEY`, `LLM_FALLBACK_BASE_URL` and `LLM_FALLBACK_MODEL` are commented out or blank in the local `backend/.env`.
-- `GROQ_API_KEY` is the only required key. There is no `TTS_API_KEY`.
+- Chain enabled locally: `LLM_PROVIDERS=groq_120b,cf_120b,groq_20b` in `backend/.env` (never committed). Needs `GROQ_API_KEY`, `CF_ACCOUNT_ID` and `CF_API_TOKEN`. Restart uvicorn after changing it. Without `LLM_PROVIDERS` the app runs in legacy Groq-only mode, which has no per-minute failover.
+- `LLM_ANSWER_CACHE` is unset (off). Turning it on for demos is optional.
+- `LLM_FALLBACK_API_KEY`, `LLM_FALLBACK_BASE_URL` and `LLM_FALLBACK_MODEL` are commented out or blank in the local `backend/.env`. Gemini stays off.
+- There is no `TTS_API_KEY`.
 - `LLM_MAX_OUTPUT_TOKENS` and `LLM_REASONING_EFFORT` are unset.
 
 ## Before you push: local key hygiene

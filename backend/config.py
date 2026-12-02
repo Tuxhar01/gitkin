@@ -35,6 +35,76 @@ class Settings(BaseSettings):
     llm_max_output_tokens: int | None = None      # LLM_MAX_OUTPUT_TOKENS: positive integer, sent on every provider call
     llm_reasoning_effort: str | None = None       # LLM_REASONING_EFFORT: low | medium | high, sent to Groq only
 
+    # Phase 11 multi-provider chain. All optional; blank = unset. LLM_PROVIDERS unset = Legacy_Mode.
+    llm_providers: str | None = None             # LLM_PROVIDERS: comma-separated ids, e.g. groq_120b,cf_120b,groq_20b
+    llm_request_deadline_s: float = 45.0         # LLM_REQUEST_DEADLINE_S: total time for one question
+    llm_max_provider_attempts: int | None = None  # LLM_MAX_PROVIDER_ATTEMPTS: default = number of providers
+    cf_account_id: str | None = None             # CF_ACCOUNT_ID (never logged)
+    cf_api_token: str | None = None              # CF_API_TOKEN
+    sambanova_api_key: str | None = None         # SAMBANOVA_API_KEY (provider rejected: 402)
+    openrouter_api_key: str | None = None        # OPENROUTER_API_KEY (provider rejected, off)
+    openrouter_model: str | None = None          # OPENROUTER_MODEL: must end in ':free' (static paid-model guard)
+
+    # Optional verified-answer cache (Requirement 63). Off by default; in-memory only.
+    answer_cache_enabled: bool = Field(default=False, validation_alias=AliasChoices("LLM_ANSWER_CACHE", "answer_cache_enabled"))
+    answer_cache_max_entries: int = Field(default=200, ge=1, validation_alias=AliasChoices("LLM_ANSWER_CACHE_MAX", "answer_cache_max_entries"))
+    answer_cache_ttl_s: float = Field(default=1800.0, gt=0, validation_alias=AliasChoices("LLM_ANSWER_CACHE_TTL_S", "answer_cache_ttl_s"))
+
+    @field_validator("answer_cache_enabled", "answer_cache_max_entries", "answer_cache_ttl_s", mode="before")
+    @classmethod
+    def _blank_cache_is_default(cls, v, info):
+        if v is None or (isinstance(v, str) and not v.strip()):
+            return {"answer_cache_enabled": False, "answer_cache_max_entries": 200,
+                    "answer_cache_ttl_s": 1800.0}[info.field_name]
+        return v
+
+    @field_validator(
+        "llm_providers", "cf_account_id", "cf_api_token", "sambanova_api_key",
+        "openrouter_api_key", "openrouter_model", mode="before",
+    )
+    @classmethod
+    def _blank_is_unset(cls, v):
+        if isinstance(v, str):
+            v = v.strip()
+            return v or None
+        return v
+
+    @field_validator("llm_request_deadline_s", mode="before")
+    @classmethod
+    def _blank_deadline_is_default(cls, v):
+        if v is None or (isinstance(v, str) and not v.strip()):
+            return 45.0
+        return v
+
+    @field_validator("llm_max_provider_attempts", mode="before")
+    @classmethod
+    def _blank_attempts_is_unset(cls, v):
+        if isinstance(v, str) and not v.strip():
+            return None
+        return v
+
+    @field_validator("llm_request_deadline_s", mode="after")
+    @classmethod
+    def _deadline_positive(cls, v):
+        if v <= 0:
+            raise ValueError("LLM_REQUEST_DEADLINE_S must be positive")
+        return v
+
+    @field_validator("llm_max_provider_attempts", mode="after")
+    @classmethod
+    def _attempts_positive(cls, v):
+        if v is not None and v < 1:
+            raise ValueError("LLM_MAX_PROVIDER_ATTEMPTS must be at least 1")
+        return v
+
+    @field_validator("openrouter_model", mode="after")
+    @classmethod
+    def _openrouter_free_only(cls, v):
+        # Static paid-model guard. The live zero-price and text-only check is done by tools.validate_providers.
+        if v is not None and not v.endswith(":free"):
+            raise ValueError("OPENROUTER_MODEL must end in ':free' (paid models are refused)")
+        return v
+
     @field_validator("llm_max_output_tokens", mode="before")
     @classmethod
     def _output_limit(cls, v):

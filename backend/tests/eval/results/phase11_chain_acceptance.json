@@ -1,0 +1,642 @@
+{
+ "generated_at": "2026-12-02T13:23:18Z",
+ "git_commit": "fae6234",
+ "git_dirty": true,
+ "chain": [
+  "groq_120b",
+  "cf_120b",
+  "groq_20b"
+ ],
+ "cache": "off",
+ "converter": "ffmpeg on PATH",
+ "stop_reason": "all scenarios ran",
+ "wall_s": 135.3,
+ "budget": {
+  "groq_tokens_spent": 18719,
+  "groq_budget": 40000,
+  "cf_neurons_used": 343.64,
+  "cf_neuron_cap": 6000,
+  "cf_neuron_allowance": 10000
+ },
+ "provider_coverage": {
+  "groq_120b": 3,
+  "cf_120b": 3,
+  "groq_20b": 2
+ },
+ "scenarios": [
+  {
+   "http_status": 200,
+   "latency_s": 2.802,
+   "telemetry": [
+    "preflight:groq_120b=call(no_window)",
+    "groq_120b/answered/none/2202ms",
+    "chain:answered attempts=1 providers=groq_120b"
+   ],
+   "injected_fired": [],
+   "answered_by": "groq_120b",
+   "real_calls": [
+    "groq_120b"
+   ],
+   "provider_calls": [
+    {
+     "provider": "groq_120b",
+     "latency_s": 2.177,
+     "neurons": null,
+     "tokens": 3048,
+     "prompt_tokens": 2510,
+     "completion_tokens": 538
+    }
+   ],
+   "retry_after_s": null,
+   "genuine_failures": [],
+   "groq_tokens": 3048,
+   "neurons": null,
+   "cooldowns_after_s": {
+    "groq_120b": 0.0,
+    "cf_120b": 0.0,
+    "groq_20b": 0.0
+   },
+   "status": "answered",
+   "verified_claims": 1,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "citations": [
+    "a03"
+   ],
+   "citations_in_asked_repo": true,
+   "cited_in_retrieved": true,
+   "retrieved_other_repo": 0,
+   "answer": "The commit says rewrites of the JSON file corrupted it when two requests wrote simultaneously, and SQLite’s atomic transactions prevent concurrent transfers from clobbering each other [SHA:5c017f43f10020be2f7607aff86e351c69acd94f].",
+   "sid": "1",
+   "name": "Primary success",
+   "question_id": "q01",
+   "repo": "ledgerd",
+   "note": "no injection",
+   "injected": [],
+   "waited_before_s": 0.0,
+   "result": "PASS",
+   "why": []
+  },
+  {
+   "http_status": 200,
+   "latency_s": 9.376,
+   "telemetry": [
+    "preflight:groq_120b=call(within_margin)",
+    "groq_120b/failed/rate_limited/16ms",
+    "preflight:cf_120b=call(no_window)",
+    "cf_120b/answered/rate_limited/8796ms",
+    "chain:answered attempts=2 providers=groq_120b,cf_120b"
+   ],
+   "injected_fired": [
+    "groq_120b"
+   ],
+   "answered_by": "cf_120b",
+   "real_calls": [
+    "cf_120b"
+   ],
+   "provider_calls": [
+    {
+     "provider": "cf_120b",
+     "latency_s": 8.802,
+     "neurons": 96.07,
+     "tokens": 2601,
+     "prompt_tokens": 2235,
+     "completion_tokens": 366
+    }
+   ],
+   "retry_after_s": null,
+   "genuine_failures": [],
+   "groq_tokens": 0,
+   "neurons": 96.07,
+   "cooldowns_after_s": {
+    "groq_120b": 0.0,
+    "cf_120b": 0.0,
+    "groq_20b": 0.0
+   },
+   "status": "answered",
+   "verified_claims": 1,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "citations": [
+    "a05"
+   ],
+   "citations_in_asked_repo": true,
+   "cited_in_retrieved": true,
+   "retrieved_other_repo": 0,
+   "answer": "It stores amounts as integer cents to avoid rounding drift that occurred when amounts were parsed as floats [SHA:0e408fa99216423b3f2dc5606f3c016a62b51d57].",
+   "sid": "2",
+   "name": "Real secondary after an injected primary 429",
+   "question_id": "q02",
+   "repo": "ledgerd",
+   "note": "TPM-style 429 with retry-after 3 on groq_120b",
+   "injected": [
+    "groq_120b:429/3"
+   ],
+   "waited_before_s": 0.0,
+   "result": "PASS",
+   "why": []
+  },
+  {
+   "http_status": 200,
+   "latency_s": 2.452,
+   "telemetry": [
+    "preflight:groq_120b=call(within_margin)",
+    "groq_120b/failed/rate_limited/0ms",
+    "preflight:cf_120b=call(no_window)",
+    "cf_120b/failed/unavailable/0ms",
+    "preflight:groq_20b=call(no_window)",
+    "groq_20b/answered/unavailable/1875ms",
+    "chain:answered attempts=3 providers=groq_120b,cf_120b,groq_20b"
+   ],
+   "injected_fired": [
+    "groq_120b",
+    "cf_120b"
+   ],
+   "answered_by": "groq_20b",
+   "real_calls": [
+    "groq_20b"
+   ],
+   "provider_calls": [
+    {
+     "provider": "groq_20b",
+     "latency_s": 1.865,
+     "neurons": null,
+     "tokens": 4572,
+     "prompt_tokens": 3380,
+     "completion_tokens": 1192
+    }
+   ],
+   "retry_after_s": null,
+   "genuine_failures": [],
+   "groq_tokens": 4572,
+   "neurons": null,
+   "cooldowns_after_s": {
+    "groq_120b": 18.1,
+    "cf_120b": 28.1,
+    "groq_20b": 0.0
+   },
+   "status": "answered",
+   "verified_claims": 4,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "citations": [
+    "a07",
+    "a08",
+    "a09",
+    "a10"
+   ],
+   "citations_in_asked_repo": true,
+   "cited_in_retrieved": true,
+   "retrieved_other_repo": 0,
+   "answer": "It looks like an in‑memory cache was introduced to avoid scanning all entries for each balance lookup [SHA:092fb4fef4886d9654d6cab3a8d9f00fa543e3ba]. Cache entries were cleared after each transfer to keep balances up to date [SHA:83d0e6aee7dab4ad46ef65fa02d791b9a7b6767f]. The cache was swapped for a Redis instance so all workers share balances [SHA:24a6c6e047526ea4c371313a37cf55f22a461369]. The Redis cache was removed after an index on entries(account_id) made caching unnecessary [SHA:08820ee0f7520024e2f0f3a9a145cead921c71d5].",
+   "sid": "3",
+   "name": "Real third provider after injected 429 and 503",
+   "question_id": "q04",
+   "repo": "ledgerd",
+   "note": "429 (retry-after 20) on groq_120b, 503 on cf_120b; the longer hint lets scenario 4 observe the skip",
+   "injected": [
+    "groq_120b:429/20",
+    "cf_120b:503"
+   ],
+   "waited_before_s": 0.0,
+   "result": "PASS",
+   "why": []
+  },
+  {
+   "http_status": 429,
+   "latency_s": 3.785,
+   "telemetry": [
+    "groq_120b/skipped_cooldown/cooldown/0ms",
+    "cf_120b/skipped_cooldown/cooldown/0ms",
+    "preflight:groq_20b=call(within_margin)",
+    "groq_20b/failed/rate_limited/3234ms",
+    "chain:unavailable attempts=1 providers=groq_20b"
+   ],
+   "injected_fired": [],
+   "answered_by": null,
+   "real_calls": [
+    "groq_20b",
+    "groq_20b"
+   ],
+   "provider_calls": [
+    {
+     "provider": "groq_20b",
+     "latency_s": 3.096,
+     "error": "BadRequestError",
+     "status": 400,
+     "daily_limit": false
+    },
+    {
+     "provider": "groq_20b",
+     "latency_s": 0.131,
+     "error": "RateLimitError",
+     "status": 429,
+     "daily_limit": false
+    }
+   ],
+   "retry_after_s": 15,
+   "genuine_failures": [
+    {
+     "provider": "groq_20b",
+     "outcome": "failed",
+     "reason": "rate_limited"
+    }
+   ],
+   "groq_tokens": 0,
+   "neurons": null,
+   "cooldowns_after_s": {
+    "groq_120b": 14.3,
+    "cf_120b": 24.3,
+    "groq_20b": 28.0
+   },
+   "has_answer_body": false,
+   "error_class": "rate_limited",
+   "sid": "4a",
+   "name": "Cooldown: next request skips the cooled providers",
+   "question_id": "q05",
+   "repo": "ledgerd",
+   "note": "no injection, no wait after scenario 3",
+   "injected": [],
+   "waited_before_s": 0.0,
+   "result": "FAIL",
+   "why": [
+    "HTTP 429",
+    "no verified claims",
+    "answered by None, expected 'groq_20b'",
+    "cited SHAs not all in the asked repository",
+    "genuine provider failure: [{'provider': 'groq_20b', 'outcome': 'failed', 'reason': 'rate_limited'}]"
+   ]
+  },
+  {
+   "http_status": 200,
+   "latency_s": 5.148,
+   "telemetry": [
+    "preflight:groq_120b=call(no_window)",
+    "groq_120b/answered/none/4579ms",
+    "chain:answered attempts=1 providers=groq_120b"
+   ],
+   "injected_fired": [],
+   "answered_by": "groq_120b",
+   "real_calls": [
+    "groq_120b"
+   ],
+   "provider_calls": [
+    {
+     "provider": "groq_120b",
+     "latency_s": 4.571,
+     "neurons": null,
+     "tokens": 5544,
+     "prompt_tokens": 3703,
+     "completion_tokens": 1841
+    }
+   ],
+   "retry_after_s": null,
+   "genuine_failures": [],
+   "groq_tokens": 5544,
+   "neurons": null,
+   "cooldowns_after_s": {
+    "groq_120b": 0.0,
+    "cf_120b": 4.4,
+    "groq_20b": 8.0
+   },
+   "status": "answered",
+   "verified_claims": 6,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "citations": [
+    "a02",
+    "a03",
+    "a06",
+    "a10",
+    "a14",
+    "a15"
+   ],
+   "citations_in_asked_repo": true,
+   "cited_in_retrieved": true,
+   "retrieved_other_repo": 0,
+   "answer": "The first storage implementation added a JSON file ledger.json and functions append_entry and load_entries that read and write the whole file [SHA:18e81c1350372e57dfaefa82f7d80a256fd03a88]. The next commit replaced the JSON file with SQLite, introducing DB_PATH, a connect function, and changing append_entry to an INSERT and load_entries to a SELECT filtered by account_id [SHA:5c017f43f10020be2f7607aff86e351c69acd94f]. A later change added retry logic for SQLite writes, importing time and making append_entry accept attempts with a loop that retries on a locked database error [SHA:fa52bb60b3073b0ab640e17e73f5419c49151f5d]. Subsequent work added an init_schema function that creates an index on entries(account_id) and removed the Redis cache from the code base [SHA:08820ee0f7520024e2f0f3a9a145cead921c71d5]. It looks like Pagination was added with a list_entries function that initially computed the offset as page * size + 1, causing the first entry of each page to be skipped [SHA:9b368dfc87b853617d913868275dc876003d68b2]. The off‑by‑one error was fixed by changing the offset calculation to page * size [SHA:b15d516dc3c295947023bd49415a7659b84ff5a8].",
+   "sid": "4b",
+   "name": "Recovery: groq_120b used again after Retry-After",
+   "question_id": "q06",
+   "repo": "ledgerd",
+   "note": "waits only for groq_120b",
+   "injected": [],
+   "waited_before_s": 14.8,
+   "result": "PASS",
+   "why": []
+  },
+  {
+   "http_status": 200,
+   "latency_s": 11.376,
+   "telemetry": [
+    "preflight:groq_120b=call(within_margin)",
+    "groq_120b/invalid_output/invalid_output/0ms",
+    "preflight:cf_120b=call(no_window)",
+    "cf_120b/answered/invalid_output/10780ms",
+    "chain:answered attempts=2 providers=groq_120b,cf_120b"
+   ],
+   "injected_fired": [
+    "groq_120b"
+   ],
+   "answered_by": "cf_120b",
+   "real_calls": [
+    "cf_120b"
+   ],
+   "provider_calls": [
+    {
+     "provider": "cf_120b",
+     "latency_s": 10.789,
+     "neurons": 143.1,
+     "tokens": 3934,
+     "prompt_tokens": 3441,
+     "completion_tokens": 493
+    }
+   ],
+   "retry_after_s": null,
+   "genuine_failures": [],
+   "groq_tokens": 0,
+   "neurons": 143.1,
+   "cooldowns_after_s": {
+    "groq_120b": 0.0,
+    "cf_120b": 0.0,
+    "groq_20b": 0.0
+   },
+   "status": "answered",
+   "verified_claims": 2,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "citations": [
+    "a04",
+    "a05"
+   ],
+   "citations_in_asked_repo": true,
+   "cited_in_retrieved": true,
+   "retrieved_other_repo": 0,
+   "answer": "It looks like the first transfer endpoint added amounts with float, which caused rounding drift [SHA:8cba80715c1d9507370b3a956e69fd0e27a954e4]. A later commit switched to integer cents using Decimal, fixing the drift [SHA:0e408fa99216423b3f2dc5606f3c016a62b51d57].",
+   "sid": "5",
+   "name": "Invalid structured output from groq_120b",
+   "question_id": "q07",
+   "repo": "ledgerd",
+   "note": "wrapper returns non-JSON content in a 200 reply",
+   "injected": [
+    "groq_120b:invalid"
+   ],
+   "waited_before_s": 8.5,
+   "result": "PASS",
+   "why": []
+  },
+  {
+   "http_status": 429,
+   "latency_s": 0.536,
+   "telemetry": [
+    "preflight:groq_120b=call(within_margin)",
+    "groq_120b/failed/rate_limited/0ms",
+    "preflight:cf_120b=call(no_window)",
+    "cf_120b/failed/unavailable/0ms",
+    "preflight:groq_20b=call(no_window)",
+    "groq_20b/failed/rate_limited/0ms",
+    "chain:unavailable attempts=3 providers=groq_120b,cf_120b,groq_20b"
+   ],
+   "injected_fired": [
+    "groq_120b",
+    "cf_120b",
+    "groq_20b"
+   ],
+   "answered_by": null,
+   "real_calls": [],
+   "provider_calls": [],
+   "retry_after_s": 5,
+   "genuine_failures": [],
+   "groq_tokens": 0,
+   "neurons": null,
+   "cooldowns_after_s": {
+    "groq_120b": 5.0,
+    "cf_120b": 30.0,
+    "groq_20b": 5.0
+   },
+   "has_answer_body": false,
+   "error_class": "rate_limited",
+   "sid": "6",
+   "name": "All providers unavailable",
+   "question_id": "q01",
+   "repo": "ledgerd",
+   "note": "injected failure on all three providers",
+   "injected": [
+    "groq_120b:429/5",
+    "cf_120b:503",
+    "groq_20b:429/5"
+   ],
+   "waited_before_s": 0.0,
+   "result": "PASS",
+   "why": []
+  },
+  {
+   "http_status": 200,
+   "latency_s": 9.43,
+   "telemetry": [
+    "preflight:groq_120b=call(no_window)",
+    "groq_120b/failed/rate_limited/0ms",
+    "preflight:cf_120b=call(no_window)",
+    "cf_120b/answered/rate_limited/8875ms",
+    "chain:answered attempts=2 providers=groq_120b,cf_120b"
+   ],
+   "injected_fired": [
+    "groq_120b"
+   ],
+   "answered_by": "cf_120b",
+   "real_calls": [
+    "cf_120b"
+   ],
+   "provider_calls": [
+    {
+     "provider": "cf_120b",
+     "latency_s": 8.872,
+     "neurons": 104.47,
+     "tokens": 2897,
+     "prompt_tokens": 2559,
+     "completion_tokens": 338
+    }
+   ],
+   "retry_after_s": null,
+   "genuine_failures": [],
+   "groq_tokens": 0,
+   "neurons": 104.47,
+   "cooldowns_after_s": {
+    "groq_120b": 0.0,
+    "cf_120b": 0.0,
+    "groq_20b": 0.0
+   },
+   "status": "answered",
+   "verified_claims": 1,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "citations": [
+    "b03"
+   ],
+   "citations_in_asked_repo": true,
+   "cited_in_retrieved": true,
+   "retrieved_other_repo": 0,
+   "answer": "As of the commits I was shown, the beacon service now stores notifications in PostgreSQL [SHA:d1bd37194ed31a23e86ded97065e634cfee18b45].",
+   "sid": "7a",
+   "name": "Isolation: beacon answered by cf_120b",
+   "question_id": "x01",
+   "repo": "beacon",
+   "note": "",
+   "injected": [
+    "groq_120b:429/3"
+   ],
+   "waited_before_s": 30.5,
+   "result": "PASS",
+   "why": []
+  },
+  {
+   "http_status": 200,
+   "latency_s": 2.072,
+   "telemetry": [
+    "preflight:groq_120b=call(no_window)",
+    "groq_120b/failed/rate_limited/0ms",
+    "preflight:cf_120b=call(no_window)",
+    "cf_120b/failed/rate_limited/0ms",
+    "preflight:groq_20b=call(no_window)",
+    "groq_20b/answered/rate_limited/1531ms",
+    "chain:answered attempts=3 providers=groq_120b,cf_120b,groq_20b"
+   ],
+   "injected_fired": [
+    "groq_120b",
+    "cf_120b"
+   ],
+   "answered_by": "groq_20b",
+   "real_calls": [
+    "groq_20b"
+   ],
+   "provider_calls": [
+    {
+     "provider": "groq_20b",
+     "latency_s": 1.534,
+     "neurons": null,
+     "tokens": 2529,
+     "prompt_tokens": 1868,
+     "completion_tokens": 661
+    }
+   ],
+   "retry_after_s": null,
+   "genuine_failures": [],
+   "groq_tokens": 2529,
+   "neurons": null,
+   "cooldowns_after_s": {
+    "groq_120b": 1.5,
+    "cf_120b": 1.5,
+    "groq_20b": 0.0
+   },
+   "status": "answered",
+   "verified_claims": 1,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "citations": [
+    "b06"
+   ],
+   "citations_in_asked_repo": true,
+   "cited_in_retrieved": true,
+   "retrieved_other_repo": 0,
+   "answer": "Beacon retries failed webhooks using exponential backoff with delays 1, 2, 4, 8, 16 seconds [SHA:f8f4f3b2f1a76af41d73e207de094da927ff1efb].",
+   "sid": "7b",
+   "name": "Isolation: beacon answered by groq_20b",
+   "question_id": "x02",
+   "repo": "beacon",
+   "note": "",
+   "injected": [
+    "groq_120b:429/3",
+    "cf_120b:429/3"
+   ],
+   "waited_before_s": 0.0,
+   "result": "PASS",
+   "why": []
+  },
+  {
+   "http_status": 200,
+   "latency_s": 2.153,
+   "telemetry": [
+    "preflight:groq_120b=call(no_window)",
+    "groq_120b/answered/none/1609ms",
+    "chain:answered attempts=1 providers=groq_120b"
+   ],
+   "injected_fired": [],
+   "answered_by": "groq_120b",
+   "real_calls": [
+    "groq_120b"
+   ],
+   "provider_calls": [
+    {
+     "provider": "groq_120b",
+     "latency_s": 1.596,
+     "neurons": null,
+     "tokens": 3026,
+     "prompt_tokens": 2576,
+     "completion_tokens": 450
+    }
+   ],
+   "retry_after_s": null,
+   "genuine_failures": [],
+   "groq_tokens": 3026,
+   "neurons": null,
+   "cooldowns_after_s": {
+    "groq_120b": 0.0,
+    "cf_120b": 0.0,
+    "groq_20b": 0.0
+   },
+   "status": "answered",
+   "verified_claims": 1,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "citations": [
+    "a06"
+   ],
+   "citations_in_asked_repo": true,
+   "cited_in_retrieved": true,
+   "retrieved_other_repo": 0,
+   "answer": "The commit adds retries because under load writes failed with a locked database [SHA:fa52bb60b3073b0ab640e17e73f5419c49151f5d].",
+   "voice": {
+    "stt_status": 200,
+    "stt_latency_s": 0.473,
+    "stt_retry_after": null,
+    "transcript": " Why does Ledger at Retry Esculite rights?",
+    "transcript_matches": false
+   },
+   "tts": {
+    "status": 200,
+    "content_type": "audio/mpeg",
+    "bytes": 29952,
+    "latency_s": 2.044
+   },
+   "sid": "8",
+   "name": "Voice: edge-tts, ffmpeg, /audio/stt, answer, /tts/stream",
+   "question_id": "q03",
+   "repo": "ledgerd",
+   "note": "",
+   "injected": [],
+   "waited_before_s": 2.0,
+   "result": "PASS",
+   "why": []
+  }
+ ],
+ "summary": {
+  "scenarios": 10,
+  "ran": 10,
+  "passed": 9,
+  "failed": [
+   "4a"
+  ],
+  "skipped": [],
+  "injected_failures_fired": 10,
+  "genuine_failures": [
+   {
+    "sid": "4a",
+    "provider": "groq_20b",
+    "outcome": "failed",
+    "reason": "rate_limited"
+   }
+  ],
+  "latency_p50_s": 2.802,
+  "latency_p95_s": 11.376
+ }
+}

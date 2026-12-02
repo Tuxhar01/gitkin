@@ -596,6 +596,7 @@ def run_session(ns: argparse.Namespace) -> dict:
     if getattr(ns, "no_fallback", False):
         for k in ("LLM_FALLBACK_API_KEY", "LLM_FALLBACK_BASE_URL", "LLM_FALLBACK_MODEL"):
             os.environ[k] = ""
+    os.environ["LLM_ANSWER_CACHE"] = "0"  # evaluations never measure cached answers
     os.environ["CHROMA_PERSIST_DIR"] = str(store_dir)
     os.environ["REPO_ALLOWED_ROOTS"] = str(tmp / "repos")
     try:

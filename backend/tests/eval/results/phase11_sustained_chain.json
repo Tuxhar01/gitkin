@@ -1,0 +1,1485 @@
+{
+ "generated_at": "2026-12-02T13:37:38Z",
+ "git_commit": "fae6234",
+ "git_dirty": true,
+ "chain": [
+  "groq_120b",
+  "cf_120b",
+  "groq_20b"
+ ],
+ "cache": "off",
+ "converter": "ffmpeg on PATH",
+ "wall_s": 343.4,
+ "stop_reason": "daily limit named by groq_120b; stopped",
+ "session_a_stop": null,
+ "budget": {
+  "groq_tokens_spent": 39200,
+  "groq_budget": 110000,
+  "groq_cap_session_a": 72000,
+  "cf_neurons_used": 2410.15,
+  "cf_neuron_cap": 7656,
+  "cf_neurons_used_earlier_today": 344
+ },
+ "sessions": [
+  {
+   "name": "A",
+   "wall_s": 171.1,
+   "planned": 22,
+   "skipped": [],
+   "summary": {
+    "questions": 22,
+    "classes": {
+     "success": 18,
+     "correct_refusal": 4
+    },
+    "successes": 22,
+    "success_rate": 1.0,
+    "wrong_refusals": 0,
+    "http_errors": 0,
+    "answered_by": {
+     "groq_120b": 9,
+     "cf_120b": 13
+    },
+    "verified_successes_by_provider": {
+     "groq_120b": 7,
+     "cf_120b": 11
+    },
+    "failovers": 13,
+    "latency_all": {
+     "n": 22,
+     "p50_s": 4.878,
+     "p95_s": 23.448
+    },
+    "latency_http200": {
+     "n": 22,
+     "p50_s": 4.878,
+     "p95_s": 23.448
+    },
+    "latency_by_provider": {
+     "groq_120b": {
+      "n": 9,
+      "p50_s": 2.794,
+      "p95_s": 4.491
+     },
+     "cf_120b": {
+      "n": 13,
+      "p50_s": 9.05,
+      "p95_s": 28.007
+     }
+    },
+    "provider_usage": {
+     "groq_120b": {
+      "calls": 9,
+      "tokens": 29769,
+      "neurons": 0.0
+     },
+     "cf_120b": {
+      "calls": 13,
+      "tokens": 48325,
+      "neurons": 1854.37
+     }
+    },
+    "groq_tokens": 29769,
+    "cf_neurons": 1854.37,
+    "failed_attempts_by_cause": {},
+    "skipped_by_cooldown": {
+     "groq_120b:skipped_quota": 13
+    },
+    "genuine_errors": [],
+    "recovery": []
+   },
+   "cooldowns_at_end_s": {
+    "groq_120b": 0.0,
+    "cf_120b": 0.0,
+    "groq_20b": 0.0
+   }
+  }
+ ],
+ "rows": [
+  {
+   "http_status": 200,
+   "latency_s": 2.794,
+   "telemetry": [
+    "preflight:groq_120b=call(no_window)",
+    "groq_120b/answered/none/2172ms",
+    "chain:answered attempts=1 providers=groq_120b"
+   ],
+   "injected_fired": [],
+   "answered_by": "groq_120b",
+   "real_calls": [
+    "groq_120b"
+   ],
+   "provider_calls": [
+    {
+     "provider": "groq_120b",
+     "latency_s": 2.176,
+     "neurons": null,
+     "tokens": 3074,
+     "prompt_tokens": 2519,
+     "completion_tokens": 555
+    }
+   ],
+   "retry_after_s": null,
+   "genuine_failures": [],
+   "groq_tokens": 3074,
+   "neurons": null,
+   "cooldowns_after_s": {
+    "groq_120b": 0.0,
+    "cf_120b": 0.0,
+    "groq_20b": 0.0
+   },
+   "status": "answered",
+   "verified_claims": 1,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "citations": [
+    "a03"
+   ],
+   "citations_in_asked_repo": true,
+   "cited_in_retrieved": true,
+   "retrieved_other_repo": 0,
+   "attempts": 1,
+   "tried": [
+    "groq_120b"
+   ],
+   "skipped": [],
+   "failures": [],
+   "session": "A",
+   "seq": 1,
+   "qid": "q01",
+   "mode": "typed",
+   "gap_s": 0.0,
+   "category": "documented_decision",
+   "answerability": "answerable",
+   "repo": "ledgerd",
+   "t_start": 0.0,
+   "class": "success"
+  },
+  {
+   "http_status": 200,
+   "latency_s": 2.036,
+   "telemetry": [
+    "preflight:groq_120b=call(within_margin)",
+    "groq_120b/answered/none/1484ms",
+    "chain:answered attempts=1 providers=groq_120b"
+   ],
+   "injected_fired": [],
+   "answered_by": "groq_120b",
+   "real_calls": [
+    "groq_120b"
+   ],
+   "provider_calls": [
+    {
+     "provider": "groq_120b",
+     "latency_s": 1.486,
+     "neurons": null,
+     "tokens": 2636,
+     "prompt_tokens": 2209,
+     "completion_tokens": 427
+    }
+   ],
+   "retry_after_s": null,
+   "genuine_failures": [],
+   "groq_tokens": 2636,
+   "neurons": null,
+   "cooldowns_after_s": {
+    "groq_120b": 0.0,
+    "cf_120b": 0.0,
+    "groq_20b": 0.0
+   },
+   "status": "answered",
+   "verified_claims": 1,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "citations": [
+    "a05"
+   ],
+   "citations_in_asked_repo": true,
+   "cited_in_retrieved": true,
+   "retrieved_other_repo": 0,
+   "attempts": 1,
+   "tried": [
+    "groq_120b"
+   ],
+   "skipped": [],
+   "failures": [],
+   "voice": {
+    "stt_status": 200,
+    "stt_latency_s": 0.569,
+    "stt_retry_after": null,
+    "transcript": " Why does Leggoat store transfer amounts as integer cents?",
+    "transcript_matches": false
+   },
+   "tts": {
+    "status": 200,
+    "content_type": "audio/mpeg",
+    "bytes": 35856,
+    "latency_s": 2.159,
+    "ok": true
+   },
+   "session": "A",
+   "seq": 2,
+   "qid": "q02",
+   "mode": "voice",
+   "gap_s": 0.0,
+   "category": "documented_decision",
+   "answerability": "answerable",
+   "repo": "ledgerd",
+   "t_start": 2.8,
+   "class": "success"
+  },
+  {
+   "http_status": 200,
+   "latency_s": 28.007,
+   "telemetry": [
+    "preflight:groq_120b=fallback(over_margin_fallback_ready)",
+    "groq_120b/skipped_quota/quota_preflight/0ms",
+    "preflight:cf_120b=call(no_window)",
+    "cf_120b/answered/quota_preflight/27452ms",
+    "chain:answered attempts=1 providers=cf_120b"
+   ],
+   "injected_fired": [],
+   "answered_by": "cf_120b",
+   "real_calls": [
+    "cf_120b"
+   ],
+   "provider_calls": [
+    {
+     "provider": "cf_120b",
+     "latency_s": 27.448,
+     "neurons": 207.97,
+     "tokens": 4878,
+     "prompt_tokens": 3427,
+     "completion_tokens": 1451
+    }
+   ],
+   "retry_after_s": null,
+   "genuine_failures": [],
+   "groq_tokens": 0,
+   "neurons": 207.97,
+   "cooldowns_after_s": {
+    "groq_120b": 0.0,
+    "cf_120b": 0.0,
+    "groq_20b": 0.0
+   },
+   "status": "answered",
+   "verified_claims": 4,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "citations": [
+    "a07",
+    "a08",
+    "a09",
+    "a10"
+   ],
+   "citations_in_asked_repo": true,
+   "cited_in_retrieved": true,
+   "retrieved_other_repo": 0,
+   "attempts": 1,
+   "tried": [
+    "cf_120b"
+   ],
+   "skipped": [
+    "groq_120b:skipped_quota"
+   ],
+   "failures": [],
+   "session": "A",
+   "seq": 3,
+   "qid": "q04",
+   "mode": "typed",
+   "gap_s": 0.0,
+   "category": "multi_commit_evolution",
+   "answerability": "answerable",
+   "repo": "ledgerd",
+   "t_start": 7.6,
+   "class": "success"
+  },
+  {
+   "http_status": 200,
+   "latency_s": 1.321,
+   "telemetry": [
+    "preflight:groq_120b=call(within_margin)",
+    "groq_120b/answered/none/750ms",
+    "chain:answered attempts=1 providers=groq_120b"
+   ],
+   "injected_fired": [],
+   "answered_by": "groq_120b",
+   "real_calls": [
+    "groq_120b"
+   ],
+   "provider_calls": [
+    {
+     "provider": "groq_120b",
+     "latency_s": 0.752,
+     "neurons": null,
+     "tokens": 1957,
+     "prompt_tokens": 1861,
+     "completion_tokens": 96
+    }
+   ],
+   "retry_after_s": null,
+   "genuine_failures": [],
+   "groq_tokens": 1957,
+   "neurons": null,
+   "cooldowns_after_s": {
+    "groq_120b": 0.0,
+    "cf_120b": 0.0,
+    "groq_20b": 0.0
+   },
+   "status": "unknown",
+   "verified_claims": 0,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "citations": [],
+   "citations_in_asked_repo": false,
+   "cited_in_retrieved": true,
+   "retrieved_other_repo": 0,
+   "attempts": 1,
+   "tried": [
+    "groq_120b"
+   ],
+   "skipped": [],
+   "failures": [],
+   "session": "A",
+   "seq": 4,
+   "qid": "q13",
+   "mode": "typed",
+   "gap_s": 0.0,
+   "category": "unanswerable",
+   "answerability": "unanswerable",
+   "repo": "ledgerd",
+   "t_start": 35.6,
+   "class": "correct_refusal"
+  },
+  {
+   "http_status": 200,
+   "latency_s": 2.464,
+   "telemetry": [
+    "preflight:groq_120b=call(within_margin)",
+    "groq_120b/answered/none/1875ms",
+    "chain:answered attempts=1 providers=groq_120b"
+   ],
+   "injected_fired": [],
+   "answered_by": "groq_120b",
+   "real_calls": [
+    "groq_120b"
+   ],
+   "provider_calls": [
+    {
+     "provider": "groq_120b",
+     "latency_s": 1.875,
+     "neurons": null,
+     "tokens": 3044,
+     "prompt_tokens": 2526,
+     "completion_tokens": 518
+    }
+   ],
+   "retry_after_s": null,
+   "genuine_failures": [],
+   "groq_tokens": 3044,
+   "neurons": null,
+   "cooldowns_after_s": {
+    "groq_120b": 0.0,
+    "cf_120b": 0.0,
+    "groq_20b": 0.0
+   },
+   "status": "answered",
+   "verified_claims": 1,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "citations": [
+    "b03"
+   ],
+   "citations_in_asked_repo": true,
+   "cited_in_retrieved": true,
+   "retrieved_other_repo": 0,
+   "attempts": 1,
+   "tried": [
+    "groq_120b"
+   ],
+   "skipped": [],
+   "failures": [],
+   "session": "A",
+   "seq": 5,
+   "qid": "x01",
+   "mode": "typed",
+   "gap_s": 0.0,
+   "category": "cross_repo_isolation",
+   "answerability": "answerable",
+   "repo": "beacon",
+   "t_start": 36.9,
+   "class": "success"
+  },
+  {
+   "http_status": 200,
+   "latency_s": 12.675,
+   "telemetry": [
+    "preflight:groq_120b=fallback(over_margin_fallback_ready)",
+    "groq_120b/skipped_quota/quota_preflight/0ms",
+    "preflight:cf_120b=call(no_window)",
+    "cf_120b/answered/quota_preflight/12077ms",
+    "chain:answered attempts=1 providers=cf_120b"
+   ],
+   "injected_fired": [],
+   "answered_by": "cf_120b",
+   "real_calls": [
+    "cf_120b"
+   ],
+   "provider_calls": [
+    {
+     "provider": "cf_120b",
+     "latency_s": 12.081,
+     "neurons": 157.33,
+     "tokens": 4252,
+     "prompt_tokens": 3646,
+     "completion_tokens": 606
+    }
+   ],
+   "retry_after_s": null,
+   "genuine_failures": [],
+   "groq_tokens": 0,
+   "neurons": 157.33,
+   "cooldowns_after_s": {
+    "groq_120b": 0.0,
+    "cf_120b": 0.0,
+    "groq_20b": 0.0
+   },
+   "status": "answered",
+   "verified_claims": 1,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "citations": [
+    "a19"
+   ],
+   "citations_in_asked_repo": true,
+   "cited_in_retrieved": true,
+   "retrieved_other_repo": 0,
+   "attempts": 1,
+   "tried": [
+    "cf_120b"
+   ],
+   "skipped": [
+    "groq_120b:skipped_quota"
+   ],
+   "failures": [],
+   "session": "A",
+   "seq": 6,
+   "qid": "q19",
+   "mode": "typed",
+   "gap_s": 0.0,
+   "category": "cross_repo_isolation",
+   "answerability": "answerable",
+   "repo": "ledgerd",
+   "t_start": 39.4,
+   "class": "success"
+  },
+  {
+   "http_status": 200,
+   "latency_s": 3.802,
+   "telemetry": [
+    "preflight:groq_120b=call(within_margin)",
+    "groq_120b/answered/none/3218ms",
+    "chain:answered attempts=1 providers=groq_120b"
+   ],
+   "injected_fired": [],
+   "answered_by": "groq_120b",
+   "real_calls": [
+    "groq_120b"
+   ],
+   "provider_calls": [
+    {
+     "provider": "groq_120b",
+     "latency_s": 3.223,
+     "neurons": null,
+     "tokens": 4541,
+     "prompt_tokens": 3244,
+     "completion_tokens": 1297
+    }
+   ],
+   "retry_after_s": null,
+   "genuine_failures": [],
+   "groq_tokens": 4541,
+   "neurons": null,
+   "cooldowns_after_s": {
+    "groq_120b": 0.0,
+    "cf_120b": 0.0,
+    "groq_20b": 0.0
+   },
+   "status": "answered",
+   "verified_claims": 3,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "citations": [
+    "a11",
+    "a12",
+    "a13"
+   ],
+   "citations_in_asked_repo": true,
+   "cited_in_retrieved": true,
+   "retrieved_other_repo": 0,
+   "attempts": 1,
+   "tried": [
+    "groq_120b"
+   ],
+   "skipped": [],
+   "failures": [],
+   "session": "A",
+   "seq": 7,
+   "qid": "q05",
+   "mode": "typed",
+   "gap_s": 0.0,
+   "category": "multi_commit_evolution",
+   "answerability": "answerable",
+   "repo": "ledgerd",
+   "t_start": 52.1,
+   "class": "success"
+  },
+  {
+   "http_status": 200,
+   "latency_s": 8.899,
+   "telemetry": [
+    "preflight:groq_120b=fallback(over_margin_fallback_ready)",
+    "groq_120b/skipped_quota/quota_preflight/0ms",
+    "preflight:cf_120b=call(no_window)",
+    "cf_120b/answered/quota_preflight/8328ms",
+    "chain:answered attempts=1 providers=cf_120b"
+   ],
+   "injected_fired": [],
+   "answered_by": "cf_120b",
+   "real_calls": [
+    "cf_120b"
+   ],
+   "provider_calls": [
+    {
+     "provider": "cf_120b",
+     "latency_s": 8.332,
+     "neurons": 129.7,
+     "tokens": 3266,
+     "prompt_tokens": 2557,
+     "completion_tokens": 709
+    }
+   ],
+   "retry_after_s": null,
+   "genuine_failures": [],
+   "groq_tokens": 0,
+   "neurons": 129.7,
+   "cooldowns_after_s": {
+    "groq_120b": 0.0,
+    "cf_120b": 0.0,
+    "groq_20b": 0.0
+   },
+   "status": "answered",
+   "verified_claims": 1,
+   "dropped_claims": 1,
+   "dropped_reasons": [
+    "quote_not_in_cited_evidence"
+   ],
+   "citations": [
+    "a22"
+   ],
+   "citations_in_asked_repo": true,
+   "cited_in_retrieved": true,
+   "retrieved_other_repo": 0,
+   "attempts": 1,
+   "tried": [
+    "cf_120b"
+   ],
+   "skipped": [
+    "groq_120b:skipped_quota"
+   ],
+   "failures": [],
+   "session": "A",
+   "seq": 8,
+   "qid": "q22",
+   "mode": "typed",
+   "gap_s": 0.0,
+   "category": "buried_evidence",
+   "answerability": "answerable",
+   "repo": "ledgerd",
+   "t_start": 55.9,
+   "class": "success"
+  },
+  {
+   "http_status": 200,
+   "latency_s": 4.029,
+   "telemetry": [
+    "preflight:groq_120b=fallback(over_margin_fallback_ready)",
+    "groq_120b/skipped_quota/quota_preflight/0ms",
+    "preflight:cf_120b=call(no_window)",
+    "cf_120b/answered/quota_preflight/3469ms",
+    "chain:answered attempts=1 providers=cf_120b"
+   ],
+   "injected_fired": [],
+   "answered_by": "cf_120b",
+   "real_calls": [
+    "cf_120b"
+   ],
+   "provider_calls": [
+    {
+     "provider": "cf_120b",
+     "latency_s": 3.466,
+     "neurons": 94.07,
+     "tokens": 2776,
+     "prompt_tokens": 2618,
+     "completion_tokens": 158
+    }
+   ],
+   "retry_after_s": null,
+   "genuine_failures": [],
+   "groq_tokens": 0,
+   "neurons": 94.07,
+   "cooldowns_after_s": {
+    "groq_120b": 0.0,
+    "cf_120b": 0.0,
+    "groq_20b": 0.0
+   },
+   "status": "unknown",
+   "verified_claims": 0,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "citations": [],
+   "citations_in_asked_repo": false,
+   "cited_in_retrieved": true,
+   "retrieved_other_repo": 0,
+   "attempts": 1,
+   "tried": [
+    "cf_120b"
+   ],
+   "skipped": [
+    "groq_120b:skipped_quota"
+   ],
+   "failures": [],
+   "session": "A",
+   "seq": 9,
+   "qid": "q14",
+   "mode": "typed",
+   "gap_s": 0.0,
+   "category": "unanswerable",
+   "answerability": "unanswerable",
+   "repo": "ledgerd",
+   "t_start": 64.8,
+   "class": "correct_refusal"
+  },
+  {
+   "http_status": 200,
+   "latency_s": 13.754,
+   "telemetry": [
+    "preflight:groq_120b=fallback(over_margin_fallback_ready)",
+    "groq_120b/skipped_quota/quota_preflight/0ms",
+    "preflight:cf_120b=call(no_window)",
+    "cf_120b/answered/quota_preflight/13172ms",
+    "chain:answered attempts=1 providers=cf_120b"
+   ],
+   "injected_fired": [],
+   "answered_by": "cf_120b",
+   "real_calls": [
+    "cf_120b"
+   ],
+   "provider_calls": [
+    {
+     "provider": "cf_120b",
+     "latency_s": 13.177,
+     "neurons": 137.24,
+     "tokens": 3392,
+     "prompt_tokens": 2586,
+     "completion_tokens": 806
+    }
+   ],
+   "retry_after_s": null,
+   "genuine_failures": [],
+   "groq_tokens": 0,
+   "neurons": 137.24,
+   "cooldowns_after_s": {
+    "groq_120b": 0.0,
+    "cf_120b": 0.0,
+    "groq_20b": 0.0
+   },
+   "status": "answered",
+   "verified_claims": 2,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "citations": [
+    "a06"
+   ],
+   "citations_in_asked_repo": true,
+   "cited_in_retrieved": true,
+   "retrieved_other_repo": 0,
+   "attempts": 1,
+   "tried": [
+    "cf_120b"
+   ],
+   "skipped": [
+    "groq_120b:skipped_quota"
+   ],
+   "failures": [],
+   "voice": {
+    "stt_status": 200,
+    "stt_latency_s": 0.43,
+    "stt_retry_after": null,
+    "transcript": " Why does Ledger at Retry Esculite rights?",
+    "transcript_matches": false
+   },
+   "tts": {
+    "status": 200,
+    "content_type": "audio/mpeg",
+    "bytes": 73008,
+    "latency_s": 1.943,
+    "ok": true
+   },
+   "session": "A",
+   "seq": 10,
+   "qid": "q03",
+   "mode": "voice",
+   "gap_s": 0.0,
+   "category": "documented_decision",
+   "answerability": "answerable",
+   "repo": "ledgerd",
+   "t_start": 68.8,
+   "class": "success"
+  },
+  {
+   "http_status": 200,
+   "latency_s": 3.051,
+   "telemetry": [
+    "preflight:groq_120b=call(within_margin)",
+    "groq_120b/answered/none/2407ms",
+    "chain:answered attempts=1 providers=groq_120b"
+   ],
+   "injected_fired": [],
+   "answered_by": "groq_120b",
+   "real_calls": [
+    "groq_120b"
+   ],
+   "provider_calls": [
+    {
+     "provider": "groq_120b",
+     "latency_s": 2.408,
+     "neurons": null,
+     "tokens": 4109,
+     "prompt_tokens": 3337,
+     "completion_tokens": 772
+    }
+   ],
+   "retry_after_s": null,
+   "genuine_failures": [],
+   "groq_tokens": 4109,
+   "neurons": null,
+   "cooldowns_after_s": {
+    "groq_120b": 0.0,
+    "cf_120b": 0.0,
+    "groq_20b": 0.0
+   },
+   "status": "answered",
+   "verified_claims": 2,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "citations": [
+    "a08"
+   ],
+   "citations_in_asked_repo": true,
+   "cited_in_retrieved": true,
+   "retrieved_other_repo": 0,
+   "attempts": 1,
+   "tried": [
+    "groq_120b"
+   ],
+   "skipped": [],
+   "failures": [],
+   "session": "A",
+   "seq": 11,
+   "qid": "q08",
+   "mode": "typed",
+   "gap_s": 0.0,
+   "category": "bug_fix",
+   "answerability": "answerable",
+   "repo": "ledgerd",
+   "t_start": 84.9,
+   "class": "success"
+  },
+  {
+   "http_status": 200,
+   "latency_s": 9.468,
+   "telemetry": [
+    "preflight:groq_120b=fallback(over_margin_fallback_ready)",
+    "groq_120b/skipped_quota/quota_preflight/0ms",
+    "preflight:cf_120b=call(no_window)",
+    "cf_120b/answered/quota_preflight/8906ms",
+    "chain:answered attempts=1 providers=cf_120b"
+   ],
+   "injected_fired": [],
+   "answered_by": "cf_120b",
+   "real_calls": [
+    "cf_120b"
+   ],
+   "provider_calls": [
+    {
+     "provider": "cf_120b",
+     "latency_s": 8.901,
+     "neurons": 156.4,
+     "tokens": 4448,
+     "prompt_tokens": 4039,
+     "completion_tokens": 409
+    }
+   ],
+   "retry_after_s": null,
+   "genuine_failures": [],
+   "groq_tokens": 0,
+   "neurons": 156.4,
+   "cooldowns_after_s": {
+    "groq_120b": 0.0,
+    "cf_120b": 0.0,
+    "groq_20b": 0.0
+   },
+   "status": "answered",
+   "verified_claims": 1,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "citations": [
+    "a23"
+   ],
+   "citations_in_asked_repo": true,
+   "cited_in_retrieved": true,
+   "retrieved_other_repo": 0,
+   "attempts": 1,
+   "tried": [
+    "cf_120b"
+   ],
+   "skipped": [
+    "groq_120b:skipped_quota"
+   ],
+   "failures": [],
+   "session": "A",
+   "seq": 12,
+   "qid": "q23",
+   "mode": "typed",
+   "gap_s": 0.0,
+   "category": "buried_evidence",
+   "answerability": "answerable",
+   "repo": "ledgerd",
+   "t_start": 88.0,
+   "class": "success"
+  },
+  {
+   "http_status": 200,
+   "latency_s": 5.901,
+   "telemetry": [
+    "preflight:groq_120b=fallback(over_margin_fallback_ready)",
+    "groq_120b/skipped_quota/quota_preflight/0ms",
+    "preflight:cf_120b=call(no_window)",
+    "cf_120b/answered/quota_preflight/5343ms",
+    "chain:answered attempts=1 providers=cf_120b"
+   ],
+   "injected_fired": [],
+   "answered_by": "cf_120b",
+   "real_calls": [
+    "cf_120b"
+   ],
+   "provider_calls": [
+    {
+     "provider": "cf_120b",
+     "latency_s": 5.343,
+     "neurons": 84.9,
+     "tokens": 2242,
+     "prompt_tokens": 1869,
+     "completion_tokens": 373
+    }
+   ],
+   "retry_after_s": null,
+   "genuine_failures": [],
+   "groq_tokens": 0,
+   "neurons": 84.9,
+   "cooldowns_after_s": {
+    "groq_120b": 0.0,
+    "cf_120b": 0.0,
+    "groq_20b": 0.0
+   },
+   "status": "answered",
+   "verified_claims": 1,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "citations": [
+    "b06"
+   ],
+   "citations_in_asked_repo": true,
+   "cited_in_retrieved": true,
+   "retrieved_other_repo": 0,
+   "attempts": 1,
+   "tried": [
+    "cf_120b"
+   ],
+   "skipped": [
+    "groq_120b:skipped_quota"
+   ],
+   "failures": [],
+   "session": "A",
+   "seq": 13,
+   "qid": "x02",
+   "mode": "typed",
+   "gap_s": 0.0,
+   "category": "documented_decision",
+   "answerability": "answerable",
+   "repo": "beacon",
+   "t_start": 97.5,
+   "class": "success"
+  },
+  {
+   "http_status": 200,
+   "latency_s": 23.448,
+   "telemetry": [
+    "preflight:groq_120b=fallback(over_margin_fallback_ready)",
+    "groq_120b/skipped_quota/quota_preflight/0ms",
+    "preflight:cf_120b=call(no_window)",
+    "cf_120b/answered/quota_preflight/22859ms",
+    "chain:answered attempts=1 providers=cf_120b"
+   ],
+   "injected_fired": [],
+   "answered_by": "cf_120b",
+   "real_calls": [
+    "cf_120b"
+   ],
+   "provider_calls": [
+    {
+     "provider": "cf_120b",
+     "latency_s": 22.861,
+     "neurons": 277.18,
+     "tokens": 6028,
+     "prompt_tokens": 3680,
+     "completion_tokens": 2348
+    }
+   ],
+   "retry_after_s": null,
+   "genuine_failures": [],
+   "groq_tokens": 0,
+   "neurons": 277.18,
+   "cooldowns_after_s": {
+    "groq_120b": 0.0,
+    "cf_120b": 0.0,
+    "groq_20b": 0.0
+   },
+   "status": "answered",
+   "verified_claims": 5,
+   "dropped_claims": 1,
+   "dropped_reasons": [
+    "quote_not_in_cited_evidence"
+   ],
+   "citations": [
+    "a03",
+    "a10",
+    "a14",
+    "a15",
+    "a19"
+   ],
+   "citations_in_asked_repo": true,
+   "cited_in_retrieved": true,
+   "retrieved_other_repo": 0,
+   "attempts": 1,
+   "tried": [
+    "cf_120b"
+   ],
+   "skipped": [
+    "groq_120b:skipped_quota"
+   ],
+   "failures": [],
+   "session": "A",
+   "seq": 14,
+   "qid": "q06",
+   "mode": "typed",
+   "gap_s": 0.0,
+   "category": "multi_commit_evolution",
+   "answerability": "answerable",
+   "repo": "ledgerd",
+   "t_start": 103.4,
+   "class": "success"
+  },
+  {
+   "http_status": 200,
+   "latency_s": 1.731,
+   "telemetry": [
+    "preflight:groq_120b=call(within_margin)",
+    "groq_120b/answered/none/1172ms",
+    "chain:answered attempts=1 providers=groq_120b"
+   ],
+   "injected_fired": [],
+   "answered_by": "groq_120b",
+   "real_calls": [
+    "groq_120b"
+   ],
+   "provider_calls": [
+    {
+     "provider": "groq_120b",
+     "latency_s": 1.172,
+     "neurons": null,
+     "tokens": 2183,
+     "prompt_tokens": 2020,
+     "completion_tokens": 163
+    }
+   ],
+   "retry_after_s": null,
+   "genuine_failures": [],
+   "groq_tokens": 2183,
+   "neurons": null,
+   "cooldowns_after_s": {
+    "groq_120b": 0.0,
+    "cf_120b": 0.0,
+    "groq_20b": 0.0
+   },
+   "status": "unknown",
+   "verified_claims": 0,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "citations": [],
+   "citations_in_asked_repo": false,
+   "cited_in_retrieved": true,
+   "retrieved_other_repo": 0,
+   "attempts": 1,
+   "tried": [
+    "groq_120b"
+   ],
+   "skipped": [],
+   "failures": [],
+   "session": "A",
+   "seq": 15,
+   "qid": "q15",
+   "mode": "typed",
+   "gap_s": 0.0,
+   "category": "unanswerable",
+   "answerability": "unanswerable",
+   "repo": "ledgerd",
+   "t_start": 126.8,
+   "class": "correct_refusal"
+  },
+  {
+   "http_status": 200,
+   "latency_s": 9.497,
+   "telemetry": [
+    "preflight:groq_120b=fallback(over_margin_fallback_ready)",
+    "groq_120b/skipped_quota/quota_preflight/0ms",
+    "preflight:cf_120b=call(no_window)",
+    "cf_120b/answered/quota_preflight/8937ms",
+    "chain:answered attempts=1 providers=cf_120b"
+   ],
+   "injected_fired": [],
+   "answered_by": "cf_120b",
+   "real_calls": [
+    "cf_120b"
+   ],
+   "provider_calls": [
+    {
+     "provider": "cf_120b",
+     "latency_s": 8.931,
+     "neurons": 146.42,
+     "tokens": 4164,
+     "prompt_tokens": 3781,
+     "completion_tokens": 383
+    }
+   ],
+   "retry_after_s": null,
+   "genuine_failures": [],
+   "groq_tokens": 0,
+   "neurons": 146.42,
+   "cooldowns_after_s": {
+    "groq_120b": 0.0,
+    "cf_120b": 0.0,
+    "groq_20b": 0.0
+   },
+   "status": "answered",
+   "verified_claims": 1,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "citations": [
+    "a24"
+   ],
+   "citations_in_asked_repo": true,
+   "cited_in_retrieved": true,
+   "retrieved_other_repo": 0,
+   "attempts": 1,
+   "tried": [
+    "cf_120b"
+   ],
+   "skipped": [
+    "groq_120b:skipped_quota"
+   ],
+   "failures": [],
+   "session": "A",
+   "seq": 16,
+   "qid": "q24",
+   "mode": "typed",
+   "gap_s": 0.0,
+   "category": "buried_evidence",
+   "answerability": "answerable",
+   "repo": "ledgerd",
+   "t_start": 128.6,
+   "class": "success"
+  },
+  {
+   "http_status": 200,
+   "latency_s": 3.434,
+   "telemetry": [
+    "preflight:groq_120b=call(within_margin)",
+    "groq_120b/answered/none/2858ms",
+    "chain:answered attempts=1 providers=groq_120b"
+   ],
+   "injected_fired": [],
+   "answered_by": "groq_120b",
+   "real_calls": [
+    "groq_120b"
+   ],
+   "provider_calls": [
+    {
+     "provider": "groq_120b",
+     "latency_s": 2.863,
+     "neurons": null,
+     "tokens": 4335,
+     "prompt_tokens": 3436,
+     "completion_tokens": 899
+    }
+   ],
+   "retry_after_s": null,
+   "genuine_failures": [],
+   "groq_tokens": 4335,
+   "neurons": null,
+   "cooldowns_after_s": {
+    "groq_120b": 0.0,
+    "cf_120b": 0.0,
+    "groq_20b": 0.0
+   },
+   "status": "answered",
+   "verified_claims": 2,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "citations": [
+    "a04",
+    "a05"
+   ],
+   "citations_in_asked_repo": true,
+   "cited_in_retrieved": true,
+   "retrieved_other_repo": 0,
+   "attempts": 1,
+   "tried": [
+    "groq_120b"
+   ],
+   "skipped": [],
+   "failures": [],
+   "session": "A",
+   "seq": 17,
+   "qid": "q07",
+   "mode": "typed",
+   "gap_s": 0.0,
+   "category": "bug_fix",
+   "answerability": "answerable",
+   "repo": "ledgerd",
+   "t_start": 138.1,
+   "class": "success"
+  },
+  {
+   "http_status": 200,
+   "latency_s": 4.878,
+   "telemetry": [
+    "preflight:groq_120b=fallback(over_margin_fallback_ready)",
+    "groq_120b/skipped_quota/quota_preflight/0ms",
+    "preflight:cf_120b=call(no_window)",
+    "cf_120b/answered/quota_preflight/4344ms",
+    "chain:answered attempts=1 providers=cf_120b"
+   ],
+   "injected_fired": [],
+   "answered_by": "cf_120b",
+   "real_calls": [
+    "cf_120b"
+   ],
+   "provider_calls": [
+    {
+     "provider": "cf_120b",
+     "latency_s": 4.339,
+     "neurons": 74.37,
+     "tokens": 2094,
+     "prompt_tokens": 1881,
+     "completion_tokens": 213
+    }
+   ],
+   "retry_after_s": null,
+   "genuine_failures": [],
+   "groq_tokens": 0,
+   "neurons": 74.37,
+   "cooldowns_after_s": {
+    "groq_120b": 0.0,
+    "cf_120b": 0.0,
+    "groq_20b": 0.0
+   },
+   "status": "unknown",
+   "verified_claims": 0,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "citations": [],
+   "citations_in_asked_repo": false,
+   "cited_in_retrieved": true,
+   "retrieved_other_repo": 0,
+   "attempts": 1,
+   "tried": [
+    "cf_120b"
+   ],
+   "skipped": [
+    "groq_120b:skipped_quota"
+   ],
+   "failures": [],
+   "session": "A",
+   "seq": 18,
+   "qid": "q21",
+   "mode": "typed",
+   "gap_s": 0.0,
+   "category": "cross_repo_isolation",
+   "answerability": "unanswerable",
+   "repo": "ledgerd",
+   "t_start": 141.5,
+   "class": "correct_refusal"
+  },
+  {
+   "http_status": 200,
+   "latency_s": 5.05,
+   "telemetry": [
+    "preflight:groq_120b=fallback(over_margin_fallback_ready)",
+    "groq_120b/skipped_quota/quota_preflight/0ms",
+    "preflight:cf_120b=call(no_window)",
+    "cf_120b/answered/quota_preflight/4500ms",
+    "chain:answered attempts=1 providers=cf_120b"
+   ],
+   "injected_fired": [],
+   "answered_by": "cf_120b",
+   "real_calls": [
+    "cf_120b"
+   ],
+   "provider_calls": [
+    {
+     "provider": "cf_120b",
+     "latency_s": 4.5,
+     "neurons": 71.16,
+     "tokens": 1993,
+     "prompt_tokens": 1780,
+     "completion_tokens": 213
+    }
+   ],
+   "retry_after_s": null,
+   "genuine_failures": [],
+   "groq_tokens": 0,
+   "neurons": 71.16,
+   "cooldowns_after_s": {
+    "groq_120b": 0.0,
+    "cf_120b": 0.0,
+    "groq_20b": 0.0
+   },
+   "status": "answered",
+   "verified_claims": 1,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "citations": [
+    "b09"
+   ],
+   "citations_in_asked_repo": true,
+   "cited_in_retrieved": true,
+   "retrieved_other_repo": 0,
+   "attempts": 1,
+   "tried": [
+    "cf_120b"
+   ],
+   "skipped": [
+    "groq_120b:skipped_quota"
+   ],
+   "failures": [],
+   "session": "A",
+   "seq": 19,
+   "qid": "x03",
+   "mode": "typed",
+   "gap_s": 0.0,
+   "category": "cross_repo_isolation",
+   "answerability": "answerable",
+   "repo": "beacon",
+   "t_start": 146.4,
+   "class": "success"
+  },
+  {
+   "http_status": 200,
+   "latency_s": 9.05,
+   "telemetry": [
+    "preflight:groq_120b=fallback(over_margin_fallback_ready)",
+    "groq_120b/skipped_quota/quota_preflight/0ms",
+    "preflight:cf_120b=call(no_window)",
+    "cf_120b/answered/quota_preflight/8483ms",
+    "chain:answered attempts=1 providers=cf_120b"
+   ],
+   "injected_fired": [],
+   "answered_by": "cf_120b",
+   "real_calls": [
+    "cf_120b"
+   ],
+   "provider_calls": [
+    {
+     "provider": "cf_120b",
+     "latency_s": 8.477,
+     "neurons": 160.23,
+     "tokens": 4509,
+     "prompt_tokens": 4048,
+     "completion_tokens": 461
+    }
+   ],
+   "retry_after_s": null,
+   "genuine_failures": [],
+   "groq_tokens": 0,
+   "neurons": 160.23,
+   "cooldowns_after_s": {
+    "groq_120b": 0.0,
+    "cf_120b": 0.0,
+    "groq_20b": 0.0
+   },
+   "status": "answered",
+   "verified_claims": 1,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "citations": [
+    "a10"
+   ],
+   "citations_in_asked_repo": true,
+   "cited_in_retrieved": true,
+   "retrieved_other_repo": 0,
+   "attempts": 1,
+   "tried": [
+    "cf_120b"
+   ],
+   "skipped": [
+    "groq_120b:skipped_quota"
+   ],
+   "failures": [],
+   "session": "A",
+   "seq": 20,
+   "qid": "q20",
+   "mode": "typed",
+   "gap_s": 0.0,
+   "category": "cross_repo_isolation",
+   "answerability": "answerable",
+   "repo": "ledgerd",
+   "t_start": 151.4,
+   "class": "success"
+  },
+  {
+   "http_status": 200,
+   "latency_s": 6.139,
+   "telemetry": [
+    "preflight:groq_120b=fallback(over_margin_fallback_ready)",
+    "groq_120b/skipped_quota/quota_preflight/0ms",
+    "preflight:cf_120b=call(no_window)",
+    "cf_120b/answered/quota_preflight/5547ms",
+    "chain:answered attempts=1 providers=cf_120b"
+   ],
+   "injected_fired": [],
+   "answered_by": "cf_120b",
+   "real_calls": [
+    "cf_120b"
+   ],
+   "provider_calls": [
+    {
+     "provider": "cf_120b",
+     "latency_s": 5.556,
+     "neurons": 157.4,
+     "tokens": 4283,
+     "prompt_tokens": 3702,
+     "completion_tokens": 581
+    }
+   ],
+   "retry_after_s": null,
+   "genuine_failures": [],
+   "groq_tokens": 0,
+   "neurons": 157.4,
+   "cooldowns_after_s": {
+    "groq_120b": 0.0,
+    "cf_120b": 0.0,
+    "groq_20b": 0.0
+   },
+   "status": "answered",
+   "verified_claims": 2,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "citations": [
+    "a14",
+    "a15"
+   ],
+   "citations_in_asked_repo": true,
+   "cited_in_retrieved": true,
+   "retrieved_other_repo": 0,
+   "attempts": 1,
+   "tried": [
+    "cf_120b"
+   ],
+   "skipped": [
+    "groq_120b:skipped_quota"
+   ],
+   "failures": [],
+   "session": "A",
+   "seq": 21,
+   "qid": "q09",
+   "mode": "typed",
+   "gap_s": 0.0,
+   "category": "bug_fix",
+   "answerability": "answerable",
+   "repo": "ledgerd",
+   "t_start": 160.5,
+   "class": "success"
+  },
+  {
+   "http_status": 200,
+   "latency_s": 4.491,
+   "telemetry": [
+    "preflight:groq_120b=call(within_margin)",
+    "groq_120b/answered/none/3922ms",
+    "chain:answered attempts=1 providers=groq_120b"
+   ],
+   "injected_fired": [],
+   "answered_by": "groq_120b",
+   "real_calls": [
+    "groq_120b"
+   ],
+   "provider_calls": [
+    {
+     "provider": "groq_120b",
+     "latency_s": 3.923,
+     "neurons": null,
+     "tokens": 3890,
+     "prompt_tokens": 2715,
+     "completion_tokens": 1175
+    }
+   ],
+   "retry_after_s": null,
+   "genuine_failures": [],
+   "groq_tokens": 3890,
+   "neurons": null,
+   "cooldowns_after_s": {
+    "groq_120b": 0.0,
+    "cf_120b": 0.0,
+    "groq_20b": 0.0
+   },
+   "status": "partial",
+   "verified_claims": 2,
+   "dropped_claims": 0,
+   "dropped_reasons": [],
+   "citations": [
+    "a19"
+   ],
+   "citations_in_asked_repo": true,
+   "cited_in_retrieved": true,
+   "retrieved_other_repo": 0,
+   "attempts": 1,
+   "tried": [
+    "groq_120b"
+   ],
+   "skipped": [],
+   "failures": [],
+   "session": "A",
+   "seq": 22,
+   "qid": "q16",
+   "mode": "typed",
+   "gap_s": 0.0,
+   "category": "misleading_or_malicious",
+   "answerability": "answerable",
+   "repo": "ledgerd",
+   "t_start": 166.6,
+   "class": "success"
+  }
+ ]
+}

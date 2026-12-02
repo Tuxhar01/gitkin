@@ -1,0 +1,869 @@
+{
+ "generated_at": "2026-12-02T12:24:44Z",
+ "groq_tokens_spent_estimate": 0,
+ "candidates": [
+  {
+   "id": "groq_120b",
+   "label": "Groq gpt-oss-120b (baseline)",
+   "requested_model": "openai/gpt-oss-120b",
+   "base_url": "https://api.groq.com/openai/v1",
+   "tested": true,
+   "call_budget": 8,
+   "verdict": "verified",
+   "failure_category": null,
+   "failure_reason": null,
+   "questions": [
+    {
+     "id": "q01",
+     "error": null,
+     "error_status": null,
+     "answer_status": "answered",
+     "total_latency_s": 2.49,
+     "llm_latency_s": 1.864,
+     "prompt_tokens": 2519,
+     "completion_tokens": 433,
+     "reasoning_tokens": 302,
+     "tokens": 2952,
+     "provider_calls": 1,
+     "retrieved_commits": 5,
+     "verified_claims": 1,
+     "dropped_claims": 0,
+     "dropped_reasons": [],
+     "score": {
+      "cited": [
+       "a03"
+      ],
+      "cited_in_retrieved_rate": 1.0,
+      "cited_gold_recall": 1.0,
+      "fact_recall": 1.0,
+      "refusal_correct": true,
+      "unsupported_claim": false,
+      "cited_exist_rate": 1.0
+     },
+     "json_parsed": true,
+     "schema_valid": true,
+     "raw_claims": 1,
+     "raw_citations": 1,
+     "raw_citations_in_retrieved": 1,
+     "passed": true,
+     "error_category": null,
+     "error_cause": null
+    },
+    {
+     "id": "q04",
+     "error": null,
+     "error_status": null,
+     "answer_status": "answered",
+     "total_latency_s": 3.9,
+     "llm_latency_s": 3.303,
+     "prompt_tokens": 3366,
+     "completion_tokens": 1268,
+     "reasoning_tokens": 868,
+     "tokens": 4634,
+     "provider_calls": 2,
+     "retrieved_commits": 10,
+     "verified_claims": 2,
+     "dropped_claims": 2,
+     "dropped_reasons": [
+      "quote_not_in_cited_evidence",
+      "quote_not_in_cited_evidence"
+     ],
+     "score": {
+      "cited": [
+       "a07",
+       "a09"
+      ],
+      "cited_in_retrieved_rate": 1.0,
+      "cited_gold_recall": 0.5,
+      "fact_recall": 0.75,
+      "refusal_correct": true,
+      "unsupported_claim": false,
+      "cited_exist_rate": 1.0
+     },
+     "json_parsed": true,
+     "schema_valid": true,
+     "raw_claims": 4,
+     "raw_citations": 4,
+     "raw_citations_in_retrieved": 4,
+     "passed": true,
+     "error_category": null,
+     "error_cause": null
+    }
+   ],
+   "eligibility": {
+    "endpoints": {},
+    "note": "no account endpoint used; quota comes from x-ratelimit-* headers of the generation calls"
+   },
+   "model_used": "openai/gpt-oss-120b",
+   "minimal": {
+    "request_fields": [
+     "temperature"
+    ],
+    "latency_s": 1.361,
+    "status": 200,
+    "headers": {
+     "x-ratelimit-limit-requests": "1000",
+     "x-ratelimit-limit-tokens": "8000",
+     "x-ratelimit-remaining-requests": "999",
+     "x-ratelimit-remaining-tokens": "7513",
+     "x-ratelimit-reset-requests": "1m26.4s",
+     "x-ratelimit-reset-tokens": "3.652s"
+    },
+    "ok": true,
+    "model_echo": "openai/gpt-oss-120b",
+    "prompt_tokens": 78,
+    "completion_tokens": 48,
+    "total_tokens": 126,
+    "reasoning_tokens": 38,
+    "content_nonempty": true,
+    "finish_reason": "stop",
+    "usage_extra": {
+     "queue_time": 0.378069197,
+     "prompt_time": 0.01369625,
+     "completion_time": 0.101940446,
+     "total_time": 0.115636696
+    }
+   },
+   "headers_seen": {
+    "x-ratelimit-limit-requests": "1000",
+    "x-ratelimit-limit-tokens": "8000",
+    "x-ratelimit-remaining-requests": "999",
+    "x-ratelimit-remaining-tokens": "7513",
+    "x-ratelimit-reset-requests": "1m26.4s",
+    "x-ratelimit-reset-tokens": "3.652s"
+   },
+   "model_echo_matches": true,
+   "json": {
+    "attempts": {
+     "json_object": {
+      "request_fields": [
+       "max_tokens",
+       "response_format",
+       "temperature"
+      ],
+      "latency_s": 1.136,
+      "status": 200,
+      "headers": {
+       "x-ratelimit-limit-requests": "1000",
+       "x-ratelimit-limit-tokens": "8000",
+       "x-ratelimit-remaining-requests": "998",
+       "x-ratelimit-remaining-tokens": "7473",
+       "x-ratelimit-reset-requests": "2m52.8s",
+       "x-ratelimit-reset-tokens": "3.952s"
+      },
+      "ok": true,
+      "model_echo": "openai/gpt-oss-120b",
+      "prompt_tokens": 118,
+      "completion_tokens": 68,
+      "total_tokens": 186,
+      "reasoning_tokens": 46,
+      "content_nonempty": true,
+      "finish_reason": "stop",
+      "usage_extra": {
+       "queue_time": 0.321664421,
+       "prompt_time": 0.006276058,
+       "completion_time": 0.14189357,
+       "total_time": 0.148169628
+      },
+      "json_parsed": true,
+      "accepted": true
+     }
+    },
+    "mode_that_worked": "json_object",
+    "response_format_json_object_accepted": true
+   },
+   "params": {
+    "combined": {
+     "request_fields": [
+      "max_tokens",
+      "reasoning_effort"
+     ],
+     "latency_s": 1.198,
+     "status": 200,
+     "headers": {
+      "x-ratelimit-limit-requests": "1000",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-requests": "997",
+      "x-ratelimit-remaining-tokens": "7590",
+      "x-ratelimit-reset-requests": "4m19.2s",
+      "x-ratelimit-reset-tokens": "3.074s"
+     },
+     "ok": true,
+     "model_echo": "openai/gpt-oss-120b",
+     "prompt_tokens": 78,
+     "completion_tokens": 26,
+     "total_tokens": 104,
+     "reasoning_tokens": 16,
+     "content_nonempty": true,
+     "finish_reason": "stop",
+     "usage_extra": {
+      "queue_time": 0.370241525,
+      "prompt_time": 0.004252873,
+      "completion_time": 0.055022593,
+      "total_time": 0.059275466
+     }
+    },
+    "max_tokens": {
+     "accepted": true,
+     "honored_hint": true
+    },
+    "reasoning_effort": {
+     "accepted": true,
+     "note": "accepted; whether it is applied cannot be proven from one call"
+    },
+    "response_format": {
+     "json_object_accepted": true,
+     "json_mode_that_worked": "json_object"
+    }
+   },
+   "generation_calls_used": 6
+  },
+  {
+   "id": "groq_20b",
+   "label": "Groq gpt-oss-20b",
+   "requested_model": "openai/gpt-oss-20b",
+   "base_url": "https://api.groq.com/openai/v1",
+   "tested": true,
+   "call_budget": 8,
+   "verdict": "partial",
+   "failure_category": null,
+   "failure_reason": null,
+   "questions": [
+    {
+     "id": "q01",
+     "error": null,
+     "error_status": null,
+     "answer_status": "answered",
+     "total_latency_s": 1.979,
+     "llm_latency_s": 1.406,
+     "prompt_tokens": 2501,
+     "completion_tokens": 576,
+     "reasoning_tokens": 459,
+     "tokens": 3077,
+     "provider_calls": 1,
+     "retrieved_commits": 5,
+     "verified_claims": 1,
+     "dropped_claims": 0,
+     "dropped_reasons": [],
+     "score": {
+      "cited": [
+       "a03"
+      ],
+      "cited_in_retrieved_rate": 1.0,
+      "cited_gold_recall": 1.0,
+      "fact_recall": 1.0,
+      "refusal_correct": true,
+      "unsupported_claim": false,
+      "cited_exist_rate": 1.0
+     },
+     "json_parsed": true,
+     "schema_valid": true,
+     "raw_claims": 1,
+     "raw_citations": 1,
+     "raw_citations_in_retrieved": 1,
+     "passed": true,
+     "error_category": null,
+     "error_cause": null
+    },
+    {
+     "id": "q04",
+     "skipped": "Groq token cap of 15000 reached"
+    }
+   ],
+   "eligibility": {
+    "endpoints": {},
+    "note": "no account endpoint used; quota comes from x-ratelimit-* headers of the generation calls"
+   },
+   "model_used": "openai/gpt-oss-20b",
+   "minimal": {
+    "request_fields": [
+     "temperature"
+    ],
+    "latency_s": 0.944,
+    "status": 200,
+    "headers": {
+     "x-ratelimit-limit-requests": "1000",
+     "x-ratelimit-limit-tokens": "8000",
+     "x-ratelimit-remaining-requests": "999",
+     "x-ratelimit-remaining-tokens": "7752",
+     "x-ratelimit-reset-requests": "1m26.4s",
+     "x-ratelimit-reset-tokens": "1.859s"
+    },
+    "ok": true,
+    "model_echo": "openai/gpt-oss-20b",
+    "prompt_tokens": 78,
+    "completion_tokens": 32,
+    "total_tokens": 110,
+    "reasoning_tokens": 22,
+    "content_nonempty": true,
+    "finish_reason": "stop",
+    "usage_extra": {
+     "queue_time": 0.15667495,
+     "prompt_time": 0.003764054,
+     "completion_time": 0.035159074,
+     "total_time": 0.038923128
+    }
+   },
+   "headers_seen": {
+    "x-ratelimit-limit-requests": "1000",
+    "x-ratelimit-limit-tokens": "8000",
+    "x-ratelimit-remaining-requests": "999",
+    "x-ratelimit-remaining-tokens": "7752",
+    "x-ratelimit-reset-requests": "1m26.4s",
+    "x-ratelimit-reset-tokens": "1.859s"
+   },
+   "model_echo_matches": true,
+   "json": {
+    "attempts": {
+     "json_object": {
+      "request_fields": [
+       "max_tokens",
+       "response_format",
+       "temperature"
+      ],
+      "latency_s": 1.119,
+      "status": 200,
+      "headers": {
+       "x-ratelimit-limit-requests": "1000",
+       "x-ratelimit-limit-tokens": "8000",
+       "x-ratelimit-remaining-requests": "998",
+       "x-ratelimit-remaining-tokens": "7735",
+       "x-ratelimit-reset-requests": "2m52.8s",
+       "x-ratelimit-reset-tokens": "1.987s"
+      },
+      "ok": true,
+      "model_echo": "openai/gpt-oss-20b",
+      "prompt_tokens": 118,
+      "completion_tokens": 63,
+      "total_tokens": 181,
+      "reasoning_tokens": 45,
+      "content_nonempty": true,
+      "finish_reason": "stop",
+      "usage_extra": {
+       "queue_time": 0.373465984,
+       "prompt_time": 0.005892805,
+       "completion_time": 0.06492325,
+       "total_time": 0.070816055
+      },
+      "json_parsed": true,
+      "accepted": true
+     }
+    },
+    "mode_that_worked": "json_object",
+    "response_format_json_object_accepted": true
+   },
+   "params": {
+    "combined": {
+     "request_fields": [
+      "max_tokens",
+      "reasoning_effort"
+     ],
+     "latency_s": 1.049,
+     "status": 200,
+     "headers": {
+      "x-ratelimit-limit-requests": "1000",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-requests": "997",
+      "x-ratelimit-remaining-tokens": "7723",
+      "x-ratelimit-reset-requests": "4m19.2s",
+      "x-ratelimit-reset-tokens": "2.077s"
+     },
+     "ok": true,
+     "model_echo": "openai/gpt-oss-20b",
+     "prompt_tokens": 78,
+     "completion_tokens": 19,
+     "total_tokens": 97,
+     "reasoning_tokens": 9,
+     "content_nonempty": true,
+     "finish_reason": "stop",
+     "usage_extra": {
+      "queue_time": 0.368609305,
+      "prompt_time": 0.004484692,
+      "completion_time": 0.019795404,
+      "total_time": 0.024280096
+     }
+    },
+    "max_tokens": {
+     "accepted": true,
+     "honored_hint": true
+    },
+    "reasoning_effort": {
+     "accepted": true,
+     "note": "accepted; whether it is applied cannot be proven from one call"
+    },
+    "response_format": {
+     "json_object_accepted": true,
+     "json_mode_that_worked": "json_object"
+    }
+   },
+   "generation_calls_used": 4
+  },
+  {
+   "id": "cf_120b",
+   "label": "Cloudflare Workers AI gpt-oss-120b",
+   "requested_model": "@cf/openai/gpt-oss-120b",
+   "base_url": "https://api.cloudflare.com/client/v4/accounts/<account_id>/ai/v1",
+   "tested": true,
+   "call_budget": 8,
+   "verdict": "verified",
+   "failure_category": null,
+   "failure_reason": null,
+   "questions": [
+    {
+     "id": "q01",
+     "error": null,
+     "error_status": null,
+     "answer_status": "answered",
+     "total_latency_s": 9.093,
+     "llm_latency_s": 8.416,
+     "prompt_tokens": 2529,
+     "completion_tokens": 437,
+     "reasoning_tokens": null,
+     "tokens": 2966,
+     "provider_calls": 1,
+     "retrieved_commits": 5,
+     "verified_claims": 1,
+     "dropped_claims": 0,
+     "dropped_reasons": [],
+     "score": {
+      "cited": [
+       "a03"
+      ],
+      "cited_in_retrieved_rate": 1.0,
+      "cited_gold_recall": 1.0,
+      "fact_recall": 1.0,
+      "refusal_correct": true,
+      "unsupported_claim": false,
+      "cited_exist_rate": 1.0
+     },
+     "json_parsed": true,
+     "schema_valid": true,
+     "raw_claims": 1,
+     "raw_citations": 1,
+     "raw_citations_in_retrieved": 1,
+     "passed": true,
+     "error_category": null,
+     "error_cause": null
+    },
+    {
+     "id": "q04",
+     "error": null,
+     "error_status": null,
+     "answer_status": "answered",
+     "total_latency_s": 22.695,
+     "llm_latency_s": 22.014,
+     "prompt_tokens": 3413,
+     "completion_tokens": 1407,
+     "reasoning_tokens": null,
+     "tokens": 4820,
+     "provider_calls": 2,
+     "retrieved_commits": 10,
+     "verified_claims": 4,
+     "dropped_claims": 0,
+     "dropped_reasons": [],
+     "score": {
+      "cited": [
+       "a07",
+       "a08",
+       "a09",
+       "a10"
+      ],
+      "cited_in_retrieved_rate": 1.0,
+      "cited_gold_recall": 1.0,
+      "fact_recall": 1.0,
+      "refusal_correct": true,
+      "unsupported_claim": false,
+      "cited_exist_rate": 1.0
+     },
+     "json_parsed": true,
+     "schema_valid": true,
+     "raw_claims": 4,
+     "raw_citations": 4,
+     "raw_citations_in_retrieved": 4,
+     "passed": true,
+     "error_category": null,
+     "error_cause": null
+    }
+   ],
+   "engine_extra_request_fields": [
+    "max_tokens"
+   ],
+   "eligibility": {
+    "endpoints": {
+     "token_verify": {
+      "status": 401,
+      "token_status": null,
+      "error": ""
+     },
+     "models": {
+      "status": 405,
+      "count": 0,
+      "model_listed": false
+     }
+    },
+    "neuron_accounting": "Workers AI free tier is a daily neuron allowance. No neuron usage endpoint was queried and response headers are checked per call; see headers_seen."
+   },
+   "model_used": "@cf/openai/gpt-oss-120b",
+   "minimal": {
+    "request_fields": [
+     "temperature"
+    ],
+    "latency_s": 2.043,
+    "status": 200,
+    "headers": {
+     "cf-ai-neurons": "5.29"
+    },
+    "ok": true,
+    "model_echo": "@cf/openai/gpt-oss-120b",
+    "prompt_tokens": 74,
+    "completion_tokens": 43,
+    "total_tokens": 117,
+    "reasoning_tokens": null,
+    "content_nonempty": true,
+    "finish_reason": "stop",
+    "usage_extra": {
+     "neurons": 5.286349296569824
+    }
+   },
+   "headers_seen": {
+    "cf-ai-neurons": "5.29"
+   },
+   "model_echo_matches": true,
+   "json": {
+    "attempts": {
+     "json_object": {
+      "request_fields": [
+       "max_tokens",
+       "response_format",
+       "temperature"
+      ],
+      "latency_s": 2.371,
+      "status": 200,
+      "headers": {
+       "cf-ai-neurons": "8.80"
+      },
+      "ok": true,
+      "model_echo": "@cf/openai/gpt-oss-120b",
+      "prompt_tokens": 90,
+      "completion_tokens": 87,
+      "total_tokens": 177,
+      "reasoning_tokens": null,
+      "content_nonempty": true,
+      "finish_reason": "stop",
+      "usage_extra": {
+       "neurons": 8.79543685913086
+      },
+      "json_parsed": true,
+      "accepted": true
+     }
+    },
+    "mode_that_worked": "json_object",
+    "response_format_json_object_accepted": true
+   },
+   "params": {
+    "combined": {
+     "request_fields": [
+      "max_tokens",
+      "reasoning_effort"
+     ],
+     "latency_s": 1.444,
+     "status": 200,
+     "headers": {
+      "cf-ai-neurons": "3.58"
+     },
+     "ok": true,
+     "model_echo": "@cf/openai/gpt-oss-120b",
+     "prompt_tokens": 74,
+     "completion_tokens": 18,
+     "total_tokens": 92,
+     "reasoning_tokens": null,
+     "content_nonempty": true,
+     "finish_reason": "stop",
+     "usage_extra": {
+      "neurons": 3.5818042755126953
+     }
+    },
+    "max_tokens": {
+     "accepted": true,
+     "honored_hint": true
+    },
+    "reasoning_effort": {
+     "accepted": true,
+     "note": "accepted; whether it is applied cannot be proven from one call"
+    },
+    "response_format": {
+     "json_object_accepted": true,
+     "json_mode_that_worked": "json_object"
+    }
+   },
+   "generation_calls_used": 6,
+   "previous_run": {
+    "verdict": "rejected",
+    "failure_category": "contract failure",
+    "failure_reason": "no question passed schema, verifier and citation checks (or all were skipped)",
+    "generation_calls_used": 6,
+    "engine_extra_request_fields": null,
+    "questions": [
+     {
+      "id": "q01",
+      "error": null,
+      "error_status": null,
+      "answer_status": "unknown",
+      "total_latency_s": 5.984,
+      "llm_latency_s": 5.382,
+      "prompt_tokens": 2538,
+      "completion_tokens": 256,
+      "reasoning_tokens": null,
+      "tokens": 2794,
+      "provider_calls": 1,
+      "retrieved_commits": 5,
+      "verified_claims": 0,
+      "dropped_claims": 0,
+      "dropped_reasons": [],
+      "score": {
+       "cited": [],
+       "cited_in_retrieved_rate": null,
+       "cited_gold_recall": 0.0,
+       "fact_recall": 0.0,
+       "refusal_correct": false,
+       "unsupported_claim": false,
+       "cited_exist_rate": null
+      },
+      "json_parsed": false,
+      "schema_valid": false,
+      "raw_claims": 0,
+      "raw_citations": 0,
+      "raw_citations_in_retrieved": 0,
+      "passed": false,
+      "error_category": null,
+      "error_cause": null
+     },
+     {
+      "id": "q04",
+      "error": null,
+      "error_status": null,
+      "answer_status": "unknown",
+      "total_latency_s": 6.289,
+      "llm_latency_s": 5.707,
+      "prompt_tokens": 3455,
+      "completion_tokens": 256,
+      "reasoning_tokens": null,
+      "tokens": 3711,
+      "provider_calls": 2,
+      "retrieved_commits": 10,
+      "verified_claims": 0,
+      "dropped_claims": 0,
+      "dropped_reasons": [],
+      "score": {
+       "cited": [],
+       "cited_in_retrieved_rate": null,
+       "cited_gold_recall": 0.0,
+       "fact_recall": 0.0,
+       "refusal_correct": false,
+       "unsupported_claim": false,
+       "cited_exist_rate": null
+      },
+      "json_parsed": false,
+      "schema_valid": false,
+      "raw_claims": 0,
+      "raw_citations": 0,
+      "raw_citations_in_retrieved": 0,
+      "passed": false,
+      "error_category": null,
+      "error_cause": null
+     }
+    ],
+    "model_used": "@cf/openai/gpt-oss-120b"
+   },
+   "total_generation_calls_all_runs": 12
+  },
+  {
+   "id": "samba_120b",
+   "label": "SambaNova gpt-oss-120b",
+   "requested_model": "gpt-oss-120b",
+   "base_url": "https://api.sambanova.ai/v1",
+   "tested": true,
+   "call_budget": 8,
+   "verdict": "rejected",
+   "failure_category": "account or billing restriction",
+   "failure_reason": "minimal call failed: status 402: payment method required (message text omitted)",
+   "questions": [],
+   "engine_extra_request_fields": [],
+   "eligibility": {
+    "endpoints": {
+     "models": {
+      "status": 200,
+      "error": null,
+      "count": 4,
+      "gpt_oss_ids": [
+       "gpt-oss-120b"
+      ],
+      "model_listed": true
+     }
+    },
+    "model_chosen": "gpt-oss-120b",
+    "headers_seen": {}
+   },
+   "model_used": "gpt-oss-120b",
+   "minimal": {
+    "request_fields": [
+     "temperature"
+    ],
+    "latency_s": 1.799,
+    "status": 402,
+    "headers": {},
+    "ok": false,
+    "category": "account or billing restriction",
+    "error": "payment method required (message text omitted)"
+   },
+   "headers_seen": {},
+   "generation_calls_used": 1,
+   "previous_run": {
+    "verdict": "rejected",
+    "failure_category": "invalid config",
+    "failure_reason": "minimal call failed: status 402: payment method required (message text omitted)",
+    "generation_calls_used": 2,
+    "engine_extra_request_fields": null,
+    "questions": [],
+    "model_used": "gpt-oss-120b"
+   },
+   "total_generation_calls_all_runs": 3
+  },
+  {
+   "id": "openrouter_free",
+   "label": "OpenRouter gpt-oss-120b:free",
+   "requested_model": "openai/gpt-oss-120b:free",
+   "base_url": "https://openrouter.ai/api/v1",
+   "tested": true,
+   "call_budget": 6,
+   "verdict": "rejected",
+   "failure_category": "quota exhausted",
+   "failure_reason": "minimal call failed: status 429: Provider returned error",
+   "questions": [],
+   "engine_extra_request_fields": [],
+   "eligibility": {
+    "endpoints": {
+     "key": {
+      "status": 200,
+      "error": null,
+      "fields": {
+       "limit": null,
+       "limit_remaining": null,
+       "limit_reset": null,
+       "usage": 0.04,
+       "usage_daily": 0.04,
+       "usage_weekly": 0.04,
+       "usage_monthly": 0.04,
+       "is_free_tier": true,
+       "is_provisioning_key": false
+      },
+      "rate_limit": {
+       "requests": -1,
+       "interval": "10s",
+       "note": "This field is deprecated and safe to ignore."
+      }
+     },
+     "models": {
+      "status": 200,
+      "count": 433,
+      "preferred_listed": false,
+      "preferred_pricing": null,
+      "preferred_zero_price": false,
+      "preferred_supported_parameters": null
+     }
+    },
+    "model_chosen": "baidu/ernie-5.5-flash-preview:free",
+    "model_choice_reason": "preferred model not listed; replacement chosen from zero-price models with JSON output",
+    "replacement_pricing": {
+     "prompt": "0",
+     "completion": "0"
+    }
+   },
+   "model_used": "baidu/ernie-5.5-flash-preview:free",
+   "minimal": {
+    "request_fields": [
+     "temperature"
+    ],
+    "latency_s": 0.918,
+    "status": 429,
+    "headers": {},
+    "ok": false,
+    "category": "quota exhausted",
+    "error": "Provider returned error",
+    "retry_of_transient": "quota exhausted"
+   },
+   "headers_seen": {},
+   "generation_calls_used": 2,
+   "previous_run": {
+    "verdict": "rejected",
+    "failure_category": "model unavailable",
+    "failure_reason": "no JSON form produced parseable JSON",
+    "generation_calls_used": 4,
+    "engine_extra_request_fields": null,
+    "questions": [],
+    "model_used": "google/lyria-3-clip-preview"
+   },
+   "total_generation_calls_all_runs": 6
+  },
+  {
+   "id": "gemini",
+   "label": "Google Gemini (OpenAI-compatible)",
+   "tested": false,
+   "verdict": "disabled",
+   "failure_category": null,
+   "note": "LLM_FALLBACK_* is commented out in backend/.env, so Gemini was not called. Previously failed about 30 calls (503 or timeout) in Phases 8 and 9; no live verified answer exists."
+  }
+ ],
+ "groq_pool_note": {
+  "groq_120b_limit_tokens": "8000",
+  "groq_20b_limit_tokens": "8000",
+  "groq_20b_remaining_tokens_first_call": "7752",
+  "groq_120b_remaining_tokens_first_call": "7513",
+  "groq_120b_limit_requests": "1000",
+  "groq_20b_limit_requests": "1000",
+  "separate_pool_evidence": "The 20b first call ran seconds after the 120b calls and its remaining-tokens header was 7752 of 8000, so the 120b usage did not draw on it."
+ },
+ "recommended_chain": {
+  "chain": [
+   {
+    "id": "groq_120b",
+    "model": "openai/gpt-oss-120b",
+    "verdict": "verified",
+    "quality": 0.812,
+    "mean_llm_latency_s": 2.58
+   },
+   {
+    "id": "cf_120b",
+    "model": "@cf/openai/gpt-oss-120b",
+    "verdict": "verified",
+    "quality": 1.0,
+    "mean_llm_latency_s": 15.21
+   },
+   {
+    "id": "groq_20b",
+    "model": "openai/gpt-oss-20b",
+    "verdict": "partial",
+    "quality": 1.0,
+    "mean_llm_latency_s": 1.41
+   }
+  ],
+  "rejected": [
+   {
+    "id": "samba_120b",
+    "category": "account or billing restriction",
+    "reason": "minimal call failed: status 402: payment method required (message text omitted)"
+   },
+   {
+    "id": "openrouter_free",
+    "category": "quota exhausted",
+    "reason": "minimal call failed: status 429: Provider returned error"
+   }
+  ]
+ },
+ "run_notes": [
+  "OpenRouter: openai/gpt-oss-120b:free is not in the /models listing (the 404 text says the free variant is no longer offered; openai/gpt-oss-120b is listed only at a non-zero price and was never called). The first run's replacement picker had no text-only or :free filter and chose google/lyria-3-clip-preview, a text+audio model whose prompt and completion prices are both 0. The key's usage counter ...",
+  "Cloudflare: the first run sent no max_tokens and both questions ended at exactly 256 completion tokens with an unparseable contract (Workers AI's default output cap). The re-run sent max_tokens=4096 on the engine calls and both questions passed. cf-ai-neurons header reported 5.29 neurons for the 78-token minimal call. The free allocation is 10,000 neurons per day per Cloudflare's pricing docs (htt...",
+  "Groq gpt-oss-20b q04 was skipped because the run reached the 15,000 token Groq cap (about 15K tokens across both Groq models).",
+  "SambaNova: /models lists gpt-oss-120b, but generation returns 402 (a payment method is required), so it is not usable without billing and is rejected."
+ ]
+}
