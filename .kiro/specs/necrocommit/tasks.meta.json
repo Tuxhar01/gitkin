@@ -43,6 +43,10 @@
     "28.5 Write property test for ingest error mapping": {
       "status": "passed",
       "lastRunTimestamp": 1795985984118
+    },
+    "64. Fix rate-limit hint selection, quota classification and the runner stop rule": {
+      "status": "passed",
+      "lastRunTimestamp": 1796188219478
     }
   },
   "executionHistory": {
@@ -1307,6 +1311,232 @@
         "executionId": "8a93e6cc-289b-4b85-bd9a-3bc257ce9b40",
         "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
         "timestamp": 1796043660097
+      },
+      {
+        "executionId": "8a93e6cc-289b-4b85-bd9a-3bc257ce9b40",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796044225069
+      }
+    ],
+    "52. Gemini diagnosis tool and one bounded live run": [
+      {
+        "executionId": "fe670e5d-8a86-480a-8d35-e283874b0c91",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796164452592
+      },
+      {
+        "executionId": "fe670e5d-8a86-480a-8d35-e283874b0c91",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796164459792
+      },
+      {
+        "executionId": "fe670e5d-8a86-480a-8d35-e283874b0c91",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796165257991
+      }
+    ],
+    "53. Native Gemini adapter or documented blocker": [
+      {
+        "executionId": "fe670e5d-8a86-480a-8d35-e283874b0c91",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796164452805
+      },
+      {
+        "executionId": "fe670e5d-8a86-480a-8d35-e283874b0c91",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796165269292
+      },
+      {
+        "executionId": "fe670e5d-8a86-480a-8d35-e283874b0c91",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796165507086
+      }
+    ],
+    "54. Token profiling: offline breakdown and live usage": [
+      {
+        "executionId": "fe670e5d-8a86-480a-8d35-e283874b0c91",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796164452957
+      },
+      {
+        "executionId": "fe670e5d-8a86-480a-8d35-e283874b0c91",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796164460430
+      },
+      {
+        "executionId": "fe670e5d-8a86-480a-8d35-e283874b0c91",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796165258278
+      }
+    ],
+    "55. Prompt and evidence optimisation with output-limit and reasoning settings": [
+      {
+        "executionId": "fe670e5d-8a86-480a-8d35-e283874b0c91",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796164453103
+      },
+      {
+        "executionId": "fe670e5d-8a86-480a-8d35-e283874b0c91",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796165507695
+      },
+      {
+        "executionId": "5298c74f-aa9b-4693-bdb6-28aea1433cb3",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796174739728
+      },
+      {
+        "executionId": "5298c74f-aa9b-4693-bdb6-28aea1433cb3",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796176333054
+      }
+    ],
+    "56. Quota-aware preflight, rate-limit header tracking and zero-hint fix": [
+      {
+        "executionId": "fe670e5d-8a86-480a-8d35-e283874b0c91",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796164453284
+      },
+      {
+        "executionId": "5298c74f-aa9b-4693-bdb6-28aea1433cb3",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796176333371
+      },
+      {
+        "executionId": "5298c74f-aa9b-4693-bdb6-28aea1433cb3",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796177444626
+      }
+    ],
+    "57. Live before and after on the eight questions and real-repo questions": [
+      {
+        "executionId": "fe670e5d-8a86-480a-8d35-e283874b0c91",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796164453446
+      },
+      {
+        "executionId": "5298c74f-aa9b-4693-bdb6-28aea1433cb3",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796177445100
+      },
+      {
+        "executionId": "5298c74f-aa9b-4693-bdb6-28aea1433cb3",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796179598883
+      }
+    ],
+    "58. Sustained live session of at least 20 questions": [
+      {
+        "executionId": "fe670e5d-8a86-480a-8d35-e283874b0c91",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796164453600
+      },
+      {
+        "executionId": "5298c74f-aa9b-4693-bdb6-28aea1433cb3",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796179599188
+      },
+      {
+        "executionId": "5298c74f-aa9b-4693-bdb6-28aea1433cb3",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796182703443
+      }
+    ],
+    "59. Documentation, regression run and final checkpoint": [
+      {
+        "executionId": "fe670e5d-8a86-480a-8d35-e283874b0c91",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796164453760
+      },
+      {
+        "executionId": "5298c74f-aa9b-4693-bdb6-28aea1433cb3",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796188724533
+      }
+    ],
+    "60. Fix preflight refill, call-first margin, fallback health and circuit breaker": [
+      {
+        "executionId": "5298c74f-aa9b-4693-bdb6-28aea1433cb3",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796182841112
+      },
+      {
+        "executionId": "5298c74f-aa9b-4693-bdb6-28aea1433cb3",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796182847955
+      },
+      {
+        "executionId": "5298c74f-aa9b-4693-bdb6-28aea1433cb3",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796183722402
+      }
+    ],
+    "61. Re-run the sustained live session after the fix": [
+      {
+        "executionId": "5298c74f-aa9b-4693-bdb6-28aea1433cb3",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796182841636
+      },
+      {
+        "executionId": "5298c74f-aa9b-4693-bdb6-28aea1433cb3",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796183722654
+      },
+      {
+        "executionId": "5298c74f-aa9b-4693-bdb6-28aea1433cb3",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796185482862
+      }
+    ],
+    "62. Rate-limit hints override breaker escalation": [
+      {
+        "executionId": "5298c74f-aa9b-4693-bdb6-28aea1433cb3",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796185483775
+      },
+      {
+        "executionId": "5298c74f-aa9b-4693-bdb6-28aea1433cb3",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796185491847
+      },
+      {
+        "executionId": "5298c74f-aa9b-4693-bdb6-28aea1433cb3",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796186169447
+      }
+    ],
+    "63. Groq-only sustained live session and three-way comparison": [
+      {
+        "executionId": "5298c74f-aa9b-4693-bdb6-28aea1433cb3",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796185484344
+      },
+      {
+        "executionId": "5298c74f-aa9b-4693-bdb6-28aea1433cb3",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796186169894
+      },
+      {
+        "executionId": "5298c74f-aa9b-4693-bdb6-28aea1433cb3",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796187805137
+      }
+    ],
+    "64. Fix rate-limit hint selection, quota classification and the runner stop rule": [
+      {
+        "executionId": "5298c74f-aa9b-4693-bdb6-28aea1433cb3",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796187805665
+      },
+      {
+        "executionId": "5298c74f-aa9b-4693-bdb6-28aea1433cb3",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796187813189
+      },
+      {
+        "executionId": "5298c74f-aa9b-4693-bdb6-28aea1433cb3",
+        "chatSessionId": "sess_16f49038-df80-4268-bc07-848fff41933a",
+        "timestamp": 1796188724211
       }
     ]
   }

@@ -29,3 +29,9 @@ GitKin lets a user question a Git repository's history by voice or text. Tagline
 
 ### Provider resilience disclosure
 - A shared cooldown skips a provider after a transient failure. When both providers fail, the API returns one 429 or 503 with the soonest Retry-After. Telemetry logs contain no keys, prompts or commit text.
+
+### Phase 9 disclosure
+- The Gemini fallback has never produced a live verified answer. Keep it off by default and say so wherever it is described. The engine returns a clean 429 or 503 with Retry-After when providers fail, and never fabricates an answer.
+- Provider resilience: the token-window preflight, circuit breaker and hinted cooldowns are described in the README. A hinted 429 uses exactly the provider's hint.
+- Token results are measured on 8 questions: prompt tokens -25.9%. `LLM_REASONING_EFFORT=low` saves tokens but cost citation recall in one run, so it is not the default. The 35 to 50% simple-question target was not fully met.
+- Phase 9 live runs are single samples on one machine and day. Do not present them as guarantees.

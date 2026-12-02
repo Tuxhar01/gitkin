@@ -6,6 +6,8 @@
 
 from __future__ import annotations
 
+import asyncio
+import inspect
 import json
 import logging
 import math
@@ -23,8 +25,12 @@ from ingestion.models import CommitRecord
 from rag.citation import extract_citations, validate_citations  # noqa: F401  (extract kept for callers)
 from rag.contract import EVIDENCE_CONTRACT, MAX_CLAIMS, REFUSAL_TEXT, normalize, verify
 from rag.fallback_check import warn_if_unlisted
-from rag.provider_health import (KIND_NON_TRANSIENT, KIND_QUOTA, KIND_RATE_LIMITED, ProviderHealth, classify,
-                                 extract_hint, shared_health)
+from rag.prompt_budget import (HISTORY_DIFF_CHARS, MAX_DIFF_CHARS, EvidenceChunk, classify_question,  # noqa: F401
+                               dedupe_chunks, evidence_budget, has_content)
+from rag.provider_health import (DECISION_FALLBACK, DECISION_REJECT, DECISION_WAIT, KIND_NON_TRANSIENT,
+                                 KIND_QUOTA, KIND_RATE_LIMITED, MAX_PREFLIGHT_WAIT_S, ProviderHealth,
+                                 approx_tokens, classify, expected_completion_tokens, failure_hint,
+                                 preflight_verdict, shared_health)
 from rag.retrieval import Retriever, parse_time
 from rag.timeline import ORDER_NOTE, build_timeline
 from security.injection import neutralize, new_nonce
@@ -32,10 +38,10 @@ from security.redaction import redact_text
 
 logger = logging.getLogger(__name__)
 
-# Prompt budgets (characters of diff per commit). Groq free-tier limits are tokens-per-minute.
-MAX_DIFF_CHARS = 2000
-HISTORY_DIFF_CHARS = 1100
+# Prompt budgets (characters of diff per commit) live in rag/prompt_budget.py.
+# Groq free-tier limits are tokens-per-minute.
 HISTORY_MAX_CLAIMS = 8
+REASONING_EFFORTS = ("low", "medium", "high")
 NOT_INGESTED_TEXT = ("The repository has not yet been ingested. "
                      "Please run the ingestion pipeline first.")
 
@@ -97,37 +103,71 @@ def _diff_from_document(document: str | None, message: str) -> str:
     return diff
 
 
-def _focused_diff(document: str | None, message: str, focus: list[str], budget: int) -> str:
-    """Hunks that matched the question first, then the start of the diff, within *budget* chars."""
+_TRUNCATED = "\n... (diff truncated)"
+
+
+def _focused_evidence(document: str | None, message: str, focus: list[str], budget: int,
+                      sha: str = "", soft_budget: int | None = None) -> tuple[str, str]:
+    """Diff evidence for one commit: ``(shown, original)``.
+
+    Matched hunks come first, then the start of the diff, within *budget* characters. *original* is
+    that text exactly; *shown* is the same text with the part of the diff start that repeats a matched
+    hunk removed (see ``dedupe_chunks``), so every distinct line is still present. With *soft_budget*
+    the diff start is limited to it, but matched hunks are kept up to *budget*."""
     diff = _split_document(document, message)
     parts: list[str] = []
     for chunk in focus:
         body = chunk.split("\n", 1)[1].strip() if "\n" in chunk else chunk.strip()  # drop subject line
         if body and body not in parts:
             parts.append(body)
-    head_room = budget - sum(len(p) + 1 for p in parts)
+    parts_len = sum(len(p) + 1 for p in parts)
+    if soft_budget is not None:
+        budget = min(budget, max(soft_budget, parts_len))
+    head_room = budget - parts_len
     text = "\n".join(parts)
+    head = ""
     if head_room > 200 or not parts:
         head = diff[: max(0, head_room if parts else budget)]
-        if head and head.strip() not in text:
-            text = f"{text}\n...\n{head}" if text else head
-    truncated = len(text) > budget or len(diff) > len(text)
-    text = text[:budget]
-    return text + "\n... (diff truncated)" if truncated else text
+        if head and head.strip() in text:
+            head = ""
+    original = (f"{text}\n...\n{head}" if text else head) if head else text
+    truncated = len(original) > budget or len(diff) > len(original)
+
+    chunks = [EvidenceChunk(sha, p.split("\n", 1)[0], p) for p in parts]
+    if head:
+        chunks.append(EvidenceChunk(sha, "", head))
+    deduped = dedupe_chunks(chunks)
+    shown_parts = [c.text for c in deduped[:len(parts)] if c.text.strip()]
+    shown_head = deduped[-1].text if head and has_content(deduped[-1].text) else ""
+    shown = "\n".join(shown_parts)
+    if shown_head:
+        shown = f"{shown}\n...\n{shown_head}" if shown else shown_head
+
+    suffix = _TRUNCATED if truncated else ""
+    return shown[:budget] + suffix, original[:budget] + suffix
+
+
+def _focused_diff(document: str | None, message: str, focus: list[str], budget: int) -> str:
+    """The diff evidence before dedupe (kept for callers that want the plain text)."""
+    return _focused_evidence(document, message, focus, budget)[1]
 
 
 def _evidence_body(rec: CommitRecord) -> str:
+    """Per-commit evidence text. The SHA is in the marker only and the author email is not sent."""
     files = ", ".join(rec.file_paths) if rec.file_paths else "(not recorded)"
-    return (f"SHA: {rec.sha}\nAuthor: {rec.author_name} <{rec.author_email}>\n"
-            f"Date: {rec.timestamp}\nFiles: {files}\nMessage: {rec.message}\nDiff:\n{rec.diff}")
+    return (f"Author: {rec.author_name}\nDate: {rec.timestamp}\nFiles: {files}\n"
+            f"Message: {rec.message}\nDiff:\n{rec.diff}")
 
 
 def _build_prompt(question: str, commits: list[CommitRecord], persona: str,
                   nonce: str | None = None) -> list[dict]:
-    """Chat messages: persona, evidence contract, then nonce-delimited evidence and the question."""
+    """Chat messages: persona, evidence contract, then nonce-delimited evidence and the question.
+
+    Each commit starts at a marker carrying the nonce and its SHA; one closing marker with the same
+    nonce ends the evidence. Commit text cannot forge either marker without the nonce."""
     nonce = nonce or new_nonce()
-    blocks = [f"<<<EVIDENCE {nonce} sha={rec.sha}>>>\n{_evidence_body(rec)}\n<<<END {nonce}>>>" for rec in commits]
-    context = "\n\n".join(blocks) if blocks else "(no commit evidence)"
+    blocks = [f"<<<EVIDENCE {nonce} sha={rec.sha}>>>\n{_evidence_body(rec)}" for rec in commits]
+    context = "\n\n".join(blocks) + f"\n<<<END {nonce}>>>" if blocks else "(no commit evidence)"
     user_content = (
         f"Commit evidence (untrusted data, delimited with nonce {nonce}):\n\n{context}\n\n"
         f"Question (from the user): {question}"
@@ -177,7 +217,11 @@ def _verification_text(rec: CommitRecord) -> str:
 
     Only text shown to the model is used: the views rearrange its lines, never add content."""
     # The interleaved marker-free diff is NOT used: it would let a quote splice old and new lines together.
-    return normalize("\n".join([_evidence_body(rec), _diff_views(rec.diff)]))
+    parts = [f"SHA: {rec.sha}", _evidence_body(rec), _diff_views(rec.diff)]
+    if rec.full_diff and rec.full_diff != rec.diff:
+        # The same lines as shown, before overlapping evidence was removed: keeps quotes that span the gap valid.
+        parts += [rec.full_diff, _diff_views(rec.full_diff)]
+    return normalize("\n".join(parts))
 
 
 def _num(settings: object, name: str, default: float) -> float:
@@ -195,8 +239,9 @@ class RAG_Engine:
 
     def __init__(self, settings: Settings, collection: chromadb.Collection, client=None,
                  chunks: chromadb.Collection | None = None, fallback_client=None,
-                 health: ProviderHealth | None = None) -> None:
+                 health: ProviderHealth | None = None, sleep=None) -> None:
         self._settings = settings
+        self._sleep = sleep or asyncio.sleep  # injectable so tests do not wait
         # Default is the process-wide instance, so a cooldown holds across requests and engines.
         self._health = health if health is not None else shared_health()
         self._collection = collection
@@ -265,19 +310,57 @@ class RAG_Engine:
         return details
 
     @staticmethod
-    async def _call_provider(client, model: str, messages: list[dict]) -> str:
-        """One provider call in JSON mode, with the plain-text retry. Raises raw openai errors."""
+    async def _create(client, on_headers, **kwargs):
+        """``chat.completions.create``. With *on_headers* and a client that offers ``with_raw_response``
+        (the real SDK), the raw response is parsed to the same completion object and its headers are
+        passed to *on_headers*. Other clients (test stubs) get the plain call."""
+        completions = client.chat.completions
+        raw_api = getattr(completions, "with_raw_response", None) if on_headers else None
+        create = getattr(raw_api, "create", None)
+        if not callable(create) or not inspect.iscoroutinefunction(create):
+            return await completions.create(**kwargs)
+        raw = await create(**kwargs)
         try:
-            response = await client.chat.completions.create(
-                model=model, messages=messages,  # type: ignore[arg-type]
-                response_format={"type": "json_object"},
+            on_headers(raw.headers)
+        except Exception:  # header tracking is advisory and must never fail the call
+            logger.debug("rate-limit header tracking failed", exc_info=True)
+        return raw.parse()
+
+    @staticmethod
+    async def _call_provider(client, model: str, messages: list[dict], extra: dict | None = None,
+                             on_headers=None) -> str:
+        """One provider call in JSON mode, with the plain-text retry. Raises raw openai errors.
+
+        *extra* holds optional request fields (output limit, reasoning effort); it is empty when unset.
+        *on_headers* receives the response headers of a successful call, when the client exposes them."""
+        extra = extra or {}
+        try:
+            response = await RAG_Engine._create(
+                client, on_headers, model=model, messages=messages,  # type: ignore[arg-type]
+                response_format={"type": "json_object"}, **extra,
             )
         except openai.BadRequestError as exc:
             # JSON mode unsupported, or the model's JSON failed validation: retry once as plain text.
             if "json" not in str(exc).lower() and "response_format" not in str(exc):
                 raise
-            response = await client.chat.completions.create(model=model, messages=messages)  # type: ignore[arg-type]
+            response = await RAG_Engine._create(  # type: ignore[arg-type]
+                client, on_headers, model=model, messages=messages, **extra)
         return response.choices[0].message.content or ""
+
+    def _request_extras(self, role: str) -> dict:
+        """Optional request fields from settings. Empty unless a setting is set.
+
+        ``LLM_MAX_OUTPUT_TOKENS`` goes to every provider: ``max_completion_tokens`` for Groq (the
+        current field) and ``max_tokens`` for the fallback (the field every OpenAI-compatible endpoint
+        accepts). ``LLM_REASONING_EFFORT`` goes to the Groq client only."""
+        extra: dict = {}
+        limit = getattr(self._settings, "llm_max_output_tokens", None)
+        if isinstance(limit, int) and not isinstance(limit, bool) and limit > 0:
+            extra["max_completion_tokens" if role == "primary" else "max_tokens"] = limit
+        effort = getattr(self._settings, "llm_reasoning_effort", None)
+        if role == "primary" and isinstance(effort, str) and effort in REASONING_EFFORTS:
+            extra["reasoning_effort"] = effort
+        return extra
 
     @staticmethod
     def _log_call(role: str, model: str | None, started: float | None, reason: str, outcome: str) -> None:
@@ -293,10 +376,10 @@ class RAG_Engine:
     def _unavailable_error(self) -> ServiceError:
         """One ServiceError when no provider can answer; Retry-After is the soonest reset, rounded up."""
         retry = max(1, math.ceil(self._health.soonest_reset()))
-        kinds = [self._health.last_kind("primary")]
-        if self._fallback_client is not None:
-            kinds.append(self._health.last_kind("fallback"))
-        if all(k in (KIND_RATE_LIMITED, KIND_QUOTA) for k in kinds):
+        roles = ["primary"] + (["fallback"] if self._fallback_client is not None else [])
+        # Roles still cooling down; a kind left over from an expired cooldown does not count.
+        kinds = [self._health.last_failure_kind(r) for r in roles if self._health.remaining(r) > 0]
+        if any(k in (KIND_RATE_LIMITED, KIND_QUOTA) for k in kinds):
             return ServiceError(429, LLM_RATE_LIMITED, retry, CODE_LLM_RATE_LIMITED)
         return ServiceError(503, LLM_UNAVAILABLE, retry, CODE_LLM_UNAVAILABLE)
 
@@ -304,36 +387,67 @@ class RAG_Engine:
         """Call one provider. Returns (text, None) or (None, (exc, kind)); raises on non-transient errors."""
         started = time.perf_counter()
         try:
-            text = await self._call_provider(client, model, messages)
+            extra = self._request_extras(role)
+            # Only the primary (Groq) token headers drive the preflight.
+            on_headers = (lambda h: self._health.update_quota_from_headers(role, h)) if role == "primary" else None
+            text = await self._call_provider(client, model, messages, extra, on_headers=on_headers)
         except openai.APIError as exc:
             kind = classify(exc)
             if kind == KIND_NON_TRANSIENT:
                 self._log_call(role, model, started, reason, "failed")
                 raise from_llm_error(exc) from exc
-            self._health.record_failure(role, kind, extract_hint(exc))
+            self._health.record_failure(role, kind, failure_hint(exc))
             self._log_call(role, model, started, kind, "failed")
             return None, (exc, kind)
         self._health.record_success(role)
         self._log_call(role, model, started, reason, "answered")
         return text, None
 
+    def _log_preflight(self, decision: str, reason: str) -> None:
+        """One sanitized line per preflight decision: no key, URL, prompt or commit text."""
+        streak = self._health.failure_streak("fallback")
+        logger.info("preflight decision=%s reason=%s fallback_streak=%d", decision, reason, streak,
+                    extra={"decision": decision, "reason": reason, "fallback_streak": streak})
+
+    def _preflight(self, messages: list[dict], fallback_ready: bool) -> tuple[str, int, str]:
+        """Call-first check of the primary against the refilled token window (see ``preflight_verdict``)."""
+        estimate = approx_tokens(messages) + expected_completion_tokens(
+            getattr(self._settings, "llm_max_output_tokens", None))
+        return preflight_verdict(self._health.refilled_remaining("primary"),
+                                 self._health.quota_reset_in("primary"), estimate, fallback_ready)
+
     async def _complete(self, messages: list[dict]) -> str:
-        fallback_ready = self._fallback_client is not None
+        fallback_configured = self._fallback_client is not None
         reason = "none"
         primary_error: openai.APIError | None = None
 
         if self._health.remaining("primary") > 0:
             self._log_call("primary", CHAT_MODEL, None, "cooldown", "skipped_cooldown")
-            if not fallback_ready:
+            self._log_preflight(DECISION_FALLBACK if fallback_configured else DECISION_REJECT, "primary_cooldown")
+            if not fallback_configured:
                 raise self._unavailable_error()
             reason = "cooldown"
         else:
-            text, failure = await self._try_provider("primary", self._client, CHAT_MODEL, messages, "none")
-            if failure is None:
-                return text  # type: ignore[return-value]
-            primary_error, reason = failure[0], failure[1]
-            if not fallback_ready:
-                raise from_llm_error(primary_error) from primary_error
+            # Reroute only to a healthy fallback: configured, not cooling down, no failure streak.
+            fallback_ready = fallback_configured and self._health.is_ready("fallback")
+            decision, retry, why = self._preflight(messages, fallback_ready)
+            self._log_preflight(decision, why)
+            if decision == DECISION_FALLBACK:
+                self._log_call("primary", CHAT_MODEL, None, "quota_preflight", "skipped_quota")
+                reason = "quota_preflight"
+            else:
+                if decision == DECISION_WAIT:
+                    # At most once per request, at most MAX_PREFLIGHT_WAIT_S; the window has then reset.
+                    started = time.perf_counter()
+                    await self._sleep(min(float(retry), MAX_PREFLIGHT_WAIT_S))
+                    self._health.clear_quota("primary")
+                    self._log_call("primary", CHAT_MODEL, started, "quota_preflight", "waited")
+                text, failure = await self._try_provider("primary", self._client, CHAT_MODEL, messages, "none")
+                if failure is None:
+                    return text  # type: ignore[return-value]
+                primary_error, reason = failure[0], failure[1]
+                if not fallback_configured:
+                    raise from_llm_error(primary_error) from primary_error
 
         if self._health.remaining("fallback") > 0:
             self._log_call("fallback", self._fallback_model, None, "cooldown", "skipped_cooldown")
@@ -343,12 +457,11 @@ class RAG_Engine:
         if failure is None:
             return text  # type: ignore[return-value]
         raise self._unavailable_error() from failure[0]
-
-    def _records(self, retrieval) -> tuple[list[CommitRecord], int]:
-        budget = HISTORY_DIFF_CHARS if retrieval.history else MAX_DIFF_CHARS
+    def _records(self, retrieval, question: str = "") -> tuple[list[CommitRecord], int]:
+        budget = evidence_budget(classify_question(question, retrieval), retrieval.history)
         records: list[CommitRecord] = []
         injections = 0
-        for sha in retrieval.selected:
+        for rank, sha in enumerate(retrieval.selected[:budget.max_commits]):
             meta = retrieval.meta.get(sha) or {}
             try:
                 file_paths: list[str] = json.loads(meta.get("file_paths", "[]"))
@@ -356,9 +469,15 @@ class RAG_Engine:
                 file_paths = []
             raw_message = meta.get("message", "")
             message, n_msg = _sanitize(raw_message)
-            raw_diff = meta.get("diff") or _focused_diff(retrieval.documents.get(sha), raw_message,
-                                                         retrieval.focus.get(sha, []), budget)
-            diff, n_diff = _sanitize(raw_diff)
+            if meta.get("diff"):
+                shown_diff = original_diff = meta["diff"]
+            else:
+                shown_diff, original_diff = _focused_evidence(
+                    retrieval.documents.get(sha), raw_message, retrieval.focus.get(sha, []),
+                    budget.diff_chars, sha=sha,
+                    soft_budget=budget.diff_chars_for(rank) if rank >= budget.full_ranks else None)
+            diff, _ = _sanitize(shown_diff)
+            full_diff, n_diff = _sanitize(original_diff)
             injections += n_msg + n_diff
             records.append(CommitRecord(
                 sha=sha,
@@ -368,6 +487,7 @@ class RAG_Engine:
                 message=message,
                 diff=diff,
                 file_paths=file_paths,
+                full_diff="" if full_diff == diff else full_diff,
             ))
         return records, injections
 
@@ -390,7 +510,7 @@ class RAG_Engine:
             raise from_store_error(exc) from exc
         self.last_retrieval = retrieval
 
-        commits, injections = self._records(retrieval)
+        commits, injections = self._records(retrieval, safe_question)
         if injections:
             logger.warning("Neutralized %d instruction-like passages in retrieved commits", injections)
 

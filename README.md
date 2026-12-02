@@ -174,6 +174,90 @@ With 8 questions, one answer moves these numbers a lot.
 **Gemini.** Not verified. The fallback run attempted 3 of the 8 questions before stopping, and all 3 failed with a 503 or timeout. The forced-failover run failed on both of its questions. No Gemini metric exists, so the table above has none. See "Validation tool" above and [phase8_fallback_validation.md](backend/tests/eval/results/phase8_fallback_validation.md).
 
 **Limits.** Dev servers were not run, so manual UI checks were replaced by automated DOM, accessibility and contrast tests. The logo is the Phase 5 drawing recoloured; it was not compared with the approved artwork.
+## Phase 9: inference reliability and token efficiency
+
+Evidence files are in `backend/tests/eval/results/` (`phase9_*`). Live runs used one machine, one day and Groq's free tier, so treat every figure as a sample, not a guarantee.
+
+### Provider resilience (Phase 9)
+
+Implemented in `backend/rag/provider_health.py` and `backend/rag/engine.py`:
+
+- **Token window tracking.** The engine reads Groq's `x-ratelimit-*` headers on every response. It estimates the tokens available now with a linear refill: `min(limit, remaining + (limit - remaining) * elapsed / reset_total)`. If the limit is unknown it uses the last snapshot.
+- **Call-first preflight.** The primary is called unless it is in a 429 cooldown, or the prompt estimate (characters / 4 x 1.05 plus the expected completion) exceeds the refilled remaining by more than a 15% margin. When the estimate is over the margin: use the fallback if it is healthy; otherwise wait once, at most 20 s, if the window resets that soon; otherwise call anyway. Without a healthy fallback the primary is never rejected on the estimate alone.
+- **Fallback health requirement.** The fallback counts as ready only when it is not cooling down and has no unhinted failure streak.
+- **Circuit breaker.** Consecutive 503, timeout, connection and unhinted 429 failures of one provider escalate the cooldown to 30, 60, 120, 240, then 600 s. A success resets it. A longer provider hint still wins.
+- **Hinted 429s.** A 429 with a usable reset hint uses exactly that hint as the cooldown, whatever the streak. A hint of 0 becomes a 1 s floor, so the failure stays a 429 instead of turning into a 503.
+- **Hint selection for a 429.** In order: `retry-after`; the reset header of the exhausted dimension (tokens or requests); a "try again in Xs" duration in the message; the smallest reset header. The maximum across buckets is never used. This fixes a defect where a per-minute token 429 inherited a 1,296 s request-bucket reset.
+- **Quota exhaustion.** A 429 is `quota_exhausted` (capped at 3600 s) only when the message names a daily limit (TPD, RPD, "per day", "daily") or the selected hint exceeds 120 s. Short throttles are capped at 120 s, and the default with no hint is 30 s.
+- **Final error.** If every provider tried was rate limited, the API returns 429, otherwise 503. `Retry-After` is the soonest remaining cooldown, rounded up, at least 1 s.
+- **Telemetry.** Two sanitized log lines, never containing keys, URLs, prompts or commit text: `llm_call provider=... model=... latency_ms=... fallback_reason=... outcome=...` and `preflight decision=<call|wait|fallback|reject> reason=<...> fallback_streak=<n>`.
+
+No route, response field, header or env var name changed.
+
+### Token optimisation
+
+Changes in `backend/rag/prompt_budget.py`, `backend/rag/engine.py` and `backend/rag/contract.py`:
+
+- Deterministic evidence dedupe: a run of at least 2 content lines already shown for the same commit is shown once. Every chunk keeps its SHA and path, and quotes are verified against the full text.
+- Compact metadata: the SHA appears only in the evidence marker, and the author email is not sent.
+- One closing `END` marker with nonce fencing instead of one per commit.
+- Tightened evidence-contract wording. All contract rules remain.
+- Adaptive diff budget: a non-history question whose ranking has a clear lead (score spread of at least `SPREAD_SIMPLE_MIN` = 0.01), or that names an identifier, SHA or path, gets a shorter diff tail. History questions keep the full evidence.
+
+Measured on 8 live questions ([phase9_before_after.md](backend/tests/eval/results/phase9_before_after.md)):
+
+| | Before (Phase 8) | Phase 9, effort unset | Phase 9, `LLM_REASONING_EFFORT=low` |
+|---|---|---|---|
+| Prompt tokens, 8 questions | 30,567 | 22,648 (-25.9%) | 22,648 (same prompt) |
+| Total tokens, 8 questions | 35,797 | not metered | 24,733 (-30.9%) |
+| Citation precision | 0.857 | 0.929 | 0.857 |
+| Citation recall | 0.75 | 0.929 | 0.75 |
+| Fact recall | 0.964 | 1.0 | 1.0 |
+
+Per-question prompt reduction ran from -18.8% (q10) to -30.6% (q01). The prompt figures are deterministic. Completion tokens and quality vary between runs, and each config has one run on 8 questions (config "unset" was repeated on q04 and q10 only), so the quality differences are consistent with the change but do not prove it.
+
+- **Recommendation:** leave `LLM_REASONING_EFFORT` unset for quality. Set `low` only when quota is tight, and accept a measured citation-recall risk: in its one run it lost the a09 claim on q04 and missed the gold commit on q19.
+- **Leave `LLM_MAX_OUTPUT_TOKENS` unset.** The largest completion observed in Phase 9 was 2,087 tokens (reasoning included). A cap below that risks cutting off the JSON answer. The preflight uses the setting as the expected completion when it is set, and 1,200 when it is not ([phase9_quota_accounting.md](backend/tests/eval/results/phase9_quota_accounting.md)).
+- **Target not fully met.** The goal was a 35 to 50% cut on simple questions. Prompt tokens alone fell 18.8% to 30.6% on the questions measured. Only the combination with `low` reasoning reached -30.9% in total tokens, and that is still under 35%.
+
+### Sustained sessions
+
+Three 21-question plans (seed 20240601: typed, voice, multi-commit, insufficient-evidence, a burst of 5, and two forced primary 429s), with one persistent health tracker and no resets. Source: [phase9_sustained_compare.md](backend/tests/eval/results/phase9_sustained_compare.md).
+
+| | Before fixes | After task 60 (Groq + Gemini) | After task 62 (Groq only) |
+|---|---|---|---|
+| Questions run | 21 | 18 (stopped on 5 consecutive errors) | 18 (runner stop, see below) |
+| HTTP 200 / errors | 13 / 8 | 12 / 6 | 15 / 3 |
+| Success + correct refusal | 12/21 (0.571) | 10/18 (0.556) | 14/18 (0.778) |
+| Gemini answers | 0 | 0 | none configured |
+
+Defects found and fixed:
+- **Task 60.** Healthy-Groq questions were routed to a failing Gemini (3 errors), and 3 burst questions were rejected on a stale token window. Fixed with the linear refill, the call-first 15% margin, the fallback health requirement and the circuit breaker.
+- **Task 62.** An injected 429 with `Retry-After: 1` was escalated by the breaker into a 60 s cooldown. With Gemini in a 240 s cooldown, 4 answerable questions were refused locally in about 0.55 s while Groq was healthy. A hinted 429 now uses its hint.
+- **Task 64.** A per-minute token 429 (limit 8000, used 3481, requested 6144, retry in 12.2 s) became a 1,296 s `quota_exhausted` cooldown, and the runner treated it as a daily limit and stopped. Hint selection and classification were fixed as described above. This fix was verified by offline tests only; the session was not re-run live.
+
+Groq-only result (14 of 18): the 3 errors were the two forced-failover questions (q08, q18), each a clean 429 with `Retry-After: 1`, after which the next question succeeded (0.66 s to refuse, recovery 24.7 to 32.8 s after the first error, including the planned gap), and one real per-minute 429 on q20 that the SDK retry did not outlast (HTTP 429, `Retry-After: 13`). One answerable question (q22) was refused by the verifier in this run and in the first run. The fallback was never exercised successfully, so this is not a test of failover.
+
+### Test taxonomy and counts
+
+| Suite | Count |
+|---|---|
+| Backend (`pytest` in `backend/`) | 453 passed |
+| Frontend (`npm test`) | 179 passed in 18 files |
+| `npm run build` | passes (JS 186.26 kB, 59.21 kB gzip) |
+
+Backend tests are deterministic and use stubbed provider clients (no network): property tests with Hypothesis (design properties 1 to 44), unit and integration tests, and the offline tests of the manual tools below. The frontend was not changed in Phase 9.
+
+Manual tools and harnesses, never collected by pytest. These use the network or API quota:
+
+| Command (from `backend/`) | Needs network | Purpose |
+|---|---|---|
+| `python -m tools.diagnose_gemini` | Yes, Gemini (15-call cap) | Ordered checks of the Gemini compat and native endpoints, with sanitized error classification |
+| `python -m tools.validate_fallback` | Yes, fallback provider | One engine-shaped call through the evidence verifier |
+| `python -m tests.eval.profile_tokens` | Offline by default; `--live-sample` calls Groq | Token breakdown of the real prompts |
+| `python -m tests.eval.run_sustained_session` | Yes, Groq (and Gemini unless `--no-fallback`) | Sustained 21-question session with fault injection |
+| `python -m tests.eval.report_phase9_before_after` | No | Merges saved live runs into `phase9_before_after.md` |
+
 ## Results: Phase 1 baseline vs final
 
 Comparison of the Phase 1 baseline (`d08480b`) with the final build (`a3f9ba1`) on the 24-question evaluation set. Full tables: [local comparison](backend/tests/eval/results/phase6_local_comparison.md) and [live comparison](backend/tests/eval/results/phase6_live_comparison.md). Repository audit: [phase6_audit.md](backend/tests/eval/results/phase6_audit.md).
@@ -257,16 +341,23 @@ Edit `backend/.env` and set `GROQ_API_KEY`. Older files that keep the Groq key i
 | `REPO_ALLOWED_ROOTS` | Optional `;`-separated folders `/ingest` may read | any local path |
 | `LLM_FALLBACK_API_KEY` | Optional. API key for the fallback chat provider | unset |
 | `LLM_FALLBACK_BASE_URL` | Optional. Fallback OpenAI-compatible base URL, e.g. `https://generativelanguage.googleapis.com/v1beta/openai/` | unset |
-| `LLM_FALLBACK_MODEL` | Optional. Fallback model name, e.g. `gemini-3.8-flash` | unset |
+| `LLM_FALLBACK_MODEL` | Optional. Fallback model name, e.g. `gemini-3.8-flash`. Leave all three `LLM_FALLBACK_*` unset for release (see "LLM fallback") | unset |
+| `LLM_MAX_OUTPUT_TOKENS` | Optional positive integer, sent on every provider call. Reasoning tokens count toward it. Also the completion size the preflight expects. Leave unset | unset |
+| `LLM_REASONING_EFFORT` | Optional `low`, `medium` or `high`, sent to Groq only. Leave unset for quality; `low` trades citation recall for tokens (see "Token optimisation") | unset |
+| `FALLBACK_MODEL_CHECK` | Optional. `1` logs a startup warning if the fallback model is not listed | unset |
 
 #### LLM fallback (optional)
 
-The fallback is enabled only when all three `LLM_FALLBACK_*` variables are set. If the key is set but the URL or model is missing, the backend logs one warning naming the missing variables and stays Groq-only.
+**The Gemini fallback has never produced a live verified answer.** Across the Phase 8 and Phase 9 attempts, roughly 30 or more Gemini calls returned 503 UNAVAILABLE or timed out, and the provider's message said the model was under "high demand". Only two isolated minimal calls returned 200 (one OpenAI-compatible chat call and one native `generateContent` call, in `phase9_gemini_diagnosis.md`). The engine handles the failures safely: the circuit breaker stops repeated calls, no answer is fabricated, and the client gets a clean 429 or 503 with `Retry-After`. The failover path is covered by stubbed tests only.
+
+**Release recommendation:** leave `LLM_FALLBACK_*` unset until `python -m tools.validate_fallback` passes. To investigate the provider, run `python -m tools.diagnose_gemini` from `backend/` (see "Phase 9" below).
+
+The fallback is enabled only when all three `LLM_FALLBACK_*` variables are set. If the key is set but the URL or model is missing, the backend logs one warning naming the missing variables and stays Groq-only. No native Gemini adapter and no `LLM_FALLBACK_API_STYLE` setting exist: the diagnosis found the OpenAI-compatible path is the one that worked, so none was built ([phase9_fallback_validation.md](backend/tests/eval/results/phase9_fallback_validation.md)).
 
 - **Triggers:** a 429, a 503, a timeout or a connection error from Groq. Nothing else fails over.
 - **Immediate failover:** with the fallback enabled, both the Groq client and the fallback client are built with SDK `max_retries=0`, so the request moves on at once. Without a fallback, Groq keeps `LLM_MAX_RETRIES`. Both clients use `LLM_TIMEOUT_S` as an explicit timeout.
 - **Worst-case latency:** one Groq attempt plus one fallback attempt, about 2 x `LLM_TIMEOUT_S` (50 s at the default 25 s), plus up to one extra plain-text call per provider when JSON mode is rejected with a 400. The forced-failover run recorded a Gemini timeout of 25.2 s after an immediate local 429.
-- **Cooldown:** after a transient failure the provider is skipped for a while, and the state is shared per process (`backend/rag/provider_health.py`). The duration comes from the largest of `Retry-After`, `x-ratelimit-reset-requests` and `x-ratelimit-reset-tokens`. A short throttle (429 with a hint of 120 s or less, 503, timeout, connection error) is capped at 120 s. Quota exhaustion (a 429 whose hint exceeds 120 s, or whose message says per day, daily, TPD or RPD) is capped at 3600 s. With no hint the cooldown is 30 s. A success clears the cooldown. A provider in cooldown is skipped without a call.
+- **Cooldown:** after a transient failure the provider is skipped for a while, and the state is shared per process (`backend/rag/provider_health.py`). The exact rules are under "Provider resilience (Phase 9)" below. A success clears the cooldown and the failure streak. A provider in cooldown is skipped without a call.
 - **No fallback and no cooldown for 400, 401 and 403.** These surface at once as 503 `LLM_UNAVAILABLE`. A 404 or 422 maps to 503 `LLM_CONFIG_ERROR` (wrong model id or endpoint path, with a non-secret message).
 - **If both providers fail or are cooling down:** the API returns one error. It is a 429 only when every provider that was tried was rate limited or out of quota, and a 503 otherwise. `Retry-After` is the soonest remaining cooldown, rounded up, at least 1 s.
 - **Same verification:** fallback output passes through the same evidence, citation and quote checks as Groq output.
@@ -279,7 +370,7 @@ The fallback is enabled only when all three `LLM_FALLBACK_*` variables are set. 
 
 `python -m tools.validate_fallback` (run from `backend/`) checks the configured fallback model. It lists the endpoint's models, makes one chat call with the engine's request shape on three fixture commits, parses the JSON and runs the evidence verifier. It prints no key or URL, never writes `.env`, and exits 0 on pass, 1 on failure and 2 when settings are incomplete. If the model is not listed it prints candidate ids. `--model <id>` checks a different model for that run only, in memory.
 
-Observed outcome (8 attempts, 2026-11-30): **live fallback answers were NOT verified.** The configured `gemini-3.8-flash` is listed but every chat call returned 503 or timed out. A sweep over `gemini-2.5-flash` (404), `gemini-flash-latest` (timeout) and `gemini-2.5-flash-lite` (404) found no working model. Across the provider comparison, 0 of 5 fallback attempts and 0 of 2 forced-failover attempts produced an answer. The failover path itself is covered by stubbed tests. Details: [phase8_fallback_validation.md](backend/tests/eval/results/phase8_fallback_validation.md). Re-run the tool when the provider recovers, and if a model passes, set `LLM_FALLBACK_MODEL` to that id in your own `backend/.env`.
+Observed outcome in Phase 8 (8 attempts, 2026-11-30; Phase 9 attempts are summarised above): **live fallback answers were NOT verified.** The configured `gemini-3.8-flash` is listed but every chat call returned 503 or timed out. A sweep over `gemini-2.5-flash` (404), `gemini-flash-latest` (timeout) and `gemini-2.5-flash-lite` (404) found no working model. Across the provider comparison, 0 of 5 fallback attempts and 0 of 2 forced-failover attempts produced an answer. The failover path itself is covered by stubbed tests. Details: [phase8_fallback_validation.md](backend/tests/eval/results/phase8_fallback_validation.md). Re-run the tool when the provider recovers, and if a model passes, set `LLM_FALLBACK_MODEL` to that id in your own `backend/.env`.
 ### 2. Run the backend
 
 ```powershell
@@ -315,7 +406,7 @@ Open the URL Vite prints (usually http://localhost:5173). Optionally set `VITE_R
 ## Verification
 
 ```powershell
-# Backend tests (deterministic and mocked integration): 308 expected
+# Backend tests (deterministic and mocked integration): 453 expected
 cd backend
 pytest
 

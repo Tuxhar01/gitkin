@@ -31,6 +31,42 @@ class Settings(BaseSettings):
     llm_fallback_base_url: str | None = None   # LLM_FALLBACK_BASE_URL
     llm_fallback_model: str | None = None      # LLM_FALLBACK_MODEL
 
+    # Optional completion controls. Unset (the default) sends nothing, as before.
+    llm_max_output_tokens: int | None = None      # LLM_MAX_OUTPUT_TOKENS: positive integer, sent on every provider call
+    llm_reasoning_effort: str | None = None       # LLM_REASONING_EFFORT: low | medium | high, sent to Groq only
+
+    @field_validator("llm_max_output_tokens", mode="before")
+    @classmethod
+    def _output_limit(cls, v):
+        if isinstance(v, str):
+            v = v.strip()
+            if not v:
+                return None
+        if v is None:
+            return None
+        try:
+            if isinstance(v, bool):
+                raise ValueError
+            n = int(v)
+            if n != float(v) or n <= 0:
+                raise ValueError
+        except (TypeError, ValueError):
+            raise ValueError("LLM_MAX_OUTPUT_TOKENS must be a positive integer") from None
+        return n
+
+    @field_validator("llm_reasoning_effort", mode="before")
+    @classmethod
+    def _reasoning_effort(cls, v):
+        if v is None:
+            return None
+        if isinstance(v, str):
+            v = v.strip().lower()
+            if not v:
+                return None
+            if v in ("low", "medium", "high"):
+                return v
+        raise ValueError("LLM_REASONING_EFFORT must be one of: low, medium, high")
+
     @field_validator(
         "llm_fallback_api_key", "llm_fallback_base_url", "llm_fallback_model",
         mode="before",

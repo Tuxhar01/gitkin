@@ -1,0 +1,56 @@
+{
+ "generated_at": "2026-12-01T22:45:46Z",
+ "tpm_budget": 6500,
+ "questions": [
+  {
+   "id": "q01",
+   "calls": [
+    {
+     "json_mode": true,
+     "plain_text_retry": false,
+     "prompt_tokens": 3643,
+     "completion_tokens": 415,
+     "total_tokens": 4058,
+     "reasoning_tokens": 312,
+     "cached_tokens": null,
+     "completion_tokens_details_keys": [
+      "reasoning_tokens"
+     ],
+     "latency_s": 1.684,
+     "finish_reason": "stop",
+     "reply_tokens": 91,
+     "parsed": true,
+     "string_value_tokens": 67,
+     "json_syntax_tokens": 24,
+     "json_syntax_pct": 26.4
+    }
+   ],
+   "error": null
+  },
+  {
+   "id": "q04",
+   "calls": [
+    {
+     "json_mode": true,
+     "plain_text_retry": false,
+     "prompt_tokens": 4737,
+     "completion_tokens": 1297,
+     "total_tokens": 6034,
+     "reasoning_tokens": 1022,
+     "cached_tokens": null,
+     "completion_tokens_details_keys": [
+      "reasoning_tokens"
+     ],
+     "latency_s": 3.6,
+     "finish_reason": "stop",
+     "reply_tokens": 266,
+     "parsed": true,
+     "string_value_tokens": 202,
+     "json_syntax_tokens": 64,
+     "json_syntax_pct": 24.1
+    }
+   ],
+   "error": null
+  }
+ ]
+}

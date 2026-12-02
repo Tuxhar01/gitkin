@@ -688,3 +688,222 @@ Phase 8 terms: **Provider_Health** is the module `backend/rag/provider_health.py
 3. THE final report SHALL contain these ten sections: implementation summary; files modified; provider failover test matrix with actual outcomes; before and after evaluation; regression counts; build status; manual UI and accessibility verification; remaining defects and risks; git status and commits; and a GO, CONDITIONAL GO or NO-GO verdict.
 4. THE final report SHALL state that manual UI verification was limited because dev servers cannot run in the shell, and SHALL use automated DOM, accessibility and contrast checks in its place.
 5. THE Phase 8 work SHALL leave `backend/chroma_data/` untouched.
+
+## Phase 9: Critical Inference Reliability & Token Efficiency
+
+### Phase 9 Glossary
+
+- **Native_Gemini_API**: The Google Generative Language REST API at `https://generativelanguage.googleapis.com/v1beta`, using `models` discovery and `models/{model}:generateContent`.
+- **Compat_Gemini_API**: The OpenAI-compatible Gemini endpoint configured by `LLM_FALLBACK_BASE_URL`.
+- **Gemini_Diagnosis_Tool**: The manual script `backend/tools/diagnose_gemini.py`, never collected by pytest.
+- **Native_Adapter**: A provider adapter that implements the engine's `_call_provider(client, model, messages)` interface against the Native_Gemini_API.
+- **API_Style**: The optional setting `LLM_FALLBACK_API_STYLE` with values `openai` (default) and `gemini_native`.
+- **Token_Profiler**: The manual script that measures the prompt-side and completion-side token breakdown for the eight Phase 8 questions.
+- **Token_Approximation**: A deterministic token count using `tiktoken` `o200k_base` when installed, otherwise characters divided by 4, documented as an approximation.
+- **Evidence_Budget**: The deterministic limit on retrieved commits and chunks placed in a prompt, chosen by question class.
+- **Question_Class**: A deterministic label (`simple` or `multi_commit`) computed without an LLM call from history-question detection, identifier hits and retrieval score spread.
+- **Token_Window**: The Groq tokens-per-minute window described by the `x-ratelimit-limit-tokens`, `x-ratelimit-remaining-tokens` and `x-ratelimit-reset-tokens` headers.
+- **Quota_Tracker**: The thread-safe estimate of the Token_Window held in `ProviderHealth`.
+- **Preflight_Check**: The estimate of prompt plus expected completion tokens compared with the Quota_Tracker before a provider call.
+- **Sustained_Session**: A live run of at least 20 questions through the FastAPI application with one persistent `shared_health()` instance and no cooldown resets.
+- **Phase8_Baseline**: 308 backend tests and 179 frontend tests in 18 files, with a passing build.
+
+### Requirement 48: Precise Gemini Diagnosis
+
+**User Story:** As a maintainer, I want the Gemini failures traced to a specific cause, so that I know whether a working fallback configuration exists.
+
+#### Acceptance Criteria
+
+1. THE Gemini_Diagnosis_Tool SHALL run five checks in order: Compat_Gemini_API model discovery, minimal Compat_Gemini_API generation, Native_Gemini_API model discovery, minimal Native_Gemini_API generation, and Native_Gemini_API structured output with `responseMimeType` set to `application/json`.
+2. THE Gemini_Diagnosis_Tool SHALL send the API key only in the `x-goog-api-key` header for native calls and the `Authorization` header for compatible calls, and SHALL never place the key in a URL, a log line, an exception text or a result file.
+3. THE Gemini_Diagnosis_Tool SHALL select generation model ids only from native discovery results whose `supportedGenerationMethods` contain `generateContent`.
+4. THE Gemini_Diagnosis_Tool SHALL classify each failure from the HTTP status and the sanitized `error.status` into exactly one of: model unavailable, unsupported endpoint, invalid config, quota exhausted, account or billing restriction, provider overload, parameter incompatibility, network timeout.
+5. THE Gemini_Diagnosis_Tool SHALL limit itself to at most 15 provider calls in total and SHALL wait with exponential backoff between repeated attempts.
+6. THE Gemini_Diagnosis_Tool SHALL make only free-tier calls and SHALL not change any billing or account setting.
+7. WHEN the diagnosis finishes, THE Gemini_Diagnosis_Tool SHALL write the sanitized results to `backend/tests/eval/results/phase9_gemini_diagnosis.md`.
+8. THE test suite SHALL not collect or import the Gemini_Diagnosis_Tool as a test module, and SHALL contain mocked tests for the status classifier, key redaction and call-budget enforcement.
+
+### Requirement 49: Native Gemini Adapter or Documented Blocker
+
+**User Story:** As a maintainer, I want either a working Gemini fallback or an honest statement that none exists, so that the product never claims resilience it lacks.
+
+#### Acceptance Criteria
+
+1. WHERE the diagnosis shows the Native_Gemini_API generates a reply and the Compat_Gemini_API does not, THE Native_Adapter SHALL convert the engine messages into `systemInstruction` and `contents` and SHALL return the same JSON text the engine parses.
+2. WHERE API_Style is `gemini_native`, THE engine SHALL call the Native_Adapter for the fallback provider.
+3. THE engine SHALL treat an unset API_Style as `openai`, so that existing deployments behave unchanged.
+4. THE Native_Adapter SHALL send the key only in the `x-goog-api-key` header.
+5. THE Native_Adapter SHALL map native HTTP statuses and `error.status` values to the same error kinds that `ProviderHealth.classify` uses for the OpenAI SDK errors.
+6. THE engine SHALL pass every Native_Adapter answer through the same Evidence_Verifier as every other answer.
+7. IF the diagnosis shows no working Gemini path, THEN THE Phase 9 work SHALL record the blocker, SHALL stop Gemini retries and SHALL leave the fallback disabled unless the owner configures it otherwise.
+8. IF the diagnosis shows no working Gemini path, THEN THE README and `SUBMISSION.md` SHALL state that the fallback is unverified and SHALL not claim that it works.
+9. THE Phase 9 work SHALL not edit `backend/.env`.
+
+### Requirement 50: Token Profiling Before Prompt Changes
+
+**User Story:** As a maintainer, I want to see where tokens go, so that optimisation targets measured contributors.
+
+#### Acceptance Criteria
+
+1. THE Token_Profiler SHALL build the exact prompts for q01, q04, q07, q10, q13, q16, q19 and q22 deterministically from the fixtures and SHALL count them with the Token_Approximation.
+2. THE Token_Profiler SHALL report per question the tokens for the system instruction, the commit metadata, the diff and evidence text, and the duplicate evidence text where chunks overlap or repeat commit text.
+3. THE Token_Profiler SHALL report per question the live `usage.prompt_tokens`, `usage.completion_tokens` and, where the provider returns it, `usage.completion_tokens_details.reasoning_tokens`.
+4. WHERE `phase8_provider_primary.json` records usage, THE Token_Profiler SHALL reuse that usage and SHALL state that it did so.
+5. THE Token_Profiler SHALL report the JSON formatting overhead and every plain-text retry or repair call.
+6. THE Token_Profiler SHALL rank the contributors by share of total tokens.
+7. THE Token_Profiler SHALL write `backend/tests/eval/results/phase9_token_profile.md` and `phase9_token_profile.json`.
+8. THE Token_Profiler SHALL document that offline counts are approximations and that provider `usage` is authoritative for totals.
+
+### Requirement 51: Measured Token Optimisation
+
+**User Story:** As a user, I want answers that cost fewer tokens without losing evidence, so that the product stays inside the Groq quota.
+
+#### Acceptance Criteria
+
+1. THE Phase 9 work SHALL implement only optimisations that the Token_Profiler results support.
+2. WHEN two retrieved chunks overlap or one contains text already present in a retrieved commit, THE prompt builder SHALL include the shared text once.
+3. THE prompt builder SHALL keep every EVIDENCE_CONTRACT rule semantically present after any wording reduction.
+4. THE prompt builder SHALL keep the verbatim diff excerpts and commit messages that the verifier needs to check quotes, SHAs and numbers.
+5. THE engine SHALL compute the Question_Class and Evidence_Budget deterministically and SHALL make no additional LLM call to do so.
+6. WHERE `LLM_MAX_OUTPUT_TOKENS` is set to a positive integer, THE engine SHALL pass it as the completion limit on every provider call.
+7. WHEN `LLM_MAX_OUTPUT_TOKENS` is unset, THE engine SHALL send no completion limit, as before.
+8. WHERE `LLM_REASONING_EFFORT` is set to `low`, `medium` or `high`, THE engine SHALL pass `reasoning_effort` on Groq calls only.
+9. IF `LLM_REASONING_EFFORT` holds any other value, THEN THE Settings SHALL fail validation with a message that names the variable and no secret.
+10. THE Phase 9 work SHALL change the default of `LLM_REASONING_EFFORT` or `LLM_MAX_OUTPUT_TOKENS` only when the before and after measurement shows no loss in citation precision, citation recall, fact recall or refusal accuracy.
+11. THE Phase 9 work SHALL target a 35 to 50 percent reduction in prompt tokens on simple questions and SHALL report the actual figure, including a smaller one.
+12. THE Phase 9 work SHALL leave the retrieval architecture, the Documented, Inferred and Unknown distinctions, per-repo isolation, redaction, `questions.json` and `scoring.py` unchanged.
+
+### Requirement 52: Quota-Aware Handling
+
+**User Story:** As a user, I want the app to avoid calls that are known to fail on the token quota, so that I get an answer or a clear retry time.
+
+#### Acceptance Criteria
+
+1. THE engine SHALL read the Groq `x-ratelimit-limit-tokens`, `x-ratelimit-remaining-tokens` and `x-ratelimit-reset-tokens` headers from successful responses, using the SDK raw-response interface.
+2. THE Quota_Tracker SHALL store the latest remaining tokens and reset time per provider under the `ProviderHealth` lock.
+3. WHEN the Quota_Tracker holds a window that has not reset, THE Preflight_Check SHALL compare the Token_Approximation of the prompt plus the expected completion with the remaining tokens.
+4. IF the estimate exceeds the remaining tokens and the reset is at most 10 seconds away, THEN THE engine SHALL wait until the reset, bounded at 10 seconds, and SHALL then call the provider.
+5. IF the estimate exceeds the remaining tokens and the reset is more than 10 seconds away, THEN THE engine SHALL route to the fallback when it is ready, and otherwise SHALL return a 429 with `Retry-After` set to the remaining reset time.
+6. WHEN a provider returns a 429 with a reset hint of 0, THE ProviderHealth SHALL record a cooldown of 1 second with kind `rate_limited`.
+7. WHEN both providers fail and the last recorded failure kind of either is `rate_limited` or `quota_exhausted`, THE engine SHALL return status 429 with `Retry-After`.
+8. WHEN both providers fail and no recorded failure is a rate limit, THE engine SHALL return status 503 with `Retry-After`.
+9. IF both providers are unavailable, THEN THE engine SHALL return a recoverable error and SHALL not produce a fabricated answer.
+10. WHERE a header is missing or unparseable, THE Quota_Tracker SHALL leave its previous state unchanged and THE Preflight_Check SHALL allow the call.
+11. THE engine SHALL keep the bounded retry behaviour and the worst-case latency of about 2 x `LLM_TIMEOUT_S`, plus at most one wait of 10 seconds.
+12. THE Phase 9 work SHALL measure total latency for a primary failure followed by a fallback answer and SHALL report it.
+13. THE Phase 9 work SHALL make no frontend change for this requirement.
+
+### Requirement 53: Before and After Live Measurement
+
+**User Story:** As a maintainer, I want the same questions measured before and after, so that savings and quality are shown with evidence.
+
+#### Acceptance Criteria
+
+1. THE comparison SHALL run q01, q04, q07, q10, q13, q16, q19 and q22 with the Phase 9 engine and compare them with the Phase 8 results.
+2. THE comparison SHALL report prompt tokens per question, completion tokens per question and the total reduction.
+3. THE comparison SHALL report prompt tokens separately from completion tokens, because prompt tokens are deterministic and completion tokens are stochastic.
+4. THE comparison SHALL report citation precision, citation recall, fact recall, refusal accuracy, verified claims, dropped claims, p50 and p95 latency, and provider errors.
+5. WHERE quota allows, THE comparison SHALL repeat the run once and SHALL report the spread.
+6. WHERE quota allows, THE comparison SHALL ask three representative questions about the `pallets/itsdangerous` repository at `672971d` using a store cached outside `backend/chroma_data/`.
+7. THE comparison SHALL record skipped questions with the reason and SHALL report only observed numbers.
+8. THE comparison SHALL write results under `backend/tests/eval/results/phase9_*`.
+
+### Requirement 54: Sustained Live Session
+
+**User Story:** As a maintainer, I want a long live run through the real application, so that rate limits and failover are tested under realistic use.
+
+#### Acceptance Criteria
+
+1. THE Sustained_Session SHALL send at least 20 questions through the FastAPI application at `/rag/answer`, with one persistent `shared_health()` instance and no cooldown reset.
+2. THE Sustained_Session SHALL include typed simple questions, multi-commit questions and evidence-insufficient questions.
+3. THE Sustained_Session SHALL space most questions 10 to 30 seconds apart and SHALL include one burst of 5 consecutive questions.
+4. WHERE ffmpeg or an equivalent converter is available, THE Sustained_Session SHALL synthesise question audio with edge-tts, convert it to a format `/audio/stt` accepts and SHALL send at least 3 voice questions.
+5. IF no converter is available or the audio is rejected, THEN THE Sustained_Session SHALL document that voice input was limited and SHALL not claim voice coverage.
+6. WHERE the diagnosis established a working fallback, THE Sustained_Session SHALL force a primary 429 with local fault injection and SHALL verify that the real fallback returns an answer that passes the Evidence_Verifier.
+7. IF no working fallback exists, THEN THE Sustained_Session SHALL report the forced failover as blocked.
+8. THE Sustained_Session SHALL plan a token budget before it starts and SHALL stop rather than exhaust the quota.
+9. THE Sustained_Session SHALL report success rate, tokens, routing per provider, latency, recovery after errors and every error.
+10. THE Sustained_Session SHALL write `backend/tests/eval/results/phase9_sustained_session.md` and `phase9_sustained_session.json`, and SHALL not read or write `backend/chroma_data/`.
+
+### Requirement 55: Documentation and Release Verification
+
+**User Story:** As a maintainer, I want accurate documentation and a verified final state, so that I can decide whether to release on measured evidence.
+
+#### Acceptance Criteria
+
+1. THE README SHALL document `LLM_FALLBACK_API_STYLE`, `LLM_MAX_OUTPUT_TOKENS` and `LLM_REASONING_EFFORT`, the quota-aware behaviour and the measured results, and SHALL state which Phase 9 checks need network access.
+2. THE `.env.example` file SHALL list the new variable names without values.
+3. THE steering files and `SUBMISSION.md` SHALL record the Phase 9 results, the Gemini outcome and the limits of the live runs.
+4. WHEN Phase 9 changes are complete, THE Phase 9 work SHALL run the full `pytest` suite, `npm test -- --run` and `npm run build`, and SHALL record exact counts against the Phase8_Baseline.
+5. IF a test that passed in the Phase8_Baseline fails, THEN THE Phase 9 work SHALL investigate it and SHALL fix every regression it reproduces.
+6. THE Phase 9 work SHALL make no unrelated frontend change.
+7. WHEN the checks pass, THE Phase 9 work SHALL commit locally with a descriptive message and SHALL not run `git push`.
+8. THE final report SHALL contain these ten sections: Gemini and Groq causes; native versus OpenAI-compatible results; a working configuration; the token breakdown; the optimisations with code references; before and after metrics; the sustained session; live forced failover; limitations and regression results; and a release recommendation based on measured evidence.
+9. THE Phase 9 work SHALL leave `backend/chroma_data/` untouched and SHALL not change any route, response field, header, env var name or `repo_id` logic.
+
+### Requirement 56: Preflight and Fallback-Health Correctness
+
+**User Story:** As a maintainer, I want the quota preflight to estimate the token window correctly and to route only to a healthy fallback, so that answerable questions are not rejected or sent to a failing provider.
+
+The task 58 sustained session showed three defects: a stale token window, routing to a fallback that was failing, and rejection on an approximate estimate. In this requirement, Refilled_Remaining is the estimated token count available at time t, Shortfall_Margin is 15 percent of Refilled_Remaining, and Failure_Streak is the count of consecutive transient failures of one provider since its last success. The Preflight_Check, Provider_Health and Engine are the existing components.
+
+#### Acceptance Criteria
+
+1. WHEN Provider_Health holds a token limit, a remaining count, a reset duration and an update time for a provider, THE Provider_Health SHALL compute Refilled_Remaining as `min(limit, remaining + (limit - remaining) * elapsed / reset_total)` using the injectable clock.
+2. IF the token limit of a provider is unknown, THEN THE Provider_Health SHALL return the last observed remaining count as Refilled_Remaining.
+3. WHILE the primary provider is not in a 429 cooldown, WHEN the estimated request tokens exceed Refilled_Remaining by no more than the Shortfall_Margin, THE Preflight_Check SHALL decide `call`.
+4. IF the primary provider is in a 429 cooldown, THEN THE Preflight_Check SHALL skip the primary provider.
+5. WHILE the primary provider is not in a 429 cooldown, IF the estimated request tokens exceed Refilled_Remaining by more than the Shortfall_Margin, THEN THE Preflight_Check SHALL skip or reject the primary provider.
+6. WHEN the Preflight_Check decides `call`, THE Engine SHALL call the primary provider and SHALL let a provider 429 set the cooldown.
+7. THE Preflight_Check SHALL treat the fallback provider as ready only WHILE the fallback is configured, is not in cooldown and has a Failure_Streak of zero.
+8. WHEN a provider has a transient failure, THE Provider_Health SHALL increment the Failure_Streak of that provider and SHALL set its cooldown to the escalated value of 30, 60, 120, 240 and then 600 seconds, capped at 600 seconds.
+9. IF a provider sends a Retry-After value longer than the escalated cooldown, THEN THE Provider_Health SHALL use the Retry-After value.
+10. WHEN a provider call succeeds, THE Provider_Health SHALL reset the Failure_Streak of that provider to zero.
+11. WHEN several threads record failures and successes, THE Provider_Health SHALL keep each provider's Failure_Streak and cooldown equal to the result of that provider's own calls in order.
+12. WHILE the primary provider is not in a 429 cooldown and the fallback provider is not ready, WHEN the Preflight_Check would skip the primary provider and the refilled reset time is 20 seconds or less, THE Engine SHALL wait once for that time using a non-blocking sleep and SHALL then call the primary provider.
+13. IF the refilled reset time is more than 20 seconds and the fallback provider is not ready, THEN THE Engine SHALL call the primary provider without waiting.
+14. WHEN the Preflight_Check decides, THE Engine SHALL log one sanitized telemetry line with the decision (`call`, `wait`, `fallback` or `reject`), the reason and the fallback Failure_Streak, and SHALL omit keys, URLs, prompts and commit text.
+15. THE Phase 9 work SHALL keep every existing test passing and SHALL change a task 56 test only where the old behaviour was the defect, with each change documented in the test file.
+16. THE Phase 9 work SHALL cover refill math, the margin rule, unhealthy-fallback exclusion, breaker escalation with its cap and reset, the bounded wait and a mocked replay of the task 58 failure sequence with deterministic tests that use no network.
+17. FOR ALL elapsed times t1 less than or equal to t2, THE Provider_Health SHALL return a Refilled_Remaining at t2 greater than or equal to the value at t1, and no greater than the limit.
+18. WHEN the mocked task 58 failure sequence is replayed against the corrected Preflight_Check, THE Engine SHALL call the primary provider and SHALL return an answer for the questions that failed through the stale window, the unhealthy fallback or the approximate rejection.
+19. WHEN the sustained session is re-run after the fix, THE session SHALL record results in `phase9_sustained_session_after.md` and `.json`, SHALL keep the earlier result files and SHALL compare success rate, errors by cause, routing, tokens, latency, burst behaviour and recovery.
+20. IF a daily-limit 429 occurs during the re-run, THEN THE session SHALL stop and SHALL report the partial results.
+21. WHERE quota allows, THE session SHALL also run once with the fallback disabled in a process-local settings copy, and IF quota does not allow, THEN THE session SHALL record that this run was skipped and why.
+
+### Requirement 57: Rate-Limit Hints Override Breaker Escalation
+
+**User Story:** As a maintainer, I want a provider's explicit rate-limit reset hint to set the cooldown, so that a healthy primary provider is not refused because of breaker escalation.
+
+The task 61 re-run showed a 429 with an injected Retry-After of 1 s on the second consecutive primary failure becoming a 60 s primary cooldown. With the fallback failing at the same time (streak 4, 240 s), 4 answerable questions were refused locally in about 0.55 s while Groq was healthy. A provider-sent reset hint on a rate limit is authoritative. In this requirement, Reset_Hint is a `Retry-After` or `x-ratelimit-reset-*` value sent by a provider, and Provider_Health is the existing component in `backend/rag/provider_health.py`.
+
+#### Acceptance Criteria
+
+1. WHEN a provider failure is a rate limit (429 `rate_limited`) with a Reset_Hint, THE Provider_Health SHALL set the cooldown equal to the Reset_Hint within the existing short-throttle and quota caps, SHALL apply no Failure_Streak escalation to that cooldown, and SHALL still record the Failure_Streak for telemetry.
+2. WHEN a provider failure is `unavailable` (503), `timeout` or `connection`, or is a 429 without a usable Reset_Hint, THE Provider_Health SHALL apply the Failure_Streak escalation.
+3. THE Provider_Health SHALL keep the quota-exhausted classification and caps unchanged.
+4. THE Phase 9 work SHALL keep every existing test passing and SHALL change a task 60 test only where that test encoded escalation over an explicit 429 Reset_Hint, with each change and its reason documented in the test file.
+5. THE Phase 9 work SHALL cover the following with deterministic tests that use no network: a 429 with Retry-After 1 on a streak of 2 or more gives a 1 s cooldown; a 503 streak still escalates; and a mocked replay of the task 61 sequence (an injected 429 with a 1 s hint, then the next question after 2 s) calls Groq and returns an answer while the fallback is in a long cooldown.
+6. FOR ALL rate-limited failures with Reset_Hint h and any Failure_Streak, THE Provider_Health SHALL set a cooldown equal to clamp(h) (a hypothesis property test).
+7. WHEN the Groq-only sustained session runs, THE session SHALL use `run_sustained_session.py` with `--no-fallback`, seed 20240601 and the same 21-question plan, with one persistent `shared_health()` and no resets, SHALL keep the injected 429 on the 2 forced-failover questions, SHALL expect a clean 429 with Retry-After on each of them and recovery on the next question, and SHALL tag the run `phase9_sustained_session_nofallback`.
+8. IF a daily-limit 429 (TPD) occurs during the Groq-only session, THEN THE session SHALL stop immediately and report the partial results, and THE session SHALL not intentionally exhaust the quota.
+9. IF the remaining token budget is uncertain, THEN THE session SHALL apply the existing budget stop of the runner.
+10. WHEN the Groq-only session finishes, THE session SHALL append to `results/phase9_sustained_compare.md` a comparison of the three sessions (before the fix, after task 60, and Groq-only after task 62) covering success rate, errors by cause, routing, tokens, latency, burst behaviour and recovery.
+
+### Requirement 58: Rate-Limit Hint Selection and Classification
+
+**User Story:** As a maintainer, I want the cooldown for a 429 to come from the limit that was actually hit, so that a short throttle does not block a healthy provider for many minutes.
+
+The task 63 live run (`results/phase9_sustained_session_nofallback.md`) received a tokens-per-minute 429 ("Limit 8000, Used 3481, Requested 6144, retry in 12.2s") with no daily-limit text. `extract_hint()` in `backend/rag/provider_health.py` returned the largest of `retry-after`, `x-ratelimit-reset-requests` and `x-ratelimit-reset-tokens`, and `classify()` labelled the 429 `quota_exhausted` because that hint exceeded 120 s. The result was a 1,296 s cooldown for a 12 s throttle. In this requirement, Short_Throttle_Cap is the existing 120 s cap, and Selected_Hint is the value chosen under criterion 1.
+
+#### Acceptance Criteria
+
+1. WHEN a provider returns a 429, THE Provider_Health SHALL choose the Selected_Hint in this order: (a) `retry-after`, when present and parseable; (b) otherwise the reset header of the exhausted dimension, which is the tokens dimension when `x-ratelimit-remaining-tokens` is 0, is below the request's need, or the error message names tokens, and the requests dimension when `x-ratelimit-remaining-requests` is 0 or the message names requests; (c) otherwise a "try again in Xs" duration parsed from the error message; (d) otherwise the smallest available reset header.
+2. THE Provider_Health SHALL NOT take the maximum across unrelated rate-limit buckets when choosing the Selected_Hint.
+3. THE Provider_Health SHALL classify a 429 as `quota_exhausted` only WHEN the error message names a daily limit (TPD, RPD, "per day" or daily) or the Selected_Hint exceeds the Short_Throttle_Cap, and SHALL otherwise classify it as `rate_limited`.
+4. WHEN `extract_hint` is used for a non-429 failure, THE Provider_Health SHALL keep the existing Retry-After behaviour, and THE Phase 9 work SHALL keep every existing test passing and SHALL change a test only where it encoded the maximum across buckets, with each change and its reason documented in the test file.
+5. THE Phase 9 work SHALL cover the following with deterministic tests that use no network: a replay of the q20 headers and message (a tokens-per-minute 429 with a `retry-after` of about 12 to 13 s and a long `x-ratelimit-reset-requests`) classifies as `rate_limited` with a cooldown of about 12 to 13 s; a TPD message gives `quota_exhausted`; a case with only a long `x-ratelimit-reset-requests` and `x-ratelimit-remaining-requests` 0 gives the quota classification or the long hint, as designed; and message parsing of "try again in 12.2s" and "try again in 1m30.5s".
+6. FOR ALL 429 responses with a parseable `retry-after` r, THE Provider_Health SHALL choose a Selected_Hint no larger than r (a hypothesis property test).
+7. WHEN the sustained-session runner evaluates a 429, THE runner SHALL stop only WHEN the error message names a daily limit, and SHALL treat a tokens-per-minute 429 as a recoverable throttle, with an offline test covering both cases.
+8. THE Phase 9 work SHALL investigate offline, using only the existing recorded data and no new live call, why Groq's "Requested 6144" exceeds the engine's estimate of about 3.4K prompt tokens plus 1,200 expected completion tokens, and SHALL document the finding.
+9. IF the recorded data supports the finding that Groq reserves the model's default maximum completion when `max_completion_tokens` is unset, THEN THE Phase 9 work SHALL recommend setting `LLM_MAX_OUTPUT_TOKENS` so the TPM reservation matches real usage, and SHALL change no default without that evidence.

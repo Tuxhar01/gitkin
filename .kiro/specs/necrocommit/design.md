@@ -1263,3 +1263,334 @@ For any secondary text colour token in the stylesheet, its contrast ratio agains
 - Frontend example tests: Logo colours and no filter, "Built with Kiro", starter questions calling `askTyped`, the Details toggle `aria-expanded`, sticky row presence, reduced-motion rule present, STT failure with typed input, TTS failure with text shown.
 - Manual UI verification is limited because dev servers cannot run in this shell. Automated DOM, accessibility and contrast checks stand in for it, and the report says so.
 - Live checks run once, sequentially, within quota, and are reported separately from the automated suites.
+
+## Phase 9: Critical Inference Reliability & Token Efficiency
+
+### Overview (Phase 9)
+
+Phase 9 answers three measured problems from Phase 8: Gemini chat calls failed with 503, timeouts or 404 while model discovery succeeded; Groq calls cost about 4,475 tokens per fixture question and about 5,680 per real-repo question, which hit the 8000 TPM limit once; and a 429 with a reset hint of 0 was reported as 503. It adds no feature, UI change or route change. Retrieval, the Evidence_Contract, the verifier, per-repo isolation, redaction, `questions.json` and `scoring.py` stay as they are.
+
+Order of work: diagnose Gemini and profile tokens first (both read-only against the product code, different providers), then the adapter or blocker record, then token optimisation, then quota handling, then live measurement, then the sustained session. Tasks 55 and 56 both edit `engine.py` and `provider_health.py`, so they run in separate waves.
+
+### Gemini diagnosis
+
+`backend/tools/diagnose_gemini.py` is a manual script, never imported or collected by pytest, in the style of `validate_fallback.py`.
+
+- Settings: it reads `Settings` for the key, base URL and model. It never writes `.env`.
+- Checks, in order, with one shared call counter capped at 15: (1) compat `models.list()`; (2) one minimal compat chat call; (3) native `GET /v1beta/models`; (4) one minimal native `POST /v1beta/models/{model}:generateContent`; (5) one native call with `generationConfig.responseMimeType=application/json` and, if the model accepts it, a small `responseSchema`.
+- Model choice: native discovery returns `supportedGenerationMethods`. Only ids with `generateContent` are candidates, with the `models/` prefix stripped. The configured model is tried first when listed, then at most one alternative from discovery.
+- Key handling: native requests use `httpx` with the `x-goog-api-key` header. The compat check uses the SDK `Authorization` header. A `sanitize` function removes the key value and any `key=` query text from every string before it is stored or printed. URLs are never printed with a query.
+- Backoff: a transient result (429, 503, timeout) is retried at most twice with delays of 2 s and 6 s, inside the call cap. Non-transient results are not retried.
+- Classification table, from HTTP status and `error.status`:
+
+| Observation | Category |
+|---|---|
+| 404 or `NOT_FOUND` on a listed model | model unavailable |
+| 404 on the path | unsupported endpoint |
+| 400 or `INVALID_ARGUMENT` on schema or config fields | parameter incompatibility |
+| 400 on the model or base URL | invalid config |
+| 429 or `RESOURCE_EXHAUSTED` | quota exhausted |
+| 403 or `PERMISSION_DENIED`, 400 `FAILED_PRECONDITION` | account or billing restriction |
+| 503 or `UNAVAILABLE` | provider overload |
+| Timeout or connection error | network timeout |
+
+- Output: `results/phase9_gemini_diagnosis.md` with one row per call: check, model id, HTTP status, sanitized error status, category, latency. A closing section states one of two outcomes: native works and compat does not; or no working path.
+- No paid calls: only the key already configured is used, and no billing endpoint is touched.
+
+### Native Gemini adapter
+
+Built only if the diagnosis shows the native generate call returns text and the compat call does not. If not, the task records the blocker instead and the adapter is not written.
+
+- Setting: `LLM_FALLBACK_API_STYLE` (`openai` default, `gemini_native`). It is read by `config.py` as an optional field with a validator that rejects other values. With the style unset or `openai`, no code path changes.
+- Module: `backend/rag/gemini_native.py` with a `NativeGeminiClient` exposing the same call surface the engine uses (`_call_provider(client, model, messages)` receives it as `client`). The engine chooses the client class when it builds the fallback.
+- Conversion: system-role messages join into `systemInstruction.parts[].text`; user and assistant messages map to `contents` with roles `user` and `model`. JSON mode maps to `generationConfig.responseMimeType=application/json`. `LLM_MAX_OUTPUT_TOKENS`, when set, maps to `maxOutputTokens`. The reply text comes from `candidates[0].content.parts[].text` and is returned as the same string the engine's parser reads.
+- Auth: header `x-goog-api-key` only. No query key.
+- Errors: HTTP statuses and `error.status` map to the kinds `ProviderHealth.classify` uses. The adapter raises a small exception carrying `status_code`, `headers` and a sanitized message, so `classify` and `extract_hint` work without a second code path. A `Retry-After` header and `RetryInfo.retryDelay` in error details feed the hint.
+- Verification: the output goes through the same `_complete` return path and `contract.verify`. A blocked or empty candidate (`finishReason` other than `STOP`, or no text) is a malformed reply, handled as in Phase 8.
+- Telemetry: the same `llm_call` line, with the provider role `fallback`. No new fields.
+
+If the diagnosis shows no working path, the fallback stays disabled unless the owner configures it, and the README and `SUBMISSION.md` say the fallback is unverified.
+
+### Token profiling
+
+`backend/tests/eval/profile_tokens.py` is a manual script. It has an offline mode and a live-usage mode.
+
+- Offline: for each of the eight questions it builds the exact messages through `engine._build_prompt` with the fixture retrieval result, with no network call. It splits the text into system instruction (persona plus `EVIDENCE_CONTRACT`), commit metadata (SHA, author, date, subject fields), diff and evidence text (bodies and chunks), and duplicate text. Duplicate text is the part of a chunk already present in another chunk (shared lines found by exact line match) or in a commit's own text.
+- Counting: `Token_Approximation` uses `tiktoken` `o200k_base` if importable, otherwise characters divided by 4. The report names the method and says the counts are approximate.
+- Live totals: first it reads `phase8_provider_primary.json` and reuses any recorded `usage`, and notes that it did. For missing fields it makes at most one live call per question and reads `usage.prompt_tokens`, `usage.completion_tokens` and `usage.completion_tokens_details.reasoning_tokens` when present. A call that the engine retried in plain text counts as a retry in the report.
+- JSON overhead: the measured completion tokens minus the tokens of the answer text and quote text, reported as a rough share.
+- Output: `results/phase9_token_profile.md` and `.json`, with a ranked contributor table.
+
+### Token optimisation
+
+Each change below is a candidate. The task implements only those the profile supports and records the ones it skips.
+
+- Dedupe: a pure function in `backend/rag/prompt_budget.py` removes chunk text that overlaps another chunk or repeats text of a retrieved commit. It keeps the first occurrence in retrieval order and keeps the chunk's SHA and path so citations still resolve.
+- Metadata: commit metadata is written once per commit, not repeated in each chunk header, when the profile shows repetition.
+- Instruction wording: `EVIDENCE_CONTRACT` and the persona text are shortened by wording only. A test lists the eleven rules and asserts that a key phrase for each remains, so the rules stay semantically present.
+- Question_Class: `classify_question(question, retrieval)` returns `simple` or `multi_commit` from three deterministic signals: existing history-question detection, identifier hits (a SHA or file path in the question), and the retrieval score spread (top score minus the tenth score). No LLM call.
+- Evidence_Budget: `simple` questions get fewer commits and chunks than `multi_commit` ones. The budget limits count, never truncates a quote's source text, and keeps at least the top-ranked commit and its supporting diff excerpt. The numbers are set from the profile and live in constants with names, so tests can assert them.
+- `LLM_MAX_OUTPUT_TOKENS`: optional positive integer, default unset. Decision: unset keeps today's behaviour, because a limit that cuts a JSON reply would fail parsing in existing tests and in live answers. The task may recommend a value from the measured completion maximum plus a margin, and changes the default only if the live comparison shows no quality loss.
+- `LLM_REASONING_EFFORT`: optional `low`, `medium` or `high`, default unset. It is sent as `reasoning_effort` only to the Groq client, because gpt-oss models on Groq accept it and the fallback may not. It is changed from unset only if measurement shows lower reasoning tokens with equal quality. The call is gated by provider role, so the Native_Adapter and a compat fallback never see it.
+- Redundant calls: the plain-text retry after a JSON-mode 400 stays, but a provider that returned a 400 for JSON mode is remembered in a process-level flag, so later calls skip the JSON attempt. This is applied only if the profile shows retry calls.
+- Target: 35 to 50 percent fewer prompt tokens on `simple` questions. The result is reported as measured even if it is lower, and quality takes priority.
+
+### Quota-aware handling
+
+```mermaid
+flowchart TD
+    A[_complete] --> B[estimate prompt + expected completion]
+    B --> C{Quota_Tracker window known and estimate > remaining?}
+    C -->|no| D[call provider via raw response]
+    C -->|yes, reset <= 10 s| W[wait up to 10 s, then call]
+    C -->|yes, reset > 10 s, fallback ready| F[route to fallback]
+    C -->|yes, reset > 10 s, no fallback| E[429 with Retry-After]
+    D -->|ok| H[update Quota_Tracker from headers]
+    D -->|429| R[record_failure, failover]
+```
+
+- Raw headers: the Groq client call uses `client.chat.completions.with_raw_response.create(...)`, then `.parse()` for the completion and `.headers` for the tracker. The same code path serves the stub clients in tests through a small wrapper that falls back to a plain call when the stub has no `with_raw_response`.
+- Quota_Tracker: `ProviderHealth.update_quota(role, limit, remaining, reset_seconds)` stores the values and an absolute reset time on the injected clock under the existing lock. `quota_remaining(role)` returns the remaining tokens, or `None` when the window has passed or was never seen. Header parsing reuses `parse_reset_duration`. A missing or unparseable header leaves the state unchanged.
+- Preflight_Check: `estimate = approx_tokens(prompt) + expected_completion`, where `expected_completion` is `LLM_MAX_OUTPUT_TOKENS` when set and otherwise a named constant derived from the Phase 9 profile. The check blocks only when the tracker holds a live window and the estimate exceeds the remaining tokens. With no window, the call goes ahead.
+- Wait: at most one wait per request, at most 10 s, taken with an injectable sleep so tests do not wait. After the wait the tracker window is cleared and the call proceeds.
+- Zero-hint fix: `record_failure` treats a `rate_limited` failure with a hint of 0 as a 1 s cooldown, so `remaining` is positive and the kind is recorded. The class also keeps `last_failure_kind(role)`. When both providers fail, `_raise_final` returns 429 if either last kind is `rate_limited` or `quota_exhausted`, and 503 otherwise, with the soonest Retry-After. Property 20 gains no new case because the 1 s floor applies only to a hint of exactly 0.
+- Bounds: no SDK retries are added. The worst case stays about 2 x `LLM_TIMEOUT_S` plus one bounded 10 s wait.
+- Both providers unavailable: the engine returns the recoverable error and never builds an answer. The frontend already keeps the conversation, so no frontend change is made; existing frontend tests cover it.
+- Latency measurement: the live task times a request where the primary fails by local injection and the fallback answers, and reports total latency.
+
+### Evaluation and live-run design
+
+- Before and after: `run_provider_compare.py` is reused with the Phase 9 engine on the eight questions, and its output is compared with `phase8_provider_primary.json`. Prompt tokens come from `usage.prompt_tokens` and are compared separately from completion tokens. An optional second run reports the spread. Three itsdangerous questions reuse a store built once in a temporary directory outside `backend/chroma_data/` and kept between tasks, so the 8 minute ingest is paid once.
+- Sustained session: `backend/tests/eval/run_sustained_session.py` uses the FastAPI `TestClient` against the real app, creating one `shared_health()` and never resetting it. A plan lists question order, class, gap in seconds and expected tokens, and the script stops when the planned token budget is spent. The mix has typed simple, multi-commit and insufficient-evidence questions, a burst of 5, and voice questions.
+- Voice: the script synthesises audio with `edge_tts.Communicate`, then converts with `ffmpeg` to webm if `ffmpeg` is on the path. `/audio/stt` checks the EBML magic bytes in `_read_webm`, so unconverted mp3 is rejected. If no converter exists, the script records voice as limited and does not claim coverage.
+- Forced failover: a local fault injector wraps the primary client to raise a 429 with `Retry-After`, then the real configured fallback answers and the verifier runs. If the diagnosis found no working fallback, this step is recorded as blocked.
+- Output: `results/phase9_sustained_session.md` and `.json`, with success rate, tokens, routing per provider, latency, recovery and every error.
+
+### Correctness Properties (Phase 9)
+
+*A property is a characteristic or behavior that should hold true across all valid executions of a system-essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
+
+Property-based testing applies to the pure logic: the status classifier, key sanitizer, message conversion, evidence dedupe, question classification, header parsing and the preflight decision. It does not apply to the live runs, the diagnosis calls or the documentation work, which use example tests, mocked tests and recorded measurements.
+
+### Property 25: Gemini failure classification is total
+
+For any HTTP status and any `error.status` string, the classifier returns exactly one of the eight defined categories.
+
+**Validates: Requirements 48.4**
+
+### Property 26: Secrets never appear in diagnosis output
+
+For any key string of at least 8 characters and any error text that contains it, the sanitized text does not contain the key and contains no `key=` query value.
+
+**Validates: Requirements 48.2, 48.7**
+
+### Property 27: Native message conversion preserves content
+
+For any list of system, user and assistant messages, conversion to `systemInstruction` and `contents` keeps every message text in order, places system text only in `systemInstruction`, and maps assistant to the role `model`.
+
+**Validates: Requirements 49.1**
+
+### Property 28: Native error mapping agrees with provider classification
+
+For any native HTTP status and `error.status` pair, the adapter's exception is classified by `ProviderHealth.classify` as the same kind as the equivalent OpenAI SDK error, and non-transient statuses are never classified as transient.
+
+**Validates: Requirements 49.5**
+
+### Property 29: Evidence dedupe preserves every distinct line and every citation key
+
+For any list of chunks, the deduped output contains every distinct non-empty line of the input at least once, contains no line more often than it appears in the input, never exceeds the input length in characters, and keeps every chunk SHA and path that had any text before dedupe.
+
+**Validates: Requirements 51.2, 51.4**
+
+### Property 30: Dedupe is idempotent
+
+For any list of chunks, applying the dedupe twice gives the same result as applying it once.
+
+**Validates: Requirements 51.2**
+
+### Property 31: Question classification and budget are deterministic and bounded
+
+For any question and retrieval result, `classify_question` returns the same class on repeated calls, makes no network call, and the Evidence_Budget for `simple` is no larger than for `multi_commit` and at least one commit.
+
+**Validates: Requirements 51.5**
+
+### Property 32: Prompt builder keeps the contract rules
+
+For any retrieval result and question, the system messages of the built prompt contain a key phrase for each of the eleven EVIDENCE_CONTRACT rules.
+
+**Validates: Requirements 51.3**
+
+### Property 33: Output limit and reasoning settings are applied only when set
+
+For any combination of `LLM_MAX_OUTPUT_TOKENS` (unset or a positive integer) and `LLM_REASONING_EFFORT` (unset or one of the three values), the Groq request carries a completion limit and `reasoning_effort` exactly when each is set, and the fallback request never carries `reasoning_effort`.
+
+**Validates: Requirements 51.6, 51.7, 51.8**
+
+### Property 34: Invalid reasoning effort is rejected
+
+For any string that is not `low`, `medium` or `high`, setting `LLM_REASONING_EFFORT` to it makes Settings validation fail with a message that names the variable and contains no secret.
+
+**Validates: Requirements 51.9**
+
+### Property 35: Quota header parsing round trip
+
+For any limit, remaining count not above the limit, and reset duration up to 24 hours, formatting the three headers and parsing them returns the same limit and remaining count and a reset within 0.01 seconds, and any missing or malformed header leaves the tracker state unchanged.
+
+**Validates: Requirements 52.1, 52.2, 52.10**
+
+### Property 36: Preflight decision is consistent with the tracker
+
+For any remaining token count, reset time, estimate, fallback readiness and clock value, the decision is `call` when no live window exists or the estimate fits, `wait` when it does not fit and the reset is at most 10 seconds away, `fallback` when it does not fit, the reset is later and the fallback is ready, and `reject` with `Retry-After` equal to the rounded-up reset otherwise.
+
+**Validates: Requirements 52.3, 52.4, 52.5, 52.10**
+
+### Property 37: Zero-hint rate limit is recorded and reported as 429
+
+For any role and any 429 failure with a hint of exactly 0, the recorded cooldown is 1 second, and when both providers then fail the final error has status 429 with a positive `Retry-After`.
+
+**Validates: Requirements 52.6, 52.7**
+
+### Property 38: Final error status follows the failure kinds
+
+For any pair of last failure kinds of the two providers, the final status is 429 when either is `rate_limited` or `quota_exhausted` and 503 otherwise, with `Retry-After` equal to the soonest remaining cooldown, and no answer text is produced.
+
+**Validates: Requirements 52.7, 52.8, 52.9**
+
+### Property 39: Concurrent quota updates stay consistent
+
+For any set of concurrent `update_quota` and `record_failure` calls on distinct roles, each role's final quota and cooldown equal the result of its own last call.
+
+**Validates: Requirements 52.2, 52.11**
+
+### Error Handling (Phase 9)
+
+- Diagnosis: a failed check is recorded with its category and the run continues to the next check. The call cap ends the run. No error text with a key is stored.
+- Adapter: any non-2xx native response becomes an exception with `status_code`, sanitized message and headers. A blocked or empty candidate is a malformed reply handled by the verifier and refusal path.
+- Preflight: a missing window never blocks. A wait is bounded at 10 s, and one wait per request.
+- Both providers failing: 429 or 503 per the last failure kinds, with the soonest `Retry-After`, and no answer.
+- Invalid `LLM_FALLBACK_API_STYLE` or `LLM_REASONING_EFFORT`: Settings validation names the variable. A non-positive `LLM_MAX_OUTPUT_TOKENS` fails validation the same way.
+- Live tasks: quota or provider errors are recorded as skipped or blocked with the reason, and the run stops when its token plan is spent.
+
+### Testing Strategy (Phase 9)
+
+- Property tests use `hypothesis` with `@settings(max_examples=100)`, one test per property, tagged `# Feature: necrocommit, Property <N>: <text>`. They cover Properties 25 to 39 with no network.
+- Example tests: Gemini diagnosis call cap and backoff with a mocked transport; native adapter request shape and a fixture reply; settings defaults (`LLM_FALLBACK_API_STYLE=openai`, no output limit, no reasoning effort); engine request shape unchanged when the new settings are unset; raw-response header reading with a stub; wait with an injected sleep; zero-hint cooldown; a test that `diagnose_gemini.py`, `profile_tokens.py` and `run_sustained_session.py` are not collected.
+- The existing 308 backend and 179 frontend tests must pass unchanged, and the one Phase 8 engine test that asserts a request shape is updated only if the shape intentionally changes.
+- Live checks are manual, sequential, within quota and reported apart from the automated suites. The release recommendation rests on the live results, with the mocked results listed separately.
+- Manual UI verification is limited because dev servers cannot run in this shell, and Phase 9 makes no UI change.
+
+### Addendum (Phase 9): Preflight Refill, Call-First Margin and Fallback Circuit Breaker
+
+The task 58 session (`phase9_sustained_session.md`) found three defects in the task 56 preflight. This addendum changes `backend/rag/provider_health.py` and `backend/rag/engine.py` only. No route, response field, header or env var name changes.
+
+- **Linear refill.** `provider_health` keeps the limit, remaining, reset duration and update time of each provider. A new read returns `min(limit, remaining + (limit - remaining) * elapsed / reset_total)` from the injectable clock. With no known limit it returns the snapshot. The value is monotone non-decreasing in time and bounded by the limit.
+- **Call-first margin.** The preflight skips or rejects the primary only when the primary is in a real 429 cooldown, or when the estimated request tokens exceed the refilled remaining by more than 15 percent. In every other case it decides `call`, and the provider's own 429 (fast, no tokens charged, authoritative reset) sets the cooldown.
+- **Fallback health.** The fallback is ready only if configured, not in cooldown and with a Failure_Streak of zero.
+- **Circuit breaker.** Each provider has a Failure_Streak under the existing lock. A transient failure sets the cooldown to 30, 60, 120, 240 then 600 seconds (cap), or to a longer provider Retry-After. A success resets the streak. Quota exhaustion keeps its existing cooldown rules.
+- **Bounded wait.** If the primary is only low on quota, the fallback is not ready and the refilled reset is 20 s or less, the engine waits once with `asyncio.sleep` and then calls the primary. If the reset is longer, it calls the primary at once.
+- **Telemetry.** The existing `llm_call` logging adds one `preflight` line with decision, reason and streak count. It contains no secrets.
+
+```mermaid
+flowchart TD
+    A[Request] --> B{Primary in 429 cooldown?}
+    B -- yes --> C{Fallback ready?}
+    C -- yes --> F[fallback]
+    C -- no --> R[reject with Retry-After]
+    B -- no --> D{Estimate over refilled remaining by more than 15 percent?}
+    D -- no --> K[call primary]
+    D -- yes --> E{Fallback ready?}
+    E -- yes --> F
+    E -- no --> G{Refilled reset 20 s or less?}
+    G -- yes --> W[wait once, then call primary]
+    G -- no --> K
+```
+
+#### Correctness Properties (Addendum)
+
+##### Property 40: Refilled remaining is monotone and bounded
+
+For any limit, remaining no greater than the limit, positive reset duration and times t1 less than or equal to t2, the refilled remaining at t2 is greater than or equal to the value at t1 and no greater than the limit.
+
+**Validates: Requirements 56.1, 56.17**
+
+##### Property 41: Breaker cooldown escalates, is capped and resets
+
+For any sequence of transient failures, successes and Retry-After hints on one provider, the cooldown after each failure equals the larger of the Retry-After hint and the escalation step for the current streak (30, 60, 120, 240, then 600 s cap), and a success resets the streak to zero.
+
+**Validates: Requirements 56.8, 56.9, 56.10**
+
+##### Property 42: Call-first margin rule
+
+For any estimate, limit, remaining and elapsed time with the primary not in a 429 cooldown, the preflight decides `call` whenever the estimate exceeds the refilled remaining by no more than 15 percent.
+
+**Validates: Requirements 56.3, 56.5**
+
+#### Error Handling (Addendum)
+
+- A provider 429 on a `call` decision sets the cooldown from its headers, and the engine then uses the fallback if ready, otherwise returns 429 with the soonest Retry-After.
+- A missing limit or reset never blocks. The preflight decides `call`.
+- The wait happens at most once per request and never exceeds 20 s.
+
+#### Testing Strategy (Addendum)
+
+- Property tests in `backend/tests/test_preflight_fix.py` with `hypothesis` and `@settings(max_examples=100)` for Properties 40 to 42, tagged `# Feature: necrocommit, Property <N>: <text>`.
+- Example tests: unhealthy-fallback exclusion, the bounded wait with an injected sleep, a threaded streak test and a mocked replay of the task 58 sequence (q03, q07, q10, q20, x03, q15) showing the primary is called and answers.
+- Task 56 tests change only where the old behaviour was the defect, each change documented in the test file.
+- The live re-run (task 61) is manual and reported apart from automated results.
+
+### Addendum (Phase 9, second): Rate-Limit Hints Override Breaker Escalation
+
+The task 61 re-run (`phase9_sustained_session_after.md`, `phase9_sustained_compare.md`) showed that the circuit breaker's `max(hint-based cooldown, step)` rule lengthens a cooldown past an explicit provider hint. A 429 with Retry-After 1 s on the second consecutive primary failure became a 60 s cooldown, and with the fallback in a 240 s cooldown, 4 answerable questions were refused locally while Groq was healthy. This addendum changes `backend/rag/provider_health.py` only. No route, response field, header or env var name changes.
+
+- **Hint is authoritative.** For a 429 `rate_limited` failure with a Reset_Hint (`Retry-After` or `x-ratelimit-reset-*`), the cooldown is the hint clamped to the existing short-throttle cap (120 s) or quota cap (3600 s). The escalation step is not applied. The Failure_Streak is still incremented for telemetry.
+- **Escalation scope.** Escalation (30, 60, 120, 240, 600 s cap) applies to `unavailable`, `timeout` and `connection` failures and to 429s with no usable hint.
+- **Unchanged.** Quota-exhausted classification and caps, the success reset, the fallback-ready check and the preflight in `engine.py`.
+
+#### Correctness Properties (Addendum 2)
+
+##### Property 43: Rate-limit hint sets the cooldown regardless of streak
+
+For any rate-limited failure with Reset_Hint h and any prior Failure_Streak, the resulting cooldown equals clamp(h) under the existing short-throttle and quota caps, and does not depend on the streak.
+
+**Validates: Requirements 57.1, 57.6**
+
+#### Error Handling (Addendum 2)
+
+- A 429 without a usable hint falls back to the escalation rule, so a provider that gives no guidance still backs off.
+- With no fallback configured, a 429 returns a clean 429 with Retry-After, and the next request after the hint expires calls Groq.
+
+#### Testing Strategy (Addendum 2)
+
+- Property 43 uses `hypothesis` with `@settings(max_examples=100)`, tagged `# Feature: necrocommit, Property 43: <text>`, in `backend/tests/test_preflight_fix.py` or `backend/tests/test_breaker_hint.py`.
+- Example tests: 429 with Retry-After 1 on streak 2 or more gives 1 s; a 503 streak still escalates; a mocked replay of the task 61 sequence calls Groq and answers while the fallback is in a long cooldown.
+- A task 60 test changes only where it encoded escalation over an explicit 429 hint, with the reason documented in the test file.
+- The Groq-only live run (task 63) is manual, runs alone, and is reported apart from automated results.
+
+### Addendum (Phase 9, third): Rate-Limit Hint Selection and Quota Classification
+
+The task 63 live run (`phase9_sustained_session_nofallback.md`) received a tokens-per-minute 429 ("Limit 8000, Used 3481, Requested 6144, retry in 12.2s") and set a 1,296 s cooldown. `extract_hint()` returned the largest of `retry-after`, `x-ratelimit-reset-requests` and `x-ratelimit-reset-tokens`. The request-bucket reset covers a different and much longer window. `classify()` then labelled the 429 `quota_exhausted` because the hint exceeded 120 s. This addendum changes `backend/rag/provider_health.py` and the stop rule in `backend/tests/eval/run_sustained_session.py`. No route, response field, header or env var name changes.
+
+- **Hint order for a 429.** (1) `retry-after` when parseable. (2) The reset header of the exhausted dimension: tokens when `x-ratelimit-remaining-tokens` is 0, is below the request's need, or the message names tokens; requests when `x-ratelimit-remaining-requests` is 0 or the message names requests. (3) A "try again in Xs" duration parsed from the message, covering forms such as `12.2s` and `1m30.5s`. (4) The smallest available reset header. The maximum across buckets is never used.
+- **Classification.** `quota_exhausted` only when the message names a daily limit (TPD, RPD, "per day", daily) or the selected hint exceeds the 120 s short-throttle cap. Otherwise `rate_limited`, and the task 62 rule applies (the hint sets the cooldown within the caps).
+- **Compatibility.** The Retry-After behaviour of `extract_hint` for non-429 failures stays the same. A test changes only where it encoded max-across-buckets, with the reason documented in the test file.
+- **Runner stop rule.** `run_sustained_session.py` stops only on a daily-limit message. A TPM 429 is a recoverable throttle.
+- **Offline investigation of "Requested 6144".** The engine estimates about 3.4K prompt tokens plus 1,200 expected completion. Groq reported 6144, which is higher. A candidate cause is that Groq reserves the model's default maximum completion when `max_completion_tokens` is unset. The check uses only recorded data (the results files and the sanitized `llm_call` lines). If the data supports it, the recommendation is to set `LLM_MAX_OUTPUT_TOKENS` so the TPM reservation matches real usage. If it does not, the finding is recorded as unexplained. No default changes without evidence.
+
+#### Correctness Properties (Addendum 3)
+
+##### Property 44: Selected hint never exceeds Retry-After
+
+For any 429 response with a parseable `retry-after` r and any `x-ratelimit-reset-*` values, remaining counts and message text, the selected hint is no larger than r.
+
+**Validates: Requirements 58.1, 58.2, 58.6**
+
+#### Error Handling (Addendum 3)
+
+- A 429 with no `retry-after`, no usable exhausted-dimension header and no message duration falls back to the smallest available reset header. With no hint at all, the existing 30 s default and the task 62 escalation rule apply.
+- A daily-limit message always yields `quota_exhausted`, whatever the hint.
+
+#### Testing Strategy (Addendum 3)
+
+- Property 44 uses `hypothesis` with `@settings(max_examples=100)`, tagged `# Feature: necrocommit, Property 44: <text>`, in `backend/tests/test_hint_selection.py`.
+- Example tests: the q20 replay gives `rate_limited` with a cooldown of about 12 to 13 s; a TPD message gives `quota_exhausted`; only a long reset-requests with remaining-requests 0 gives quota or the long hint as designed; message parsing of "try again in 12.2s" and "try again in 1m30.5s"; and an offline runner test that a TPM 429 does not stop the session while a daily-limit message does.
+- No live call is made. The "Requested 6144" investigation reads recorded files only.

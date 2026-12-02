@@ -1,4 +1,4 @@
-"""Tests for rag.provider_health. No network.
+﻿"""Tests for rag.provider_health. No network.
 
 # Validates: Requirements 34.1 - 34.13
 """
@@ -314,8 +314,12 @@ def test_property_22_concurrent_updates_consistent(primary_ops, fallback_ops):
         t.join()
 
     for role, ops in (("primary", primary_ops), ("fallback", fallback_ops)):
-        last = ops[-1]
-        expected = 0.0 if last is None else min(last, 120.0)
+        # Task 60 change: the old expectation was the last hint alone; the breaker escalated from the
+        # second consecutive failure. Task 62 change: every op here is a 429 with an explicit hint, which
+        # overrides escalation (Requirement 57.4), so the expectation is the last hint again.
+        expected = 0.0
+        for op in ops:
+            expected = 0.0 if op is None else min(op, 120.0)
         assert health.remaining(role) == pytest.approx(expected)
 
 
@@ -337,5 +341,6 @@ def test_many_threads_hammering_one_instance():
     for t in threads:
         t.join()
     # Threads 0 and 1 cleared their roles, but threads 2-7 may have re-failed them.
-    assert health.remaining("primary") in (0.0, 10.0)
-    assert health.remaining("fallback") in (0.0, 10.0)
+    # Task 60 change: the breaker escalates repeated failures, so the cooldown is 0 or any step up to the cap.
+    assert health.remaining("primary") in (0.0, 10.0, *ph.ESCALATION_STEPS_S)
+    assert health.remaining("fallback") in (0.0, 10.0, *ph.ESCALATION_STEPS_S)

@@ -23,7 +23,17 @@ Evidence files are in `backend/tests/eval/results/`.
 - Fallback-model recommendation: no tested model passed, so none is recommended yet. Re-run `python -m tools.validate_fallback --model <id>` when the provider recovers and set `LLM_FALLBACK_MODEL=<id>` in your own `backend/.env` only if it passes.
 - Unverified logo geometry: the G and K paths are the Phase 5 drawing recoloured. They were not checked against the approved artwork.
 - Dev servers were not run, so manual UI checks were replaced by automated DOM, accessibility and contrast tests.
-- Counts (final checkpoint): backend 308 passed, frontend 179 passed in 18 files; JS bundle 186.26 kB (59.21 kB gzip), CSS 33.48 kB (7.50 kB gzip).
+- Counts (Phase 8 checkpoint, superseded by the Phase 9 counts below): backend 308 passed, frontend 179 passed in 18 files.
+
+## Phase 9 results
+
+Evidence: `backend/tests/eval/results/phase9_*`. All live numbers are single samples on one machine and one day.
+
+- **Counts (final checkpoint):** backend 453 passed, frontend 179 passed in 18 files, `npm run build` passes (JS 186.26 kB, 59.21 kB gzip). The frontend was not changed.
+- **Gemini:** still not verified live. Roughly 30 or more calls across Phase 8 and 9 returned 503 UNAVAILABLE ("high demand") or timed out. Two isolated minimal calls returned 200 (`phase9_gemini_diagnosis.md`). No native adapter was built. The engine fails safely: circuit breaker, no fabricated answer, clean 429 or 503 with Retry-After.
+- **Tokens (8 questions, live Groq):** prompt tokens 30,567 to 22,648 (-25.9%). With `LLM_REASONING_EFFORT=low`, total tokens 35,797 to 24,733 (-30.9%). Quality, effort unset: precision 0.929, recall 0.929, fact recall 1.0. Low: 0.857, 0.75, 1.0. Phase 8: 0.857, 0.75, 0.964. The 35 to 50% simple-question target was not fully met on prompt tokens alone. Evidence: `phase9_before_after.md`.
+- **Sustained sessions (21-question plan, three runs):** 12/21 success before the fixes, 10/18 after task 60 (with Gemini failing), 14/18 Groq-only after task 62. Defects found and fixed: stale token window and routing to a failing fallback (task 60), breaker overriding a 1 s Retry-After (task 62), a per-minute 429 treated as a daily limit with a 1,296 s cooldown (task 64). Task 64 is verified by offline tests only; the live session was not re-run. Evidence: `phase9_sustained_compare.md`.
+- **Limits:** the forced failover has never succeeded live because Gemini never answered. The Groq-only run stopped at 18 of 21 questions because of the task 64 defect. One answerable question (q22) was refused by the verifier in two sessions and was not investigated. The "Requested 6144" token accounting is only partly explained (`phase9_quota_accounting.md`), so no `LLM_MAX_OUTPUT_TOKENS` value is recommended.
 
 ## Before you push: local key hygiene
 
@@ -33,6 +43,9 @@ These touch only your local `backend/.env`, which is never committed.
 - If `backend/.env` still names the Groq key `OPENAI_API_KEY`, rename it to `GROQ_API_KEY`. The old name still works, but `GROQ_API_KEY` is the documented one.
 - Remove the stale `TTS_API_KEY` line. edge-tts needs no key.
 - `LLM_FALLBACK_API_KEY`, `LLM_FALLBACK_BASE_URL` and `LLM_FALLBACK_MODEL` are optional. Set them only in `backend/.env`, and keep them out of git. `.env.example` holds blank names only.
+- **Recommended for release: leave all three `LLM_FALLBACK_*` blank (fallback disabled)** until `python -m tools.validate_fallback` passes. Check `backend/.env` for leftover fallback values before you demo.
+- Leave `LLM_MAX_OUTPUT_TOKENS` and `LLM_REASONING_EFFORT` blank unless you are short of Groq quota (see "Phase 9 results").
+- Env cleanup: remove temporary or experimental lines from `backend/.env`, and do not copy it anywhere that is committed.
 
 ## Final commands (PowerShell)
 

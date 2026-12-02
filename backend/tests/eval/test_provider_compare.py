@@ -182,3 +182,40 @@ def test_pacing_respects_tpm_budget(repo):
 
 async def _no_sleep(_s):
     return None
+
+
+def test_tag_flag_defaults_to_none():
+    assert rpc.parse_args([]).tag is None
+    assert rpc.parse_args(["--tag", "phase9_after_primary"]).tag == "phase9_after_primary"
+
+
+def test_meter_records_usage_on_the_raw_response_path():
+    """Phase 9 engines call ``with_raw_response.create``; the meter must still see usage and headers."""
+    import types
+
+    usage = types.SimpleNamespace(total_tokens=30, prompt_tokens=20, completion_tokens=10,
+                                  completion_tokens_details=types.SimpleNamespace(reasoning_tokens=4))
+    parsed = types.SimpleNamespace(usage=usage)
+
+    class Raw:
+        headers = {"x-ratelimit-remaining-tokens": "7000"}
+
+        def parse(self):
+            return parsed
+
+    async def raw_create(**_kw):
+        return Raw()
+
+    async def create(**_kw):
+        return parsed
+
+    client = types.SimpleNamespace(chat=types.SimpleNamespace(completions=types.SimpleNamespace(
+        create=create, with_raw_response=types.SimpleNamespace(create=raw_create))))
+    meter = rpc.Meter()
+    meter.wrap(client, "primary")
+    raw = asyncio.run(client.chat.completions.with_raw_response.create(model="m"))
+    assert raw.headers["x-ratelimit-remaining-tokens"] == "7000"
+    assert raw.parse() is parsed
+    assert meter.calls[-1] | {"latency_s": 0} == {"role": "primary", "latency_s": 0, "tokens": 30, "prompt_tokens": 20,
+                                                  "completion_tokens": 10, "reasoning_tokens": 4,
+                                                  "ratelimit_remaining_tokens": "7000"}

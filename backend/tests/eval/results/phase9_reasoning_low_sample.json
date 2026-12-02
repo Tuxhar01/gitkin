@@ -1,0 +1,62 @@
+[
+ {
+  "id": "q01",
+  "effort": "low",
+  "calls": [
+   {
+    "json_mode": true,
+    "plain_text_retry": false,
+    "prompt_tokens": 2519,
+    "completion_tokens": 179,
+    "total_tokens": 2698,
+    "reasoning_tokens": 59,
+    "cached_tokens": null,
+    "completion_tokens_details_keys": [
+     "reasoning_tokens"
+    ],
+    "latency_s": 1.111,
+    "finish_reason": "stop",
+    "reply_tokens": 111,
+    "parsed": true,
+    "string_value_tokens": 87,
+    "json_syntax_tokens": 24,
+    "json_syntax_pct": 21.6
+   }
+  ],
+  "error": null,
+  "status": "answered",
+  "cited": 1,
+  "dropped": 0,
+  "fallback": false
+ },
+ {
+  "id": "q04",
+  "effort": "low",
+  "calls": [
+   {
+    "json_mode": true,
+    "plain_text_retry": false,
+    "prompt_tokens": 3352,
+    "completion_tokens": 486,
+    "total_tokens": 3838,
+    "reasoning_tokens": 212,
+    "cached_tokens": null,
+    "completion_tokens_details_keys": [
+     "reasoning_tokens"
+    ],
+    "latency_s": 1.537,
+    "finish_reason": "stop",
+    "reply_tokens": 265,
+    "parsed": true,
+    "string_value_tokens": 198,
+    "json_syntax_tokens": 67,
+    "json_syntax_pct": 25.3
+   }
+  ],
+  "error": null,
+  "status": "answered",
+  "cited": 4,
+  "dropped": 0,
+  "fallback": false
+ }
+]

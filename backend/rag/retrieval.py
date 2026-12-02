@@ -156,6 +156,7 @@ class Retrieval:
     documents: dict[str, str] = field(default_factory=dict)
     focus: dict[str, list[str]] = field(default_factory=dict)   # sha -> matched hunk windows
     expanded: list[str] = field(default_factory=list)           # SHAs added by file expansion
+    scores: dict[str, float] = field(default_factory=dict)      # fused RRF score of the top ranked SHAs
 
 
 logger = logging.getLogger(__name__)
@@ -327,6 +328,7 @@ class Retriever:
             documents={s: self.docs.get(s, "") for s in selected},
             focus={s: [self.chunk_docs[c] for c in focus.get(s, [])[:MAX_FOCUS_CHUNKS]] for s in selected},
             expanded=expanded,
+            scores={s: fused[s] for s in ranked[:HISTORY_LIMIT] if s in fused},
         )
         self.last = result
         return result

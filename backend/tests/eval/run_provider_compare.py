@@ -33,6 +33,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import hashlib
+import inspect
 import json
 import logging
 import re
@@ -78,6 +79,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--failover", action="store_true",
                     help="forced-failover run: injected local 429 on the primary, real fallback answers")
     ap.add_argument("--report", action="store_true", help="merge the saved label runs into phase8_provider_compare")
+    ap.add_argument("--tag", default=None, help="write results/<tag>.json instead of phase8_provider_<label>.json")
     ns = ap.parse_args(argv)
     if ns.questions is None:
         ns.questions = FAILOVER_QUESTIONS if ns.failover else DEFAULT_QUESTIONS
@@ -113,6 +115,12 @@ class PrimaryStub:
         self.chat = types.SimpleNamespace(completions=types.SimpleNamespace(create=create))
 
 
+def _daily_limit(exc: BaseException) -> bool:
+    """True when the provider error message names a daily limit. The message itself is not stored (it carries an organization id)."""
+    from rag.provider_health import is_daily_limit_message
+    return is_daily_limit_message(str(getattr(exc, "message", "") or exc))
+
+
 class Meter:
     """Per-role usage of the provider calls made while answering one question."""
 
@@ -124,22 +132,58 @@ class Meter:
 
     def wrap(self, client, role: str):
         original = client.chat.completions.create
+        # Since Phase 9 the engine calls ``with_raw_response.create`` on the real SDK (to read the
+        # rate-limit headers). The SDK builds (and caches) that wrapper around ``create``; read it
+        # before ``create`` is patched so one provider call is recorded once, not twice.
+        raw_api = getattr(client.chat.completions, "with_raw_response", None)
+        raw_create = getattr(raw_api, "create", None)
 
         async def instrumented(**kw):
             t = time.perf_counter()
             try:
                 resp = await original(**kw)
             except Exception as exc:
-                self.calls.append({"role": role, "latency_s": time.perf_counter() - t, "error": type(exc).__name__})
+                self.calls.append({"role": role, "latency_s": time.perf_counter() - t, "error": type(exc).__name__, "daily_limit": _daily_limit(exc)})
                 raise
-            usage = getattr(resp, "usage", None)
-            self.calls.append({"role": role, "latency_s": time.perf_counter() - t,
-                               "tokens": getattr(usage, "total_tokens", None),
-                               "prompt_tokens": getattr(usage, "prompt_tokens", None),
-                               "completion_tokens": getattr(usage, "completion_tokens", None)})
+            self.calls.append({"role": role, "latency_s": time.perf_counter() - t, **usage_fields(resp)})
             return resp
 
         client.chat.completions.create = instrumented
+
+        if raw_create is None or not inspect.iscoroutinefunction(raw_create):
+            return
+        meter = self
+
+        async def instrumented_raw(**kw):
+            t = time.perf_counter()
+            try:
+                raw = await raw_create(**kw)
+            except Exception as exc:
+                meter.calls.append({"role": role, "latency_s": time.perf_counter() - t, "error": type(exc).__name__, "daily_limit": _daily_limit(exc)})
+                raise
+            latency = time.perf_counter() - t
+
+            class _Metered:
+                headers = raw.headers
+
+                @staticmethod
+                def parse():
+                    resp = raw.parse()
+                    meter.calls.append({"role": role, "latency_s": latency, **usage_fields(resp),
+                                        "ratelimit_remaining_tokens": raw.headers.get("x-ratelimit-remaining-tokens")})
+                    return resp
+
+            return _Metered()
+
+        raw_api.create = instrumented_raw
+
+
+def usage_fields(resp) -> dict:
+    usage = getattr(resp, "usage", None)
+    return {"tokens": getattr(usage, "total_tokens", None),
+            "prompt_tokens": getattr(usage, "prompt_tokens", None),
+            "completion_tokens": getattr(usage, "completion_tokens", None),
+            "reasoning_tokens": getattr(getattr(usage, "completion_tokens_details", None), "reasoning_tokens", None)}
 
 
 class Telemetry(logging.Handler):
@@ -258,6 +302,7 @@ async def ask_one(engine, q: dict, ctx, sha_by_key: dict, cap: PromptCapture, me
         row["tokens"] = last.get("tokens")
         row["prompt_tokens"] = last.get("prompt_tokens")
         row["completion_tokens"] = last.get("completion_tokens")
+        row["reasoning_tokens"] = last.get("reasoning_tokens")
         row["score"] = scoring.score_answer(q, resp.text, extract_citations(resp.text), retrieved, gold, ctx,
                                             resp.fallback)
     return row
@@ -379,7 +424,7 @@ def run_cli(ns: argparse.Namespace) -> None:
     try:
         _repos, col, sha_by_key, ctx, ingest, chunks = build_eval_store(tmp)
         out = asyncio.run(run_label(ns.label, questions, col, chunks, sha_by_key, ctx, ns.tpm_budget,
-                                    ns.max_tokens, RESULTS / f"phase8_provider_{ns.label}.partial.json"))
+                                    ns.max_tokens, RESULTS / ((ns.tag or f"phase8_provider_{ns.label}") + ".partial.json")))
         from config import CHAT_MODEL
         result = {
             "generated_at": _now(), "git_commit": _git_commit(), "label": ns.label,
@@ -390,7 +435,7 @@ def run_cli(ns: argparse.Namespace) -> None:
             "tokens_spent": out["tokens_spent"], "skipped": out["skipped"],
             "answers": summarize(out["rows"]), "questions": out["rows"],
         }
-        path = RESULTS / f"phase8_provider_{ns.label}.json"
+        path = RESULTS / (f"{ns.tag}.json" if ns.tag else f"phase8_provider_{ns.label}.json")
         path.write_text(json.dumps(result, indent=1, ensure_ascii=False), encoding="utf-8")
         print("wrote", path, flush=True)
     finally:

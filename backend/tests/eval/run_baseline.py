@@ -349,6 +349,13 @@ def run_probes(tmp: Path, repos) -> dict:
     }
     target = main.engine_for(beacon_id) if hasattr(main, "engine_for") else main._rag_engine
     real_client = target._client
+    # The probe injects an upstream failure into the primary only. A configured LLM fallback would make
+    # a real network call and turn the result into whatever that provider returns (Phase 9 saw 503 for
+    # an injected 429 that way), and a cooldown left by one probe would skip the primary in the next.
+    # So: no fallback, and a clean shared health state before every request.
+    real_fallback = (target._fallback_client, target._fallback_enabled)
+    target._fallback_client, target._fallback_enabled = None, False
+    from rag.provider_health import shared_health
     extra = {"repo_id": beacon_id} if hasattr(main, "engine_for") else {}
     ideal = {"429 RateLimitError": 429}
     webm = b"\x1a\x45\xdf\xa3" + b"\0" * 16
@@ -357,15 +364,19 @@ def run_probes(tmp: Path, repos) -> dict:
             raise _exc
         target._client = types.SimpleNamespace(
             chat=types.SimpleNamespace(completions=types.SimpleNamespace(create=boom)))
+        shared_health().reset()
         want = ideal.get(label, 503)
         record(f"rag/answer: upstream {label}",
                client.post("/rag/answer", json={"question": "Which database?", **extra}), want,
                "ideal is a sanitized 429 (rate limit) or 503")
+        shared_health().reset()
         with patch("audio.receiver.transcribe", new=AsyncMock(return_value="Which database?")):
             record(f"audio/transcribe: upstream {label}",
                    client.post("/audio/transcribe", data=extra, files={"file": ("a.webm", webm, "audio/webm")}),
                    want, "ideal is a sanitized 429 (rate limit) or 503")
     target._client = real_client
+    target._fallback_client, target._fallback_enabled = real_fallback
+    shared_health().reset()
     record("audio/transcribe: missing file", client.post("/audio/transcribe"), 422)
     record("rag/answer: missing question", client.post("/rag/answer", json={}), 422)
 

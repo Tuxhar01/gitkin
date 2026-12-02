@@ -530,15 +530,139 @@ Build NecroCommit incrementally: scaffold → config → ingestion → audio →
   - Verify each README claim against the code.
   - _Requirements: 41.2, 46.1, 46.2, 46.3, 46.4, 46.5, 46.6_
 
-- [-] 51. Final checkpoint - Phase 8 complete
+- [x] 51. Final checkpoint - Phase 8 complete
   - Run `pytest` from `backend/`, `npm test -- --run` and `npm run build` from `frontend/`, and record exact counts.
   - Commit locally with a descriptive message; do not run `git push`, change remotes or modify git config.
   - Prepare the ten-section final report data: implementation summary; files modified; provider failover test matrix with actual outcomes; before and after evaluation; regression counts; build status; manual UI and accessibility verification (limited, automated checks used); remaining defects and risks; git status and commits; GO, CONDITIONAL GO or NO-GO.
   - Ensure all tests pass, ask the user if questions arise.
   - _Requirements: 43.5, 47.1, 47.2, 47.3, 47.4, 47.5_
 
+## Phase 9: Critical Inference Reliability & Token Efficiency
+
+- [x] 52. Gemini diagnosis tool and one bounded live run
+  - Create `backend/tools/diagnose_gemini.py` as a manual script never collected by pytest: the five ordered checks, the 15-call cap with backoff, model ids taken only from native discovery with `generateContent`, header-only keys, a `sanitize` function, the eight-category classifier, and the report writer for `backend/tests/eval/results/phase9_gemini_diagnosis.md`.
+  - Write mocked tests for the classifier, key redaction, call-cap enforcement and the not-collected check, with no network.
+  - Run the tool once live with the configured key, make no paid calls, and end the report with one outcome: native works and compat does not, or no working path. Do not edit `backend/.env`.
+  - **Property 25: Gemini failure classification is total**
+  - **Property 26: Secrets never appear in diagnosis output**
+  - _Requirements: 48.1, 48.2, 48.3, 48.4, 48.5, 48.6, 48.7, 48.8_
+
+- [x] 53. Native Gemini adapter or documented blocker
+  - Depends on task 52. Either outcome completes this task.
+  - If the diagnosis shows native works and compat does not: add `LLM_FALLBACK_API_STYLE` (`openai` default, `gemini_native`) to `backend/config.py` with a validator, create `backend/rag/gemini_native.py` with message conversion, JSON mode, header-only key and error mapping, select it in `engine.py` for the fallback, and add `LLM_FALLBACK_API_STYLE` name to `.env.example`. Write mocked tests for request shape, a fixture reply, error mapping, default unchanged behaviour and verifier use.
+  - If no working Gemini path exists: write no adapter, record the blocker and the exact categories in the results file, keep the fallback disabled unless the owner configures it, and make `.env.example` comments and README text state that the fallback is unverified. Add a test that the engine with fallback unset makes no fallback call.
+  - Do not edit `backend/.env`.
+  - **Property 27: Native message conversion preserves content**
+  - **Property 28: Native error mapping agrees with provider classification**
+  - _Requirements: 49.1, 49.2, 49.3, 49.4, 49.5, 49.6, 49.7, 49.8, 49.9_
+
+- [x] 54. Token profiling: offline breakdown and live usage
+  - Create `backend/tests/eval/profile_tokens.py` as a manual script never collected by pytest: build the exact prompts for q01, q04, q07, q10, q13, q16, q19 and q22 offline through the engine prompt builder, count with the Token_Approximation, split into system instruction, commit metadata, diff and evidence, and duplicate text, and rank the contributors.
+  - Reuse `usage` from `phase8_provider_primary.json` where recorded; otherwise make at most one live Groq call per question and record prompt, completion and reasoning tokens, JSON overhead and any plain-text retry.
+  - Write `results/phase9_token_profile.md` and `.json`, naming the counting method and stating that offline counts are approximate.
+  - Write a mocked test for the splitter and duplicate detector on a small fixture.
+  - _Requirements: 50.1, 50.2, 50.3, 50.4, 50.5, 50.6, 50.7, 50.8_
+
+- [x] 55. Prompt and evidence optimisation with output-limit and reasoning settings
+  - Depends on task 54 for the measured contributors and on task 53 for `engine.py`. Implement only what the profile supports and record each skipped candidate.
+  - Create `backend/rag/prompt_budget.py` with the evidence dedupe, `classify_question` and the named Evidence_Budget constants; wire them into `_build_prompt` in `backend/rag/engine.py`; reduce instruction wording and repeated metadata only where profiled; keep verbatim diff excerpts and all eleven contract rules.
+  - Add `LLM_MAX_OUTPUT_TOKENS` and `LLM_REASONING_EFFORT` to `backend/config.py` with validators, default unset; send the limit on every provider call and `reasoning_effort` on Groq calls only; add the names to `.env.example`. Measure `reasoning_effort` on the eight questions and change the default only if quality is equal and reasoning tokens drop.
+  - Write deterministic tests: request shape unchanged when settings are unset, dedupe, determinism and bounds of the classification, contract-phrase check, and settings validation. The existing 308 backend tests must pass.
+  - **Property 29: Evidence dedupe preserves every distinct line and every citation key**
+  - **Property 30: Dedupe is idempotent**
+  - **Property 31: Question classification and budget are deterministic and bounded**
+  - **Property 32: Prompt builder keeps the contract rules**
+  - **Property 33: Output limit and reasoning settings are applied only when set**
+  - **Property 34: Invalid reasoning effort is rejected**
+  - _Requirements: 51.1, 51.2, 51.3, 51.4, 51.5, 51.6, 51.7, 51.8, 51.9, 51.10, 51.11, 51.12_
+
+- [x] 56. Quota-aware preflight, rate-limit header tracking and zero-hint fix
+  - Depends on task 55, because both edit `engine.py` and the prompt token estimate.
+  - In `backend/rag/provider_health.py` add `update_quota`, `quota_remaining` and `last_failure_kind` under the existing lock, and make a `rate_limited` failure with hint 0 a 1 second cooldown.
+  - In `backend/rag/engine.py` read the Groq token headers through `with_raw_response` (with a fallback wrapper for stub clients), run the Preflight_Check (call, wait up to 10 s with an injectable sleep, fallback, or 429 with `Retry-After`), and choose 429 or 503 for a dual failure from the last failure kinds. Keep bounded retries and add no frontend change.
+  - Write `backend/tests/test_quota_aware.py` with mocked tests for header parsing, missing headers, each preflight decision, the wait, the zero-hint dual failure and a threaded test. The existing tests must pass.
+  - **Property 35: Quota header parsing round trip**
+  - **Property 36: Preflight decision is consistent with the tracker**
+  - **Property 37: Zero-hint rate limit is recorded and reported as 429**
+  - **Property 38: Final error status follows the failure kinds**
+  - **Property 39: Concurrent quota updates stay consistent**
+  - _Requirements: 52.1, 52.2, 52.3, 52.4, 52.5, 52.6, 52.7, 52.8, 52.9, 52.10, 52.11, 52.13_
+
+- [x] 57. Live before and after on the eight questions and real-repo questions
+  - Depends on tasks 55 and 56. This is a live task; run it alone.
+  - Run q01, q04, q07, q10, q13, q16, q19 and q22 with the Phase 9 engine using `run_provider_compare.py`; compare with `phase8_provider_primary.json`; report prompt and completion tokens separately, total reduction, citation precision and recall, fact recall, refusal accuracy, verified and dropped claims, p50 and p95 latency, and provider errors. Repeat once if quota allows and report the spread.
+  - Run about three itsdangerous (`672971d`) questions against a store cached outside `backend/chroma_data/` and the repository; skip with a recorded reason if quota blocks.
+  - Measure total latency for a locally injected primary failure followed by a fallback answer, or record it as blocked if task 53 found no working fallback.
+  - Write `results/phase9_*` files. Leave `questions.json` and `scoring.py` unchanged. Record only observed numbers.
+  - _Requirements: 52.12, 53.1, 53.2, 53.3, 53.4, 53.5, 53.6, 53.7, 53.8_
+
+- [x] 58. Sustained live session of at least 20 questions
+  - Depends on task 57. This is a live task; run it alone and plan the token budget first.
+  - Create `backend/tests/eval/run_sustained_session.py` as a manual script never collected by pytest, driving `/rag/answer` and `/audio/stt` through the FastAPI `TestClient` with one persistent `shared_health()` and no cooldown reset.
+  - Include typed simple, multi-commit and insufficient-evidence questions, intervals of 10 to 30 seconds, one burst of 5, voice questions synthesised with edge-tts and converted with ffmpeg when available (otherwise record voice as limited), and a forced primary 429 with the real fallback when task 53 established one (otherwise record it as blocked).
+  - Stop when the planned budget is spent. Write `results/phase9_sustained_session.md` and `.json` with success rate, tokens, routing, latency, recovery and errors. Do not touch `backend/chroma_data/`.
+  - Write a mocked test for the plan builder and budget stop, with no network.
+  - _Requirements: 54.1, 54.2, 54.3, 54.4, 54.5, 54.6, 54.7, 54.8, 54.9, 54.10_
+
+- [-] 59. Documentation, regression run and final checkpoint
+  - Depends on tasks 52 to 58, and on tasks 60, 61, 62, 63 and 64, which run before it.
+  - README, steering files, `.env.example` (names only) and `SUBMISSION.md`: the new variables, quota-aware behaviour, the Gemini outcome (stated honestly if blocked), measured results and the limits of the live runs. Verify each claim against the code and result files.
+  - Run `pytest` from `backend/`, `npm test -- --run` and `npm run build` from `frontend/`, record exact counts against 308 and 179, and investigate and fix any reproducible regression. Make no unrelated frontend change.
+  - Commit locally with a descriptive message; do not run `git push`, change remotes or modify git config.
+  - Prepare the ten-section final report data: Gemini and Groq causes; native versus compat results; a working configuration; token breakdown; optimisations with code references; before and after metrics; sustained session; live forced failover; limitations and regression results; release recommendation from measured evidence.
+  - Ensure all tests pass, ask the user if questions arise.
+  - _Requirements: 49.8, 55.1, 55.2, 55.3, 55.4, 55.5, 55.6, 55.7, 55.8, 55.9_
+
+- [x] 60. Fix preflight refill, call-first margin, fallback health and circuit breaker
+  - Depends on tasks 56 and 58, and runs before task 59. Fixes the three defects found in the task 58 session (stale window, routing to an unhealthy fallback, rejecting instead of calling).
+  - In `backend/rag/provider_health.py` add the linear refill read (`min(limit, remaining + (limit - remaining) * elapsed / reset_total)` with the injectable clock, snapshot when the limit is unknown), a per-provider Failure_Streak with escalating cooldowns of 30, 60, 120, 240 and 600 s (cap) that a longer Retry-After overrides and a success resets, and a fallback-ready check that also requires a streak of zero. Keep everything under the existing lock.
+  - In `backend/rag/engine.py` change the preflight to call the primary unless it is in a 429 cooldown or the estimate exceeds the refilled remaining by more than 15 percent, add the single bounded wait of at most 20 s with `asyncio.sleep` when the fallback is not ready, and log one sanitized preflight decision line with reason and streak count. Change no route, response field, header or env var name.
+  - Write `backend/tests/test_preflight_fix.py` with deterministic tests for refill math, the margin rule, unhealthy-fallback exclusion, breaker escalation, cap and reset, the bounded wait, a threaded streak test and a mocked replay of the task 58 failure sequence. Update a task 56 test only where the old behaviour was the defect and document each change in the test file. All existing tests must pass.
+  - **Property 40: Refilled remaining is monotone and bounded**
+  - **Property 41: Breaker cooldown escalates, is capped and resets**
+  - **Property 42: Call-first margin rule**
+  - _Requirements: 56.1, 56.2, 56.3, 56.4, 56.5, 56.6, 56.7, 56.8, 56.9, 56.10, 56.11, 56.12, 56.13, 56.14, 56.15, 56.16, 56.17, 56.18_
+
+- [x] 61. Re-run the sustained live session after the fix
+  - Depends on task 60. This is a live task; run it alone and plan the token budget first (about 45K tokens, with about 119K already used today).
+  - Use `backend/tests/eval/run_sustained_session.py` with seed 20240601 and the same 21-question plan, one persistent `shared_health()` with no resets, the real configured fallback and the same forced-failover attempts (at most 2 questions, at most 1 retry each). Do not touch `backend/chroma_data/`.
+  - Write `results/phase9_sustained_session_after.md` and `.json`, and keep the earlier session files. Compare with the first session: success rate, errors by cause, routing, tokens, latency, burst behaviour and recovery. Record only observed numbers.
+  - Stop on a daily-limit 429 and report the partial results.
+  - Where quota allows, also run once with the fallback disabled in a process-local settings copy (about 45K more tokens), and record the outcome. If it does not fit, skip it and state that and why.
+  - _Requirements: 56.19, 56.20, 56.21_
+
+- [x] 62. Rate-limit hints override breaker escalation
+  - Depends on tasks 60 and 61. Fixes the defect confirmed by the task 61 re-run (`phase9_sustained_session_after.md`, `phase9_sustained_compare.md`): a 429 with an injected Retry-After of 1 s on the second consecutive primary failure became a 60 s primary cooldown, and with the fallback in a 240 s cooldown, 4 answerable questions were refused locally in about 0.55 s while Groq was healthy.
+  - In `backend/rag/provider_health.py`, when a failure is a rate limit (429 `rate_limited`) with an explicit provider reset hint (`Retry-After` or `x-ratelimit-reset-*`), set the cooldown to the hint within the existing short-throttle and quota caps, and skip the breaker escalation step. Still record the Failure_Streak for telemetry. Keep escalation for `unavailable`, `timeout` and `connection` failures and for 429s without a usable hint. Leave the quota-exhausted classification and caps unchanged. Keep everything under the existing lock. Change no route, response field, header or env var name, and do not touch `backend/chroma_data/`.
+  - Add the tests to `backend/tests/test_preflight_fix.py` or a new `backend/tests/test_breaker_hint.py`: a 429 with Retry-After 1 on streak 2 or more gives a 1 s cooldown; a 503 streak still escalates; a mocked replay of the task 61 sequence (injected 429 with a 1 s hint, then the next question after 2 s) calls Groq and answers while the fallback is in a long cooldown. Update a task 60 test only where it encoded escalation over an explicit 429 hint, and document each change and why in the test file. All existing tests must pass.
+  - **Property 43: Rate-limit hint sets the cooldown regardless of streak**
+  - _Requirements: 57.1, 57.2, 57.3, 57.4, 57.5, 57.6_
+
+- [x] 63. Groq-only sustained live session and three-way comparison
+  - Depends on task 62. This is a live task; run it alone and plan the token budget first (about 40K tokens, with about 157K already used today).
+  - Run `backend/tests/eval/run_sustained_session.py` with `--no-fallback`, seed 20240601 and the same 21-question plan, with one persistent `shared_health()` and no resets. Keep the injected 429 on the 2 forced-failover questions: with no fallback each should return a clean 429 with Retry-After, and the next question should recover. Tag the run `phase9_sustained_session_nofallback` and write its `.md` and `.json` under `backend/tests/eval/results/`. Keep the earlier session files and do not touch `backend/chroma_data/`.
+  - Stop immediately on a daily-limit 429 (TPD) and report the partial results. Do not intentionally exhaust the quota. If the remaining budget is uncertain, the runner's existing budget stop applies.
+  - Append to `backend/tests/eval/results/phase9_sustained_compare.md` a comparison of all three sessions (before the fix, after task 60, Groq-only after task 62): success rate, errors by cause, routing, tokens, latency, burst behaviour and recovery. Record only observed numbers.
+  - _Requirements: 57.7, 57.8, 57.9, 57.10_
+
+- [x] 64. Fix rate-limit hint selection, quota classification and the runner stop rule
+  - Depends on task 63 and runs before task 59. Fixes the defect confirmed by the task 63 live run (`results/phase9_sustained_session_nofallback.md`): a tokens-per-minute 429 ("Limit 8000, Used 3481, Requested 6144, retry in 12.2s", no daily-limit text) produced a 1,296 s cooldown, because `extract_hint()` returns the largest of `retry-after`, `x-ratelimit-reset-requests` and `x-ratelimit-reset-tokens`, and `classify()` labels a 429 `quota_exhausted` whenever that hint exceeds 120 s.
+  - In `backend/rag/provider_health.py`, change hint selection for a 429 to this order: `retry-after` when present and parseable; otherwise the reset header of the exhausted dimension (tokens when `x-ratelimit-remaining-tokens` is 0, is below the request's need, or the message names tokens; requests when `x-ratelimit-remaining-requests` is 0 or the message names requests); otherwise a "try again in Xs" duration parsed from the message (for example `12.2s` and `1m30.5s`); otherwise the smallest available reset header. Never take the maximum across unrelated buckets.
+  - Classify a 429 as `quota_exhausted` only when the message names a daily limit (TPD, RPD, "per day" or daily) or the selected hint exceeds the short-throttle cap. Keep the existing `extract_hint` Retry-After behaviour for non-429 uses and keep existing tests passing. Change an existing test only where it encoded max-across-buckets, and document each change and its reason in the test file. Keep everything under the existing lock. Change no route, response field, header or env var name.
+  - In `backend/tests/eval/run_sustained_session.py`, change the stop rule so a TPM 429 does not count as a daily limit and the session stops only on a daily-limit message.
+  - Investigate offline why Groq's "Requested 6144" exceeds the engine's estimate (prompt about 3.4K plus 1,200 expected completion), using only existing recorded data. A likely cause is that Groq reserves the model's default max completion when `max_completion_tokens` is unset. Record the finding in the design addendum or the results notes and, only if the data supports it, recommend setting `LLM_MAX_OUTPUT_TOKENS` so the TPM reservation matches real usage. Do not change any default without evidence.
+  - Write `backend/tests/test_hint_selection.py` with deterministic tests and no network: a replay of the q20 headers and message (TPM 429 with Retry-After of about 12 to 13 s and a long reset-requests) classifies as `rate_limited` with a cooldown of about 12 to 13 s; a TPD message gives `quota_exhausted`; a case with only a long reset-requests and remaining-requests 0 gives quota or the long hint, as designed; message parsing of "try again in 12.2s" and "try again in 1m30.5s"; and an offline test that the runner stop rule ignores a TPM 429 and stops on a daily-limit message.
+  - Make no live calls and do not touch `backend/chroma_data/`.
+  - **Property 44: Selected hint never exceeds Retry-After**
+  - _Requirements: 58.1, 58.2, 58.3, 58.4, 58.5, 58.6, 58.7, 58.8, 58.9_
+
 ## Notes
 
+- Phase 9 third follow-up: task 64 is appended after task 63 and runs before task 59, which now also depends on it. Tasks 52-58, 60-63 and all earlier tasks are unchanged. Task 64 makes no live calls.
+- Phase 9 second follow-up: tasks 62 and 63 are appended after task 61 and run before task 59, which now also depends on them. Tasks 52-58, 60, 61 and all earlier tasks are unchanged. Task 63 is a live task and runs alone.
+- Phase 9 follow-up: tasks 60 and 61 are appended after task 59 and run before it, so task 59 now depends on them. Tasks 52-58 and all earlier tasks are unchanged. Task 61 is a live task and runs alone.
+
+- Phase 9 tasks 52-59 are appended after task 51; tasks 1-51 are unchanged. No Phase 9 task is marked optional. Tasks 52 and 54 make live calls to different providers and share a wave; tasks 55 and 56 both edit `engine.py` and stay sequential; live tasks 57 and 58 run alone.
 - Phase 8 tasks 42-51 are appended after task 41; tasks 1-41 are unchanged. No Phase 8 task is marked optional. Live tasks 44, 48 and 49 run sequentially to respect quota, and tasks 46 and 47 are in separate waves because both edit `App.tsx` and the stylesheet.
 - Phase 7 tasks 37–41 are appended after task 36; tasks 1–36 are unchanged. No Phase 7 task is marked optional. Phase 7 adds no property tests; failover is covered by example tests with stub clients.
 - Phase 6 tasks 30–36 are appended after task 29; tasks 1–29 are unchanged, and no Phase 6 task is marked optional. Phase 6 adds no property tests.
@@ -604,7 +728,19 @@ Build NecroCommit incrementally: scaffold → config → ingestion → audio →
     { "id": 44, "tasks": ["48"] },
     { "id": 45, "tasks": ["49"] },
     { "id": 46, "tasks": ["50"] },
-    { "id": 47, "tasks": ["51"] }
+    { "id": 47, "tasks": ["51"] },
+    { "id": 48, "tasks": ["52", "54"] },
+    { "id": 49, "tasks": ["53"] },
+    { "id": 50, "tasks": ["55"] },
+    { "id": 51, "tasks": ["56"] },
+    { "id": 52, "tasks": ["57"] },
+    { "id": 53, "tasks": ["58"] },
+    { "id": 54, "tasks": ["60"] },
+    { "id": 55, "tasks": ["61"] },
+    { "id": 56, "tasks": ["62"] },
+    { "id": 57, "tasks": ["63"] },
+    { "id": 58, "tasks": ["64"] },
+    { "id": 59, "tasks": ["59"] }
   ]
 }
 ```

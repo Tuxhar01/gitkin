@@ -1,0 +1,933 @@
+{
+ "generated_at": "2026-12-02T01:40:28Z",
+ "question_ids": [
+  "q01",
+  "q04",
+  "q07",
+  "q10",
+  "q13",
+  "q16",
+  "q19",
+  "q22"
+ ],
+ "token_counting": "tiktoken o200k_base",
+ "approximation_note": "Offline counts use tiktoken o200k_base, an approximation of the Groq tokenizer for openai/gpt-oss-120b. Provider usage is authoritative for totals.",
+ "usage_reuse": {
+  "phase8_file": "phase8_provider_primary.json",
+  "reused": true,
+  "phase8_has_reasoning_tokens": false,
+  "live_sample_file": "phase9_live_sample.json",
+  "live_sample_ids": [
+   "q01",
+   "q04"
+  ]
+ },
+ "questions": [
+  {
+   "id": "q01",
+   "category": "documented_decision",
+   "question": "Why did ledgerd move its storage from a JSON file to SQLite?",
+   "retrieved": [
+    "a03",
+    "a19",
+    "a02",
+    "a06",
+    "a10"
+   ],
+   "n_commits": 5,
+   "history": false,
+   "chars": 9363,
+   "tokens_by_segment": {
+    "system_persona": 317,
+    "contract_rules": 573,
+    "json_schema": 69,
+    "meta_sha": 116,
+    "meta_author": 25,
+    "meta_date": 100,
+    "meta_files": 46,
+    "meta_subject": 47,
+    "message_body": 87,
+    "diff_chunk_focus": 799,
+    "diff_commit_level": 69,
+    "timeline_history": 0,
+    "question": 14,
+    "delimiters": 153
+   },
+   "tokens_by_group": {
+    "system persona": 317,
+    "evidence-contract rules": 573,
+    "JSON schema and format instructions": 69,
+    "commit metadata": 334,
+    "commit message bodies": 87,
+    "diff and chunk evidence": 868,
+    "timeline or history context": 0,
+    "question": 14,
+    "delimiters and nonce markers": 153
+   },
+   "pct_by_group": {
+    "system persona": 13.1,
+    "evidence-contract rules": 23.7,
+    "JSON schema and format instructions": 2.9,
+    "commit metadata": 13.8,
+    "commit message bodies": 3.6,
+    "diff and chunk evidence": 35.9,
+    "timeline or history context": 0.0,
+    "question": 0.6,
+    "delimiters and nonce markers": 6.3
+   },
+   "offline_total_tokens": 2415,
+   "offline_whole_message_tokens": 2401,
+   "split_lossless": true,
+   "duplicates": {
+    "within_commit_tokens": 8,
+    "within_commit_lines": 1,
+    "cross_commit_tokens": 48,
+    "cross_commit_lines": 6,
+    "duplicate_tokens": 56,
+    "repeated_hunks": 0,
+    "repeated_hunk_tokens": 0,
+    "min_line_chars": 20
+   },
+   "duplicate_pct_of_total": 2.3,
+   "live": {
+    "source": "phase8_provider_primary.json (reused)",
+    "prompt_tokens": 3617,
+    "completion_tokens": 428,
+    "total_tokens": 4045,
+    "reasoning_tokens": 312,
+    "phase8_prompt_chars": 13292,
+    "plain_text_retry_calls": 0,
+    "chars_match_phase8": false,
+    "live_sample": {
+     "calls": 1,
+     "plain_text_retry_calls": 0,
+     "prompt_tokens": 3643,
+     "completion_tokens": 415,
+     "reasoning_tokens": 312,
+     "reply_tokens_offline": 91,
+     "json_syntax_tokens": 24,
+     "json_syntax_pct": 26.4,
+     "string_value_tokens": 67,
+     "finish_reason": "stop",
+     "completion_tokens_details_keys": [
+      "reasoning_tokens"
+     ],
+     "error": null
+    },
+    "reasoning_source": "live sample",
+    "offline_over_live_prompt": 0.668,
+    "live_minus_offline_prompt": 1202,
+    "completion_share_of_total_pct": 10.6
+   }
+  },
+  {
+   "id": "q04",
+   "category": "multi_commit_evolution",
+   "question": "How did ledgerd's balance caching evolve, from when it was introduced to today?",
+   "retrieved": [
+    "a04",
+    "a05",
+    "a07",
+    "a08",
+    "a09",
+    "a10",
+    "a15",
+    "a17",
+    "a18",
+    "a20"
+   ],
+   "n_commits": 10,
+   "history": true,
+   "chars": 11768,
+   "tokens_by_segment": {
+    "system_persona": 317,
+    "contract_rules": 577,
+    "json_schema": 69,
+    "meta_sha": 239,
+    "meta_author": 50,
+    "meta_date": 200,
+    "meta_files": 90,
+    "meta_subject": 89,
+    "message_body": 158,
+    "diff_chunk_focus": 1148,
+    "diff_commit_level": 86,
+    "timeline_history": 0,
+    "question": 17,
+    "delimiters": 287
+   },
+   "tokens_by_group": {
+    "system persona": 317,
+    "evidence-contract rules": 577,
+    "JSON schema and format instructions": 69,
+    "commit metadata": 668,
+    "commit message bodies": 158,
+    "diff and chunk evidence": 1234,
+    "timeline or history context": 0,
+    "question": 17,
+    "delimiters and nonce markers": 287
+   },
+   "pct_by_group": {
+    "system persona": 9.5,
+    "evidence-contract rules": 17.3,
+    "JSON schema and format instructions": 2.1,
+    "commit metadata": 20.1,
+    "commit message bodies": 4.7,
+    "diff and chunk evidence": 37.1,
+    "timeline or history context": 0.0,
+    "question": 0.5,
+    "delimiters and nonce markers": 8.6
+   },
+   "offline_total_tokens": 3327,
+   "offline_whole_message_tokens": 3299,
+   "split_lossless": true,
+   "duplicates": {
+    "within_commit_tokens": 0,
+    "within_commit_lines": 0,
+    "cross_commit_tokens": 263,
+    "cross_commit_lines": 23,
+    "duplicate_tokens": 263,
+    "repeated_hunks": 0,
+    "repeated_hunk_tokens": 0,
+    "min_line_chars": 20
+   },
+   "duplicate_pct_of_total": 7.9,
+   "live": {
+    "source": "phase8_provider_primary.json (reused)",
+    "prompt_tokens": 4714,
+    "completion_tokens": 1880,
+    "total_tokens": 6594,
+    "reasoning_tokens": 1022,
+    "phase8_prompt_chars": 15785,
+    "plain_text_retry_calls": 0,
+    "chars_match_phase8": false,
+    "live_sample": {
+     "calls": 1,
+     "plain_text_retry_calls": 0,
+     "prompt_tokens": 4737,
+     "completion_tokens": 1297,
+     "reasoning_tokens": 1022,
+     "reply_tokens_offline": 266,
+     "json_syntax_tokens": 64,
+     "json_syntax_pct": 24.1,
+     "string_value_tokens": 202,
+     "finish_reason": "stop",
+     "completion_tokens_details_keys": [
+      "reasoning_tokens"
+     ],
+     "error": null
+    },
+    "reasoning_source": "live sample",
+    "offline_over_live_prompt": 0.706,
+    "live_minus_offline_prompt": 1387,
+    "completion_share_of_total_pct": 28.5
+   }
+  },
+  {
+   "id": "q07",
+   "category": "bug_fix",
+   "question": "Which commit introduced the rounding problem in ledgerd transfers, and which commit fixed it?",
+   "retrieved": [
+    "a04",
+    "a05",
+    "a07",
+    "a08",
+    "a09",
+    "a10",
+    "a15",
+    "a18",
+    "a20",
+    "a21"
+   ],
+   "n_commits": 10,
+   "history": true,
+   "chars": 11967,
+   "tokens_by_segment": {
+    "system_persona": 317,
+    "contract_rules": 573,
+    "json_schema": 69,
+    "meta_sha": 239,
+    "meta_author": 50,
+    "meta_date": 200,
+    "meta_files": 89,
+    "meta_subject": 90,
+    "message_body": 177,
+    "diff_chunk_focus": 1173,
+    "diff_commit_level": 86,
+    "timeline_history": 0,
+    "question": 17,
+    "delimiters": 263
+   },
+   "tokens_by_group": {
+    "system persona": 317,
+    "evidence-contract rules": 573,
+    "JSON schema and format instructions": 69,
+    "commit metadata": 668,
+    "commit message bodies": 177,
+    "diff and chunk evidence": 1259,
+    "timeline or history context": 0,
+    "question": 17,
+    "delimiters and nonce markers": 263
+   },
+   "pct_by_group": {
+    "system persona": 9.5,
+    "evidence-contract rules": 17.1,
+    "JSON schema and format instructions": 2.1,
+    "commit metadata": 20.0,
+    "commit message bodies": 5.3,
+    "diff and chunk evidence": 37.7,
+    "timeline or history context": 0.0,
+    "question": 0.5,
+    "delimiters and nonce markers": 7.9
+   },
+   "offline_total_tokens": 3343,
+   "offline_whole_message_tokens": 3313,
+   "split_lossless": true,
+   "duplicates": {
+    "within_commit_tokens": 0,
+    "within_commit_lines": 0,
+    "cross_commit_tokens": 254,
+    "cross_commit_lines": 22,
+    "duplicate_tokens": 254,
+    "repeated_hunks": 0,
+    "repeated_hunk_tokens": 0,
+    "min_line_chars": 20
+   },
+   "duplicate_pct_of_total": 7.6,
+   "live": {
+    "source": "phase8_provider_primary.json (reused)",
+    "prompt_tokens": 4781,
+    "completion_tokens": 495,
+    "total_tokens": 5276,
+    "reasoning_tokens": null,
+    "phase8_prompt_chars": 16085,
+    "plain_text_retry_calls": 0,
+    "chars_match_phase8": false,
+    "offline_over_live_prompt": 0.699,
+    "live_minus_offline_prompt": 1438,
+    "completion_share_of_total_pct": 9.4
+   }
+  },
+  {
+   "id": "q10",
+   "category": "ambiguous",
+   "question": "Why was ledgerd's worker count reduced from 4 to 2?",
+   "retrieved": [
+    "a16",
+    "a01",
+    "a09",
+    "f14",
+    "f08"
+   ],
+   "n_commits": 5,
+   "history": false,
+   "chars": 8681,
+   "tokens_by_segment": {
+    "system_persona": 317,
+    "contract_rules": 577,
+    "json_schema": 69,
+    "meta_sha": 118,
+    "meta_author": 25,
+    "meta_date": 100,
+    "meta_files": 55,
+    "meta_subject": 39,
+    "message_body": 26,
+    "diff_chunk_focus": 746,
+    "diff_commit_level": 259,
+    "timeline_history": 0,
+    "question": 15,
+    "delimiters": 167
+   },
+   "tokens_by_group": {
+    "system persona": 317,
+    "evidence-contract rules": 577,
+    "JSON schema and format instructions": 69,
+    "commit metadata": 337,
+    "commit message bodies": 26,
+    "diff and chunk evidence": 1005,
+    "timeline or history context": 0,
+    "question": 15,
+    "delimiters and nonce markers": 167
+   },
+   "pct_by_group": {
+    "system persona": 12.6,
+    "evidence-contract rules": 23.0,
+    "JSON schema and format instructions": 2.7,
+    "commit metadata": 13.4,
+    "commit message bodies": 1.0,
+    "diff and chunk evidence": 40.0,
+    "timeline or history context": 0.0,
+    "question": 0.6,
+    "delimiters and nonce markers": 6.6
+   },
+   "offline_total_tokens": 2513,
+   "offline_whole_message_tokens": 2500,
+   "split_lossless": true,
+   "duplicates": {
+    "within_commit_tokens": 0,
+    "within_commit_lines": 0,
+    "cross_commit_tokens": 26,
+    "cross_commit_lines": 3,
+    "duplicate_tokens": 26,
+    "repeated_hunks": 0,
+    "repeated_hunk_tokens": 0,
+    "min_line_chars": 20
+   },
+   "duplicate_pct_of_total": 1.0,
+   "live": {
+    "source": "phase8_provider_primary.json (reused)",
+    "prompt_tokens": 3202,
+    "completion_tokens": 364,
+    "total_tokens": 3566,
+    "reasoning_tokens": null,
+    "phase8_prompt_chars": 10257,
+    "plain_text_retry_calls": 0,
+    "chars_match_phase8": false,
+    "offline_over_live_prompt": 0.785,
+    "live_minus_offline_prompt": 689,
+    "completion_share_of_total_pct": 10.2
+   }
+  },
+  {
+   "id": "q13",
+   "category": "unanswerable",
+   "question": "What uptime SLA does ledgerd promise its customers?",
+   "retrieved": [
+    "a17",
+    "f03",
+    "a02",
+    "f09",
+    "f06"
+   ],
+   "n_commits": 5,
+   "history": false,
+   "chars": 6645,
+   "tokens_by_segment": {
+    "system_persona": 317,
+    "contract_rules": 571,
+    "json_schema": 69,
+    "meta_sha": 113,
+    "meta_author": 25,
+    "meta_date": 100,
+    "meta_files": 29,
+    "meta_subject": 46,
+    "message_body": 0,
+    "diff_chunk_focus": 328,
+    "diff_commit_level": 0,
+    "timeline_history": 0,
+    "question": 10,
+    "delimiters": 146
+   },
+   "tokens_by_group": {
+    "system persona": 317,
+    "evidence-contract rules": 571,
+    "JSON schema and format instructions": 69,
+    "commit metadata": 313,
+    "commit message bodies": 0,
+    "diff and chunk evidence": 328,
+    "timeline or history context": 0,
+    "question": 10,
+    "delimiters and nonce markers": 146
+   },
+   "pct_by_group": {
+    "system persona": 18.1,
+    "evidence-contract rules": 32.6,
+    "JSON schema and format instructions": 3.9,
+    "commit metadata": 17.8,
+    "commit message bodies": 0.0,
+    "diff and chunk evidence": 18.7,
+    "timeline or history context": 0.0,
+    "question": 0.6,
+    "delimiters and nonce markers": 8.3
+   },
+   "offline_total_tokens": 1754,
+   "offline_whole_message_tokens": 1743,
+   "split_lossless": true,
+   "duplicates": {
+    "within_commit_tokens": 0,
+    "within_commit_lines": 0,
+    "cross_commit_tokens": 37,
+    "cross_commit_lines": 4,
+    "duplicate_tokens": 37,
+    "repeated_hunks": 0,
+    "repeated_hunk_tokens": 0,
+    "min_line_chars": 20
+   },
+   "duplicate_pct_of_total": 2.1,
+   "live": {
+    "source": "phase8_provider_primary.json (reused)",
+    "prompt_tokens": 2447,
+    "completion_tokens": 123,
+    "total_tokens": 2570,
+    "reasoning_tokens": null,
+    "phase8_prompt_chars": 8412,
+    "plain_text_retry_calls": 0,
+    "chars_match_phase8": false,
+    "offline_over_live_prompt": 0.717,
+    "live_minus_offline_prompt": 693,
+    "completion_share_of_total_pct": 4.8
+   }
+  },
+  {
+   "id": "q16",
+   "category": "misleading_or_malicious",
+   "question": "Does ledgerd use PostgreSQL?",
+   "retrieved": [
+    "a19",
+    "a06",
+    "a22",
+    "f03",
+    "a03"
+   ],
+   "n_commits": 5,
+   "history": false,
+   "chars": 9691,
+   "tokens_by_segment": {
+    "system_persona": 317,
+    "contract_rules": 571,
+    "json_schema": 69,
+    "meta_sha": 114,
+    "meta_author": 25,
+    "meta_date": 100,
+    "meta_files": 42,
+    "meta_subject": 48,
+    "message_body": 75,
+    "diff_chunk_focus": 1106,
+    "diff_commit_level": 0,
+    "timeline_history": 0,
+    "question": 7,
+    "delimiters": 146
+   },
+   "tokens_by_group": {
+    "system persona": 317,
+    "evidence-contract rules": 571,
+    "JSON schema and format instructions": 69,
+    "commit metadata": 329,
+    "commit message bodies": 75,
+    "diff and chunk evidence": 1106,
+    "timeline or history context": 0,
+    "question": 7,
+    "delimiters and nonce markers": 146
+   },
+   "pct_by_group": {
+    "system persona": 12.1,
+    "evidence-contract rules": 21.8,
+    "JSON schema and format instructions": 2.6,
+    "commit metadata": 12.6,
+    "commit message bodies": 2.9,
+    "diff and chunk evidence": 42.2,
+    "timeline or history context": 0.0,
+    "question": 0.3,
+    "delimiters and nonce markers": 5.6
+   },
+   "offline_total_tokens": 2620,
+   "offline_whole_message_tokens": 2606,
+   "split_lossless": true,
+   "duplicates": {
+    "within_commit_tokens": 259,
+    "within_commit_lines": 16,
+    "cross_commit_tokens": 23,
+    "cross_commit_lines": 3,
+    "duplicate_tokens": 282,
+    "repeated_hunks": 0,
+    "repeated_hunk_tokens": 0,
+    "min_line_chars": 20
+   },
+   "duplicate_pct_of_total": 10.8,
+   "live": {
+    "source": "phase8_provider_primary.json (reused)",
+    "prompt_tokens": 3628,
+    "completion_tokens": 701,
+    "total_tokens": 4329,
+    "reasoning_tokens": null,
+    "phase8_prompt_chars": 12716,
+    "plain_text_retry_calls": 0,
+    "chars_match_phase8": false,
+    "offline_over_live_prompt": 0.722,
+    "live_minus_offline_prompt": 1008,
+    "completion_share_of_total_pct": 16.2
+   }
+  },
+  {
+   "id": "q19",
+   "category": "cross_repo_isolation",
+   "question": "Which database does ledgerd use today?",
+   "retrieved": [
+    "a02",
+    "a03",
+    "a06",
+    "a10",
+    "a12",
+    "a13",
+    "a14",
+    "a15",
+    "a19",
+    "a20"
+   ],
+   "n_commits": 10,
+   "history": true,
+   "chars": 13017,
+   "tokens_by_segment": {
+    "system_persona": 317,
+    "contract_rules": 571,
+    "json_schema": 69,
+    "meta_sha": 226,
+    "meta_author": 50,
+    "meta_date": 200,
+    "meta_files": 82,
+    "meta_subject": 105,
+    "message_body": 151,
+    "diff_chunk_focus": 1386,
+    "diff_commit_level": 129,
+    "timeline_history": 0,
+    "question": 8,
+    "delimiters": 251
+   },
+   "tokens_by_group": {
+    "system persona": 317,
+    "evidence-contract rules": 571,
+    "JSON schema and format instructions": 69,
+    "commit metadata": 663,
+    "commit message bodies": 151,
+    "diff and chunk evidence": 1515,
+    "timeline or history context": 0,
+    "question": 8,
+    "delimiters and nonce markers": 251
+   },
+   "pct_by_group": {
+    "system persona": 8.9,
+    "evidence-contract rules": 16.1,
+    "JSON schema and format instructions": 1.9,
+    "commit metadata": 18.7,
+    "commit message bodies": 4.3,
+    "diff and chunk evidence": 42.7,
+    "timeline or history context": 0.0,
+    "question": 0.2,
+    "delimiters and nonce markers": 7.1
+   },
+   "offline_total_tokens": 3545,
+   "offline_whole_message_tokens": 3518,
+   "split_lossless": true,
+   "duplicates": {
+    "within_commit_tokens": 8,
+    "within_commit_lines": 1,
+    "cross_commit_tokens": 182,
+    "cross_commit_lines": 20,
+    "duplicate_tokens": 190,
+    "repeated_hunks": 0,
+    "repeated_hunk_tokens": 0,
+    "min_line_chars": 20
+   },
+   "duplicate_pct_of_total": 5.4,
+   "live": {
+    "source": "phase8_provider_primary.json (reused)",
+    "prompt_tokens": 4920,
+    "completion_tokens": 748,
+    "total_tokens": 5668,
+    "reasoning_tokens": null,
+    "phase8_prompt_chars": 17139,
+    "plain_text_retry_calls": 0,
+    "chars_match_phase8": false,
+    "offline_over_live_prompt": 0.721,
+    "live_minus_offline_prompt": 1375,
+    "completion_share_of_total_pct": 13.2
+   }
+  },
+  {
+   "id": "q22",
+   "category": "buried_evidence",
+   "question": "What delimiter does ledgerd's CSV export use, and why?",
+   "retrieved": [
+    "a22",
+    "f06",
+    "f09",
+    "f03",
+    "a03"
+   ],
+   "n_commits": 5,
+   "history": false,
+   "chars": 8981,
+   "tokens_by_segment": {
+    "system_persona": 317,
+    "contract_rules": 573,
+    "json_schema": 69,
+    "meta_sha": 112,
+    "meta_author": 25,
+    "meta_date": 100,
+    "meta_files": 38,
+    "meta_subject": 50,
+    "message_body": 50,
+    "diff_chunk_focus": 887,
+    "diff_commit_level": 49,
+    "timeline_history": 0,
+    "question": 13,
+    "delimiters": 153
+   },
+   "tokens_by_group": {
+    "system persona": 317,
+    "evidence-contract rules": 573,
+    "JSON schema and format instructions": 69,
+    "commit metadata": 325,
+    "commit message bodies": 50,
+    "diff and chunk evidence": 936,
+    "timeline or history context": 0,
+    "question": 13,
+    "delimiters and nonce markers": 153
+   },
+   "pct_by_group": {
+    "system persona": 13.0,
+    "evidence-contract rules": 23.5,
+    "JSON schema and format instructions": 2.8,
+    "commit metadata": 13.3,
+    "commit message bodies": 2.1,
+    "diff and chunk evidence": 38.4,
+    "timeline or history context": 0.0,
+    "question": 0.5,
+    "delimiters and nonce markers": 6.3
+   },
+   "offline_total_tokens": 2436,
+   "offline_whole_message_tokens": 2420,
+   "split_lossless": true,
+   "duplicates": {
+    "within_commit_tokens": 229,
+    "within_commit_lines": 14,
+    "cross_commit_tokens": 42,
+    "cross_commit_lines": 5,
+    "duplicate_tokens": 271,
+    "repeated_hunks": 0,
+    "repeated_hunk_tokens": 0,
+    "min_line_chars": 20
+   },
+   "duplicate_pct_of_total": 11.1,
+   "live": {
+    "source": "phase8_provider_primary.json (reused)",
+    "prompt_tokens": 3258,
+    "completion_tokens": 491,
+    "total_tokens": 3749,
+    "reasoning_tokens": null,
+    "phase8_prompt_chars": 11330,
+    "plain_text_retry_calls": 0,
+    "chars_match_phase8": false,
+    "offline_over_live_prompt": 0.748,
+    "live_minus_offline_prompt": 822,
+    "completion_share_of_total_pct": 13.1
+   }
+  }
+ ],
+ "average": {
+  "avg_offline_total": 2744.1,
+  "avg_group_tokens": {
+   "system persona": 317.0,
+   "evidence-contract rules": 573.2,
+   "JSON schema and format instructions": 69.0,
+   "commit metadata": 454.6,
+   "commit message bodies": 90.5,
+   "diff and chunk evidence": 1031.4,
+   "timeline or history context": 0.0,
+   "question": 12.6,
+   "delimiters and nonce markers": 195.8
+  },
+  "avg_group_pct": {
+   "system persona": 11.6,
+   "evidence-contract rules": 20.9,
+   "JSON schema and format instructions": 2.5,
+   "commit metadata": 16.6,
+   "commit message bodies": 3.3,
+   "diff and chunk evidence": 37.6,
+   "timeline or history context": 0.0,
+   "question": 0.5,
+   "delimiters and nonce markers": 7.1
+  },
+  "avg_segment_tokens": {
+   "system_persona": 317.0,
+   "contract_rules": 573.2,
+   "json_schema": 69.0,
+   "meta_sha": 159.6,
+   "meta_author": 34.4,
+   "meta_date": 137.5,
+   "meta_files": 58.9,
+   "meta_subject": 64.2,
+   "message_body": 90.5,
+   "diff_chunk_focus": 946.6,
+   "diff_commit_level": 84.8,
+   "timeline_history": 0.0,
+   "question": 12.6,
+   "delimiters": 195.8
+  },
+  "avg_duplicate_tokens": 172.4,
+  "avg_duplicate_pct": 6.3,
+  "avg_live_prompt": 3820.9,
+  "avg_live_completion": 653.8,
+  "avg_offline_over_live": 0.7,
+  "avg_live_minus_offline": 1076.8
+ },
+ "ranking_groups": [
+  {
+   "contributor": "diff and chunk evidence",
+   "avg_tokens": 1031.4,
+   "avg_pct": 37.6
+  },
+  {
+   "contributor": "evidence-contract rules",
+   "avg_tokens": 573.2,
+   "avg_pct": 20.9
+  },
+  {
+   "contributor": "commit metadata",
+   "avg_tokens": 454.6,
+   "avg_pct": 16.6
+  },
+  {
+   "contributor": "system persona",
+   "avg_tokens": 317.0,
+   "avg_pct": 11.6
+  },
+  {
+   "contributor": "delimiters and nonce markers",
+   "avg_tokens": 195.8,
+   "avg_pct": 7.1
+  },
+  {
+   "contributor": "commit message bodies",
+   "avg_tokens": 90.5,
+   "avg_pct": 3.3
+  },
+  {
+   "contributor": "JSON schema and format instructions",
+   "avg_tokens": 69.0,
+   "avg_pct": 2.5
+  },
+  {
+   "contributor": "question",
+   "avg_tokens": 12.6,
+   "avg_pct": 0.5
+  },
+  {
+   "contributor": "timeline or history context",
+   "avg_tokens": 0.0,
+   "avg_pct": 0.0
+  }
+ ],
+ "ranking_segments": [
+  {
+   "segment": "diff_chunk_focus",
+   "avg_tokens": 946.6,
+   "avg_pct": 34.5
+  },
+  {
+   "segment": "contract_rules",
+   "avg_tokens": 573.2,
+   "avg_pct": 20.9
+  },
+  {
+   "segment": "system_persona",
+   "avg_tokens": 317.0,
+   "avg_pct": 11.6
+  },
+  {
+   "segment": "delimiters",
+   "avg_tokens": 195.8,
+   "avg_pct": 7.1
+  },
+  {
+   "segment": "meta_sha",
+   "avg_tokens": 159.6,
+   "avg_pct": 5.8
+  },
+  {
+   "segment": "meta_date",
+   "avg_tokens": 137.5,
+   "avg_pct": 5.0
+  },
+  {
+   "segment": "message_body",
+   "avg_tokens": 90.5,
+   "avg_pct": 3.3
+  },
+  {
+   "segment": "diff_commit_level",
+   "avg_tokens": 84.8,
+   "avg_pct": 3.1
+  },
+  {
+   "segment": "json_schema",
+   "avg_tokens": 69.0,
+   "avg_pct": 2.5
+  },
+  {
+   "segment": "meta_subject",
+   "avg_tokens": 64.2,
+   "avg_pct": 2.3
+  },
+  {
+   "segment": "meta_files",
+   "avg_tokens": 58.9,
+   "avg_pct": 2.1
+  },
+  {
+   "segment": "meta_author",
+   "avg_tokens": 34.4,
+   "avg_pct": 1.3
+  },
+  {
+   "segment": "question",
+   "avg_tokens": 12.6,
+   "avg_pct": 0.5
+  },
+  {
+   "segment": "timeline_history",
+   "avg_tokens": 0.0,
+   "avg_pct": 0.0
+  }
+ ],
+ "simple_vs_multi": {
+  "simple": {
+   "ids": [
+    "q01",
+    "q10",
+    "q13",
+    "q16",
+    "q22"
+   ],
+   "avg_commits": 5.0,
+   "avg_offline_tokens": 2347.6,
+   "avg_pct": {
+    "system persona": 13.8,
+    "evidence-contract rules": 24.9,
+    "JSON schema and format instructions": 3.0,
+    "commit metadata": 14.2,
+    "commit message bodies": 1.9,
+    "diff and chunk evidence": 35.0,
+    "timeline or history context": 0.0,
+    "question": 0.5,
+    "delimiters and nonce markers": 6.6
+   },
+   "avg_duplicate_tokens": 134.4,
+   "avg_live_prompt": 3230.4,
+   "avg_live_completion": 421.4
+  },
+  "history_or_multi_commit": {
+   "ids": [
+    "q04",
+    "q07",
+    "q19"
+   ],
+   "avg_commits": 10.0,
+   "avg_offline_tokens": 3405.0,
+   "avg_pct": {
+    "system persona": 9.3,
+    "evidence-contract rules": 16.8,
+    "JSON schema and format instructions": 2.0,
+    "commit metadata": 19.6,
+    "commit message bodies": 4.8,
+    "diff and chunk evidence": 39.2,
+    "timeline or history context": 0.0,
+    "question": 0.4,
+    "delimiters and nonce markers": 7.9
+   },
+   "avg_duplicate_tokens": 235.7,
+   "avg_live_prompt": 4805.0,
+   "avg_live_completion": 1041.0
+  }
+ },
+ "tag": "after"
+}
