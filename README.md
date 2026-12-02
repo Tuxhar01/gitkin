@@ -33,6 +33,10 @@ Know what leaves your machine before you ingest a private repository.
 ## Brand
 
 Dark UI on obsidian `#0D0B14` with lavender accent `#A18AE2`. The wordmark is "Git" in `#F5F5F7` and a "K" with a vertical gradient from `#EEEAF7` to `#9478D9`. No glow, neon, shadow, metallic effect or divider, and contrast stays high.
+## UI polish (Phase 13)
+
+The workspace renders from one repository state (none, ingesting, connected), so the top-bar pill, the repository summary and the empty state always agree, and a reload restores a saved repository without showing onboarding. "Change repository" reveals the path form without deleting anything. The transcript scrolls on its own while the composer and Stop stay in view, the microphone is centered, and a connected repository with no turns shows four categorized starter cards (nothing is sent until you click one). Run `npm run test:ui` in `frontend/` for the Chromium checks (all `/api/*` calls mocked, no backend or LLM): screenshots (`SHOT_SET=after` writes `frontend/e2e/screenshots/after/`, git-ignored), interaction flows, responsive and keyboard checks, reduced motion and an axe scan. Before and after samples are in `docs/screenshots/`.
+
 ## Architecture
 
 ```

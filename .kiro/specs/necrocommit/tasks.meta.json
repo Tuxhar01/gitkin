@@ -1743,6 +1743,54 @@
         "executionId": "47d2f1d5-b735-45e9-9ddd-83a6cc0c1828",
         "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
         "timestamp": 1796230110389
+      },
+      {
+        "executionId": "47d2f1d5-b735-45e9-9ddd-83a6cc0c1828",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796231238106
+      }
+    ],
+    "78. Screenshot harness, BEFORE screenshots and restored-state bug reproduction": [
+      {
+        "executionId": "8e8793e9-0e20-47f3-9f40-3783f99434d4",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796232062239
+      },
+      {
+        "executionId": "8e8793e9-0e20-47f3-9f40-3783f99434d4",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796233337266
+      }
+    ],
+    "79. Workspace consistency, persistent composer, independent scrolling, voice prominence and states": [
+      {
+        "executionId": "8e8793e9-0e20-47f3-9f40-3783f99434d4",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796233350427
+      },
+      {
+        "executionId": "8e8793e9-0e20-47f3-9f40-3783f99434d4",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796235376402
+      }
+    ],
+    "80. Categorized starter cards and visual refinement": [
+      {
+        "executionId": "8e8793e9-0e20-47f3-9f40-3783f99434d4",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796235377042
+      },
+      {
+        "executionId": "8e8793e9-0e20-47f3-9f40-3783f99434d4",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796235803863
+      }
+    ],
+    "81. Responsive and accessibility verification, AFTER screenshots, Chromium interaction checks, full regression, docs note and local commit": [
+      {
+        "executionId": "8e8793e9-0e20-47f3-9f40-3783f99434d4",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796235818494
       }
     ]
   }

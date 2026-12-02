@@ -37,6 +37,14 @@ function installFetch() {
 }
 
 async function ingest(user: ReturnType<typeof userEvent.setup>) {
+  // The panel is neutral while a saved repository is being validated; wait for it to settle.
+  await waitFor(() =>
+    expect(
+      screen.queryByLabelText("Local repository path") ?? screen.queryByRole("button", { name: "Change repository" }),
+    ).not.toBeNull(),
+  );
+  const change = screen.queryByRole("button", { name: "Change repository" });
+  if (change) await user.click(change);
   await user.type(screen.getByLabelText("Local repository path"), "/tmp/demo");
   await user.click(screen.getByRole("button", { name: "Ingest" }));
   await screen.findByText("demo");

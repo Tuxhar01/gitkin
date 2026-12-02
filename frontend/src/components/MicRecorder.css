@@ -15,8 +15,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 64px;
-  height: 64px;
+  width: 92px;
+  height: 92px;
   border-radius: 50%;
   border: 1px solid rgba(196, 181, 253, 0.35);
   background:
@@ -90,8 +90,8 @@
 .mic-recorder__icon {
   position: relative;
   z-index: 1;
-  width: 26px;
-  height: 26px;
+  width: 38px;
+  height: 38px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.9;
@@ -141,8 +141,38 @@
   animation-delay: 1.4s;
 }
 
+/* Processing: a thin arc turns around the orb (transform only), driven by the parent's data-status. */
+@keyframes mic-arc {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+[data-status="transcribing"] .mic-recorder__button::after,
+[data-status="investigating"] .mic-recorder__button::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  border-top-color: rgba(196, 181, 253, 0.85);
+  pointer-events: none;
+  animation: mic-arc 1.2s linear infinite;
+}
+
+[data-status="transcribing"] .mic-recorder__button--disabled,
+[data-status="investigating"] .mic-recorder__button--disabled {
+  opacity: 0.75;
+}
+
+/* Error: muted red outline, no glow. */
+[data-status="error"] .mic-recorder__button {
+  border-color: rgba(248, 113, 113, 0.55);
+  box-shadow: none;
+}
+
 .mic-recorder__label {
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 500;
   color: var(--text-muted, #6e6a7d);
   white-space: nowrap;
@@ -154,6 +184,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  [data-status="transcribing"] .mic-recorder__button::after,
+  [data-status="investigating"] .mic-recorder__button::after {
+    animation: none;
+    transform: rotate(45deg);
+    opacity: 0.6;
+  }
   .mic-recorder__button--recording:not(:active) {
     animation: none;
   }

@@ -20,8 +20,21 @@
   --text-strong: #F5F5F7;
   --text-h: var(--text-strong);
   /* Secondary text: at least 4.5:1 on --bg and on every surface below (checked by contrast.test.ts). */
-  --text: #a7a3b5;
-  --text-muted: #8a8699;
+  --text: #b3afc2;
+  --text-muted: #9a96ab;
+
+  /* Type scale and rhythm */
+  --fs-xs: 11.5px;
+  --fs-sm: 13px;
+  --fs-body: 14.5px;
+  --fs-answer: 15px;
+  --leading-tight: 1.4;
+  --leading-body: 1.6;
+  --leading-answer: 1.7;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
 
   /* Spacing: room kept below the page so the mobile control dock never hides content. */
   --dock-clearance: 168px;

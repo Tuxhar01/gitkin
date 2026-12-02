@@ -222,9 +222,22 @@ function repoName(path: string): string {
   return parts[parts.length - 1] || path;
 }
 
-function RepoStatusPill({ repo }: { repo: RepoState }) {
+/**
+ * The one repository view every part of the workspace renders from (Requirement 68).
+ * "pending" while GET /repos validates a saved repository; then none, ingesting or connected.
+ */
+type RepoView = "pending" | "none" | "ingesting" | "connected";
+
+function deriveRepoView(repo: RepoState, validating: boolean): RepoView {
+  if (repo.kind === "ingesting") return "ingesting";
+  if (repo.kind === "ingested") return "connected";
+  if (repo.kind === "unknown" && validating) return "pending";
+  return "none";
+}
+
+function RepoStatusPill({ repo, view }: { repo: RepoState; view: RepoView }) {
   let tone = "idle";
-  let label: React.ReactNode = "Awaiting repository";
+  let label: React.ReactNode = view === "pending" ? "Checking repository…" : "Awaiting repository";
   if (repo.kind === "ingesting") {
     tone = "busy";
     label = "Ingesting…";
@@ -259,7 +272,7 @@ function RepoStatusPill({ repo }: { repo: RepoState }) {
   );
 }
 
-function TopBar({ repo }: { repo: RepoState }) {
+function TopBar({ repo, view }: { repo: RepoState; view: RepoView }) {
   return (
     <header className="topbar">
       <div className="topbar__inner">
@@ -269,7 +282,7 @@ function TopBar({ repo }: { repo: RepoState }) {
         </div>
 
         <div className="topbar__actions">
-          <RepoStatusPill repo={repo} />
+          <RepoStatusPill repo={repo} view={view} />
           <a
             className="kiro-badge"
             href="https://kiro.dev"
@@ -291,10 +304,13 @@ function TopBar({ repo }: { repo: RepoState }) {
 
 interface IngestPanelProps {
   repo: RepoState;
+  view: RepoView;
   onRepoChange: (repo: RepoState) => void;
 }
 
-function IngestPanel({ repo, onRepoChange }: IngestPanelProps) {
+function IngestPanel({ repo, view, onRepoChange }: IngestPanelProps) {
+  // "Change repository" only reveals the form. It never deletes data or calls DELETE.
+  const [changing, setChanging] = useState(false);
   const [repoPath, setRepoPath] = useState("");
   const [ingest, dispatch] = useReducer(ingestPhaseReducer, initialIngestState);
   const loading = isIngestRunning(ingest);
@@ -362,6 +378,7 @@ function IngestPanel({ repo, onRepoChange }: IngestPanelProps) {
           text: `${summary} Now ask Kin about this repository.`,
           stats: res.result,
         });
+        setChanging(false);
         onRepoChange({
           kind: "ingested",
           name: res.result.repo_name ?? repoName(path),
@@ -383,12 +400,89 @@ function IngestPanel({ repo, onRepoChange }: IngestPanelProps) {
     [repoPath, loading, onRepoChange],
   );
 
+  const connected = view === "connected";
+  const showForm = view === "none" || view === "ingesting" || (connected && changing);
+  const stats = feedback?.stats;
+  const summaryName = repo.kind === "ingested" ? (repo.name ?? stats?.repo_name ?? null) : null;
+  const summaryCommits =
+    repo.kind === "ingested"
+      ? (repo.commits ?? (stats ? (stats.commit_count ?? stats.ingested + stats.skipped) : null))
+      : null;
+  const summaryLine =
+    summaryName === null
+      ? "Repository ingested"
+      : summaryCommits === null
+        ? summaryName
+        : `${summaryName} · ${summaryCommits} commit${summaryCommits !== 1 ? "s" : ""}`;
+  const heading =
+    view === "none"
+      ? "Step 1: Give Kin a repository"
+      : view === "ingesting"
+        ? "Indexing repository"
+        : "Repository";
+
   return (
     <section className="card ingest-panel" aria-label="Ingest repository">
       <div className="card__header">
-        <span className="card__step" aria-hidden="true">01</span>
-        <h2 className="ingest-panel__heading">Step 1: Give Kin a repository</h2>
+        {view === "none" && (
+          <span className="card__step" aria-hidden="true">01</span>
+        )}
+        <h2 className="ingest-panel__heading">{heading}</h2>
       </div>
+
+      {view === "pending" && (
+        <p className="ingest-panel__pending">Checking saved repository…</p>
+      )}
+
+      {connected && (
+        <div className="ingest-panel__feedback ingest-panel__feedback--success ingest-panel__summary">
+          <div className="ingest-summary">
+            <span className="ingest-summary__line">{summaryLine}</span>
+            <button
+              type="button"
+              className="ingest-summary__toggle"
+              aria-expanded={detailsOpen}
+              aria-controls={detailsId}
+              onClick={() => setDetailsOpen((open) => !open)}
+            >
+              Details
+            </button>
+          </div>
+          <div id={detailsId} hidden={!detailsOpen}>
+            {stats ? (
+              <dl className="ingest-stats">
+                <div className="ingest-stats__item">
+                  <dt>new</dt>
+                  <dd>{stats.ingested}</dd>
+                </div>
+                <div className="ingest-stats__item">
+                  <dt>known</dt>
+                  <dd>{stats.skipped}</dd>
+                </div>
+                <div className="ingest-stats__item">
+                  <dt>unreadable</dt>
+                  <dd>{stats.errors.length}</dd>
+                </div>
+              </dl>
+            ) : null}
+            <p className="ingest-panel__feedback-text">
+              {feedback?.kind === "success"
+                ? feedback.text
+                : "Restored from your last session. Ingest again to refresh the counts."}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="ingest-panel__change"
+            aria-expanded={changing}
+            onClick={() => setChanging((open) => !open)}
+          >
+            Change repository
+          </button>
+        </div>
+      )}
+
+      {showForm && (
       <form className="ingest-panel__form" onSubmit={handleSubmit}>
         <label className="ingest-panel__label" htmlFor="repo-path">
           Local repository path
@@ -419,6 +513,7 @@ function IngestPanel({ repo, onRepoChange }: IngestPanelProps) {
           </button>
         </div>
       </form>
+      )}
 
       {/* Announces phase changes. Errors are announced by their own role="alert". */}
       <div className="sr-only" role="status" aria-live="polite" data-testid="ingest-live">
@@ -445,56 +540,9 @@ function IngestPanel({ repo, onRepoChange }: IngestPanelProps) {
         </p>
       )}
 
-      {feedback && (
-        <div
-          className={[
-            "ingest-panel__feedback",
-            feedback.kind === "error"
-              ? "ingest-panel__feedback--error"
-              : "ingest-panel__feedback--success",
-          ].join(" ")}
-          role={feedback.kind === "error" ? "alert" : "status"}
-        >
-          {feedback.stats && (
-            <div className="ingest-summary">
-              <span className="ingest-summary__line">
-                {feedback.stats.repo_name ?? "Repository"} ·{" "}
-                {feedback.stats.commit_count ?? feedback.stats.ingested + feedback.stats.skipped}{" "}
-                commit
-                {(feedback.stats.commit_count ?? feedback.stats.ingested + feedback.stats.skipped) !== 1
-                  ? "s"
-                  : ""}
-              </span>
-              <button
-                type="button"
-                className="ingest-summary__toggle"
-                aria-expanded={detailsOpen}
-                aria-controls={detailsId}
-                onClick={() => setDetailsOpen((open) => !open)}
-              >
-                Details
-              </button>
-            </div>
-          )}
-          <div id={detailsId} hidden={feedback.stats ? !detailsOpen : false}>
-            {feedback.stats && (
-              <dl className="ingest-stats">
-                <div className="ingest-stats__item">
-                  <dt>new</dt>
-                  <dd>{feedback.stats.ingested}</dd>
-                </div>
-                <div className="ingest-stats__item">
-                  <dt>known</dt>
-                  <dd>{feedback.stats.skipped}</dd>
-                </div>
-                <div className="ingest-stats__item">
-                  <dt>unreadable</dt>
-                  <dd>{feedback.stats.errors.length}</dd>
-                </div>
-              </dl>
-            )}
-            <p className="ingest-panel__feedback-text">{feedback.text}</p>
-          </div>
+      {feedback?.kind === "error" && (
+        <div className="ingest-panel__feedback ingest-panel__feedback--error" role="alert">
+          <p className="ingest-panel__feedback-text">{feedback.text}</p>
         </div>
       )}
     </section>
@@ -512,6 +560,9 @@ export default function App() {
   // useVoiceChat runs the round-trip and owns the conversation history.
   // What we know about the commit store, for the top-bar pill and request scoping.
   const [repo, setRepo] = useState<RepoState>({ kind: "unknown" });
+  // True while a saved repository is being validated against GET /repos.
+  const [validating, setValidating] = useState(() => loadActiveRepo() !== null);
+  const repoView = deriveRepoView(repo, validating);
   const activeRepoId = repo.kind === "ingested" ? repo.repoId : null;
 
   const { status, errorMessage, notice, turns, onBlobReady, askTyped, stop, replay, hydrate } =
@@ -543,7 +594,10 @@ export default function App() {
             : prev,
         );
       })
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => {
+        if (!ctrl.signal.aborted) setValidating(false);
+      });
     return () => ctrl.abort();
   }, []);
 
@@ -651,30 +705,32 @@ export default function App() {
       <a className="skip-link" href="#main">
         Skip to main content
       </a>
-      <TopBar repo={repo} />
+      <TopBar repo={repo} view={repoView} />
 
-      <main className="workspace" id="main" tabIndex={-1}>
-        <div className="workspace__intro">
+      <main className="workspace" id="main" tabIndex={-1} data-repo-view={repoView}>
+        <div className={`workspace__intro${repoView === "connected" ? " workspace__intro--compact" : ""}`}>
           <h1 className="app__title">Ask Kin about your git history</h1>
-          <p className="app__subtitle">
-            Every repository remembers why it changed. Ingest a repo, then ask Kin and get answers that cite the commits.
-          </p>
+          {repoView === "connected" ? (
+            <p className="app__subtitle app__subtitle--compact">
+              Ask by voice or text. Every answer cites the commits.
+            </p>
+          ) : (
+            <p className="app__subtitle">
+              Every repository remembers why it changed. Ingest a repo, then ask Kin and get answers that cite the commits.
+            </p>
+          )}
         </div>
 
         <div className="workspace__grid">
           <aside className="workspace__rail">
-            <IngestPanel repo={repo} onRepoChange={setRepo} />
+            <IngestPanel repo={repo} view={repoView} onRepoChange={setRepo} />
 
             <section className="card voice-panel" aria-label="Voice chat">
               <div className="card__header">
                 <span className="card__step" aria-hidden="true">02</span>
                 <h2 className="voice-panel__heading">Ask out loud</h2>
               </div>
-              <div className="voice-panel__controls">
-                <StatusIndicator
-                  status={displayStatus}
-                  message={displayError ?? notice ?? undefined}
-                />
+              <div className="voice-panel__controls" data-status={displayStatus}>
                 <MicRecorder
                   onRecordingComplete={handleBlobReady}
                   onError={handleMicError}
@@ -682,21 +738,10 @@ export default function App() {
                   onRecordingChange={setIsRecording}
                   discardToken={discardToken}
                 />
-              </div>
-              <div className="voice-panel__dock" data-testid="voice-dock">
-                <TypedInput
-                  onSubmit={handleAskTyped}
-                  disabled={activeRepoId === null || busy || isRecording}
+                <StatusIndicator
+                  status={displayStatus}
+                  message={displayError ?? notice ?? undefined}
                 />
-                <button
-                  type="button"
-                  className="voice-panel__stop"
-                  onClick={handleStop}
-                  disabled={!canStop}
-                  aria-label="Stop Kin and cancel the current request"
-                >
-                  Stop
-                </button>
               </div>
             </section>
           </aside>
@@ -709,64 +754,88 @@ export default function App() {
               </span>
             </div>
 
-            {turns.length > 0 && (
-              <div
-                className="voice-panel__history"
-                aria-label="Conversation history"
-                aria-live="polite"
-              >
-                {turns.map((turn, i) => {
-                  const turnRepoId = turn.repoId ?? activeRepoId;
-                  const openDrawer = (sha: string) => {
-                    if (turnRepoId) setDrawer({ sha, turnId: turn.turnId, repoId: turnRepoId });
-                  };
-                  return (
-                  <ChatBubble
-                    key={turn.id}
-                    ref={i === turns.length - 1 ? latestTurnRef : undefined}
-                    userText={turn.userText}
-                    ghostText={turn.ghostText}
-                    citations={turn.citations}
-                    repoBaseUrl={REPO_BASE_URL || undefined}
-                    onReplay={() => replay(turn.turnId ?? turn.ghostText)}
-                    replayReady={!busy}
-                    onCitationActivate={openDrawer}
-                  >
-                    {turn.timeline.length > 0 && (
-                      <Timeline
-                        entries={turn.timeline}
-                        unknowns={turn.unknowns}
-                        orderNote={turn.timelineNote}
-                        onNodeClick={openDrawer}
-                      />
-                    )}
-                  </ChatBubble>
-                  );
-                })}
-              </div>
-            )}
-
-            {turns.length === 0 && (
-              <div className="transcript__empty">
-                <div className="transcript__mark" aria-hidden="true">
-                  <Logo variant="mark" size={32} />
+            <div className="transcript__scroll" data-testid="transcript-scroll">
+              {turns.length > 0 && (
+                <div
+                  className="voice-panel__history"
+                  aria-label="Conversation history"
+                  aria-live="polite"
+                >
+                  {turns.map((turn, i) => {
+                    const turnRepoId = turn.repoId ?? activeRepoId;
+                    const openDrawer = (sha: string) => {
+                      if (turnRepoId) setDrawer({ sha, turnId: turn.turnId, repoId: turnRepoId });
+                    };
+                    return (
+                      <ChatBubble
+                        key={turn.id}
+                        ref={i === turns.length - 1 ? latestTurnRef : undefined}
+                        userText={turn.userText}
+                        ghostText={turn.ghostText}
+                        citations={turn.citations}
+                        repoBaseUrl={REPO_BASE_URL || undefined}
+                        onReplay={() => replay(turn.turnId ?? turn.ghostText)}
+                        replayReady={!busy}
+                        onCitationActivate={openDrawer}
+                      >
+                        {turn.timeline.length > 0 && (
+                          <Timeline
+                            entries={turn.timeline}
+                            unknowns={turn.unknowns}
+                            orderNote={turn.timelineNote}
+                            onNodeClick={openDrawer}
+                          />
+                        )}
+                      </ChatBubble>
+                    );
+                  })}
                 </div>
-                <p className="voice-panel__empty">
-                  Ask Kin about your repository's history. Ingest a repository in step 1, then press the microphone or type your question in step 2.
-                </p>
-                {repo.kind === "ingested" && activeRepoId !== null && (
-                  <StarterQuestions
-                    repoName={repo.name}
-                    disabled={busy}
-                    onAsk={handleAskTyped}
-                  />
-                )}
-              </div>
-            )}
+              )}
+
+              {turns.length === 0 && (
+                <div className="transcript__empty" data-repo-view={repoView}>
+                  <div className="transcript__mark" aria-hidden="true">
+                    <Logo variant="mark" size={32} />
+                  </div>
+                  <p className="voice-panel__empty">
+                    {repoView === "pending" &&
+                      "Checking your saved repository…"}
+                    {repoView === "none" &&
+                      "Ask Kin about your repository's history. Ingest a repository in step 1, then press the microphone or type your question."}
+                    {repoView === "ingesting" &&
+                      "Kin is indexing your repository. You can ask as soon as it finishes."}
+                    {repoView === "connected" &&
+                      "Kin is ready. Ask by voice or text, or start with one of these."}
+                  </p>
+                  {repoView === "connected" && repo.kind === "ingested" && activeRepoId !== null && (
+                    <StarterQuestions
+                      disabled={busy}
+                      onAsk={handleAskTyped}
+                    />
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Composer: always visible below the conversation. Same handlers and labels as before. */}
+            <div className="voice-panel__dock" data-testid="voice-dock">
+              <TypedInput
+                onSubmit={handleAskTyped}
+                disabled={activeRepoId === null || busy || isRecording}
+              />
+              <button
+                type="button"
+                className="voice-panel__stop"
+                onClick={handleStop}
+                disabled={!canStop}
+                aria-label="Stop Kin and cancel the current request"
+              >
+                Stop
+              </button>
+            </div>
           </section>
         </div>
       </main>
-
       <CommitDrawer
         open={drawer !== null}
         repoId={drawer?.repoId ?? ""}

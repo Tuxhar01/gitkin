@@ -55,15 +55,18 @@ describe("Starter questions", () => {
 
     const group = screen.getByRole("group", { name: "Starter questions" });
     const buttons = within(group).getAllByRole("button");
-    expect(buttons.length).toBeGreaterThanOrEqual(3);
-    expect(buttons.length).toBeLessThanOrEqual(4);
+    expect(buttons).toHaveLength(4);
+    for (const category of ["Technology Stack", "Project Evolution", "Architecture", "Key Commits"]) {
+      expect(within(group).getByText(category)).toBeTruthy();
+    }
     expect(calls.some((c) => c.url === "/api/rag/answer" || c.url === "/api/tts/stream")).toBe(false);
 
-    const text = buttons[1].textContent ?? "";
-    await user.click(buttons[1]);
+    const prompt = "How has this project changed over time?";
+    await user.click(within(group).getByRole("button", { name: new RegExp(prompt) }));
     await waitFor(() => expect(calls.some((c) => c.url === "/api/rag/answer")).toBe(true));
-    expect(calls.find((c) => c.url === "/api/rag/answer")?.body).toEqual({ question: text, repo_id: "r1" });
+    expect(calls.find((c) => c.url === "/api/rag/answer")?.body).toEqual({ question: prompt, repo_id: "r1" });
   });
+
 });
 
 describe("Ingest summary and Details toggle", () => {

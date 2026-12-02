@@ -1096,3 +1096,98 @@ This phase fixes a release-blocking defect found in real localhost browser testi
 4. WHERE Playwright or Chromium can be used locally without heavy setup, THE release tooling SHALL run a real Chromium test with a static fixture MP3 or the existing `POST /tts/stream`, and SHALL verify the `ended` event, `currentTime` greater than 0 and no console errors for consecutive plays, Stop mid-play and Replay.
 5. IF browser automation is not feasible, THEN THE release tooling SHALL state that clearly and SHALL NOT claim browser verification. WHERE the README limitations are inaccurate after the fix, THE release tooling SHALL update them.
 6. WHEN verification passes, THE release tooling SHALL create one local git commit, SHALL NOT push, and SHALL leave `backend/.env` untracked.
+
+
+## Phase 13: Final UI/UX Product Polish (surgical, frontend only)
+
+This phase polishes the GitKin frontend from the frozen state at commit `c86cc41` (565 backend tests, 220 frontend tests in 22 files, passing build, six passing Chromium audio e2e scenarios). The scope is `frontend/` only. The phase makes no change to the backend, provider routing, RAG, the verifier, the AudioPlayer internals, API contracts, routes, response fields, headers, env var names, `repo_id` logic, `backend/chroma_data/` or credentials. It adds no paid dependency, no architecture rewrite and no live inference. In this phase, Workspace is `frontend/src/App.tsx` and its components, Ingest_Panel is the repository connection panel, Repo_Summary is the compact display of the repository name and commit count, Change_Action is the "Change repository" control, Composer is the persistent typed-question input beneath the conversation panel, Conversation_Panel is the scrolling list of turns, Voice_Card is the card holding the microphone and status indicator, Starter_Cards are the categorized starter question buttons, Screenshot_Harness is the Playwright script that captures screenshots of the real app with every `/api/*` route mocked through `page.route` and with fixture audio, Mocked_Chromium is a Chromium run against the Vite dev server on a free port other than 5173 and 8000 with all `/api/*` routes mocked, and release tooling is the test, build and git commands that the maintainer runs for this phase.
+
+### Requirement 68: Workspace Consistency After Restore
+
+**User Story:** As a user, I want a restored repository to look the same as a freshly ingested one, so that the workspace never contradicts itself after a reload.
+
+#### Acceptance Criteria
+
+1. THE Screenshot_Harness SHALL reproduce each inconsistent restored-repository state, using a test or a Chromium screenshot, before any fix is made. The states to check are an Ingest_Panel that still shows onboarding or "Step 1" for a restored repository, a repository status pill that disagrees with the Repo_Summary, and missing Starter_Cards for a restored repository with no turns.
+2. WHEN a repository is connected, whether freshly ingested or restored from `gitkin.activeRepo` and validated against `GET /repos`, THE Workspace SHALL show the Repo_Summary with the repository name and commit count and SHALL show the Change_Action.
+3. WHEN the user activates the Change_Action, THE Workspace SHALL reveal the repository path input, SHALL keep every stored repository, collection and turn, and SHALL send no `DELETE` request.
+4. WHILE a repository is connected, THE Ingest_Panel SHALL show no onboarding text and no "Step 1" label.
+5. THE repository status pill, the Repo_Summary and the Ingest_Panel SHALL derive their content from one repository state value, so that the three never disagree.
+6. WHILE no repository is connected and no ingest is running, THE Workspace SHALL show empty-state instructions that ask the user to connect a repository.
+7. WHILE an ingest is running, THE Workspace SHALL show empty-state instructions that describe the running ingest.
+8. WHILE a repository is connected and the active repository has no turns, THE Workspace SHALL show the Starter_Cards in the empty state.
+9. WHILE a repository is connected and the active repository has at least one turn, THE Workspace SHALL show the turns and no onboarding text.
+
+### Requirement 69: Conversation Experience
+
+**User Story:** As a user, I want a persistent composer and a conversation that scrolls on its own, so that I can keep asking questions as the history grows.
+
+#### Acceptance Criteria
+
+1. THE Workspace SHALL render the existing TypedInput as the Composer beneath the Conversation_Panel and SHALL submit through the existing `askTyped` handler.
+2. THE Composer SHALL keep every existing aria-label that a test asserts.
+3. WHILE the conversation grows, THE Conversation_Panel SHALL scroll independently of the page, and THE Composer, the microphone and the Stop control SHALL stay visible and operable.
+4. WHILE the viewport width is below 899px, THE Workspace SHALL keep the existing fixed dock usable, with the Composer, the microphone and the Stop control reachable and not covered by other content.
+5. IF moving the TypedInput into the Composer would change state management or the `askTyped` call path, THEN THE Workspace SHALL keep the TypedInput in its current position and SHALL record the reason in the task report.
+
+### Requirement 70: Voice Identity
+
+**User Story:** As a user, I want a prominent microphone whose appearance follows the real voice state, so that I always know what Kin is doing.
+
+#### Acceptance Criteria
+
+1. THE Voice_Card SHALL show the microphone larger than today and centered.
+2. THE Voice_Card SHALL style the ready, listening, processing (transcribing and investigating), speaking and error states using the existing `data-status` attribute and existing class names only.
+3. THE Voice_Card SHALL animate with `transform` and `opacity` only, with no glow, neon, drop shadow or `filter`.
+4. WHILE `prefers-reduced-motion: reduce` applies, THE Voice_Card SHALL show every state without animation.
+5. THE Voice_Card SHALL change no state logic in `useVoiceChat.ts`, and SHALL derive no state from timers or from anything other than the existing status value.
+
+### Requirement 71: Categorized Starter Questions
+
+**User Story:** As a user, I want a few neutral starter cards, so that I can begin exploring a repository without writing the first question.
+
+#### Acceptance Criteria
+
+1. THE Starter_Cards SHALL show three categories labelled "Technology Stack", "Project Evolution" and "Architecture and Key Commits".
+2. THE Starter_Cards SHALL offer neutral prompts that assume no undocumented event, including "What languages and frameworks does this repository use?", "How has this project changed over time?", "How is the code organized, and what are its main components?" and "Which commits introduced the most significant changes?".
+3. THE Starter_Cards SHALL render as buttons inside a group that has an accessible name.
+4. WHEN the user clicks a Starter_Card, THE Workspace SHALL submit its prompt through the existing `askTyped` handler.
+5. WHEN the Starter_Cards render and before any click, THE Workspace SHALL make no LLM call, no `/rag/answer` call and no `/tts/stream` call.
+
+### Requirement 72: Visual Refinement
+
+**User Story:** As a user, I want a calmer, more readable interface, so that the product feels finished.
+
+#### Acceptance Criteria
+
+1. THE stylesheet SHALL set the secondary text color to a contrast ratio of at least 4.5:1 against its background, and the existing contrast test SHALL pass.
+2. THE stylesheet SHALL improve typography, spacing, borders and alignment, changing design tokens in `src/style.css` where a token can carry the change.
+3. WHILE a repository is connected, THE Workspace SHALL show less onboarding language than before ingestion.
+4. THE Timeline SHALL scroll horizontally with scroll-snap, SHALL show an edge fade without glow, and SHALL scroll with the keyboard.
+5. THE CitationBadge list SHALL align badges consistently and SHALL wrap onto further lines instead of overflowing.
+6. THE Workspace SHALL use the Logo component assets consistently in the header wordmark, the empty-state mark and the favicon, with the Soft Blend palette unchanged.
+7. THE brand elements SHALL have no glow, neon, drop shadow, metallic effect, `filter` or vertical divider.
+
+### Requirement 73: Responsive and Accessible Layout
+
+**User Story:** As a user on any device or input method, I want the interface to work at desktop and phone sizes with a keyboard, so that nobody is blocked.
+
+#### Acceptance Criteria
+
+1. THE Workspace SHALL render without horizontal page overflow or covered controls at about 1440×900 and at about 390×844.
+2. THE Workspace SHALL keep keyboard navigation, visible focus indicators, accessible names, the skip link and reduced-motion handling.
+3. THE Workspace SHALL keep every aria-label that an existing test asserts.
+
+### Requirement 74: Verification
+
+**User Story:** As a maintainer, I want before and after evidence and a full regression run, so that the polish is shown to work and to break nothing.
+
+#### Acceptance Criteria
+
+1. THE release tooling SHALL run the full `npm test`, `npm run build` and `npm run test:e2e` (six audio scenarios), and the backend `pytest` once with no backend change, and SHALL report counts against the baselines of 220 frontend tests in 22 files and 565 backend tests.
+2. THE Screenshot_Harness SHALL run Playwright against the real app served by Vite on a free port other than 5173 and 8000, SHALL mock every `/api/*` route through `page.route` with fixture audio, and SHALL need no backend and no LLM.
+3. THE Screenshot_Harness SHALL capture BEFORE screenshots, taken before any UI change, and AFTER screenshots for these states: no repository, ingesting, restored repository with no turns, a conversation with an answer, timeline and citations, the commit drawer open, an audio error notice, and a narrow viewport. It SHALL save them under `frontend/e2e/screenshots/before/` and `frontend/e2e/screenshots/after/`.
+4. WHERE the screenshot files are small, THE release tooling SHALL commit them, and OTHERWISE SHALL add them to `.gitignore` and report their paths.
+5. THE release tooling SHALL verify in Mocked_Chromium: a typed question producing an answer, Stop, Replay, a citation opening the drawer and Esc closing it, the Change_Action, and a reload that restores state.
+6. IF verification finds a regression, THEN THE release tooling SHALL fix the regression before the phase completes.
+7. WHEN verification passes, THE release tooling SHALL create one local git commit, SHALL NOT push, and SHALL leave `backend/.env` untracked.

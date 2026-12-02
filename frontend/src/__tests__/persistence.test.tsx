@@ -98,6 +98,7 @@ describe("App persistence (gaps)", () => {
     const history = await screen.findByLabelText("Conversation history");
     expect(within(history).getByText("question for alpha")).toBeTruthy();
 
+    await user.click(screen.getByRole("button", { name: "Change repository" }));
     await user.type(screen.getByLabelText("Local repository path"), "/tmp/beta");
     await user.click(screen.getByRole("button", { name: "Ingest" }));
     await screen.findByText("beta");

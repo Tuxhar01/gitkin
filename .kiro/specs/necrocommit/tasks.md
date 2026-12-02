@@ -746,14 +746,49 @@ Build NecroCommit incrementally: scaffold → config → ingestion → audio →
   - Add the regression tests from Requirement 67.2 and make the task 75 reproduction pass against the new code. Existing 179 frontend tests keep passing.
   - _Requirements: 66.1, 66.2, 66.3, 66.4, 66.5, 66.6, 66.7, 66.8, 66.9, 67.2_
 
-- [-] 77. Browser verification, full regression, docs and local commit
+- [x] 77. Browser verification, full regression, docs and local commit
   - Depends on task 76.
   - If Playwright or Chromium can be used locally without heavy setup, serve the built frontend or a small harness that loads the AudioPlayer bundle, feed a static fixture MP3 (or `/tts/stream`, which uses no LLM quota), and verify the `ended` event, `currentTime > 0` and no console errors for consecutive plays, Stop mid-play and Replay. If this is not feasible, state that clearly and make no browser-verification claim.
   - Run the full frontend `npm test` and `npm run build` and the backend `pytest`, and report observed counts against the baselines (frontend 179 in 18 files, backend 565). Make no backend change and no live LLM call.
   - Update the README limitations only if needed. Create one local commit with no push and leave `backend/.env` untracked.
   - _Requirements: 67.3, 67.4, 67.5, 67.6_
 
+## Phase 13: Final UI/UX Product Polish (surgical, frontend only)
+
+- [x] 78. Screenshot harness, BEFORE screenshots and restored-state bug reproduction
+  - Add a Playwright screenshot harness under `frontend/e2e/` that starts the real app through Vite on a free port (not 5173 or 8000), mocks every `/api/*` route with `page.route` and fixture audio, and needs no backend or LLM.
+  - Capture BEFORE screenshots, before any UI change, into `frontend/e2e/screenshots/before/` for: no repo, ingesting, restored repo with no turns, a conversation with an answer, timeline and citations, the drawer open, an audio error notice, and a narrow 390×844 viewport.
+  - Reproduce the restored-repository inconsistency with a failing test or a screenshot (Ingest_Panel showing onboarding or "Step 1", pill and summary disagreeing, starter questions missing) and record the confirmed cause in the Phase 13 design section.
+  - Change no production code in this task.
+  - _Requirements: 68.1, 74.2, 74.3_
+
+- [x] 79. Workspace consistency, persistent composer, independent scrolling, voice prominence and states
+  - Depends on task 78.
+  - Derive one repository state value for the pill, Repo_Summary, Ingest_Panel and empty state; show the compact summary and a "Change repository" action that reveals the path input without storage deletion or `DELETE`; make empty-state instructions follow none, ingesting, connected with no turns and connected with turns.
+  - Move TypedInput into a Composer beneath the Conversation_Panel using the same `askTyped` handler and unchanged aria-labels, unless that disturbs state management; make the conversation scroll independently with the Composer, voice and Stop controls always reachable; keep the fixed dock usable below 899px.
+  - Make the microphone larger and centered and style ready, listening, processing, speaking and error through `data-status` and existing classes with `transform` and `opacity` only, no glow, neon, drop shadow or `filter`, and no animation under `prefers-reduced-motion`. Change no state logic in `useVoiceChat.ts` and no `AudioPlayer.tsx` internals.
+  - Add vitest tests for each behaviour and make the task 78 reproduction pass. The existing 220 frontend tests keep passing.
+  - _Requirements: 68.2, 68.3, 68.4, 68.5, 68.6, 68.7, 68.8, 68.9, 69.1, 69.2, 69.3, 69.4, 69.5, 70.1, 70.2, 70.3, 70.4, 70.5_
+
+- [x] 80. Categorized starter cards and visual refinement
+  - Depends on task 79.
+  - Replace the starter questions with compact cards for Technology Stack, Project Evolution and Architecture and Key Commits, using the four neutral prompts, as buttons inside a labelled group that call `askTyped` on click and make no call before a click.
+  - Raise the secondary text contrast to at least 4.5:1 through tokens, improve typography, spacing, borders and alignment, reduce onboarding language after ingestion, add timeline scroll-snap, keyboard scroll and an edge fade without glow, align and wrap citation badges, and use the Logo assets consistently in the header, the empty-state mark and the favicon.
+  - Add vitest tests for the cards (labels, group name, click, no fetch before click), keep the contrast test passing, and keep every asserted aria-label.
+  - _Requirements: 71.1, 71.2, 71.3, 71.4, 71.5, 72.1, 72.2, 72.3, 72.4, 72.5, 72.6, 72.7_
+
+- [-] 81. Responsive and accessibility verification, AFTER screenshots, Chromium interaction checks, full regression, docs note and local commit
+  - Depends on task 80.
+  - Check about 1440×900 and about 390×844 for horizontal overflow and covered controls, and check keyboard navigation, focus visibility, accessible names, the skip link and reduced motion.
+  - Capture AFTER screenshots for the same states into `frontend/e2e/screenshots/after/`. Commit the screenshots only if they are small, otherwise git-ignore them and report their paths.
+  - In Mocked_Chromium verify: typed question to answer, Stop, Replay, citation to drawer then Esc, Change repository, and reload restoring state. Fix any regression before completing.
+  - Run the full `npm test`, `npm run build`, `npm run test:e2e` (six audio scenarios) and the backend `pytest` once with no backend change, and report counts against 220 frontend tests in 22 files and 565 backend tests. Make no live LLM call.
+  - Add a short README note only if needed. Create one local commit with no push and leave `backend/.env` untracked.
+  - _Requirements: 73.1, 73.2, 73.3, 74.1, 74.2, 74.3, 74.4, 74.5, 74.6, 74.7_
+
 ## Notes
+
+- Phase 13 tasks 78-81 are appended after task 77; tasks 1-77 are unchanged. No Phase 13 task is marked optional and none adds a property test. Tasks 78-81 all edit `App.tsx` and the stylesheet and stay sequential. The scope is frontend only.
 
 - Phase 12 tasks 75-77 are appended after task 74; tasks 1-74 are unchanged. No Phase 12 task is marked optional and none adds a property test. The scope is frontend audio playback only. Task 77 may run the browser check only if it is feasible.
 
@@ -855,7 +890,11 @@ Build NecroCommit incrementally: scaffold → config → ingestion → audio →
     { "id": 69, "tasks": ["74"] },
     { "id": 70, "tasks": ["75"] },
     { "id": 71, "tasks": ["76"] },
-    { "id": 72, "tasks": ["77"] }
+    { "id": 72, "tasks": ["77"] },
+    { "id": 73, "tasks": ["78"] },
+    { "id": 74, "tasks": ["79"] },
+    { "id": 75, "tasks": ["80"] },
+    { "id": 76, "tasks": ["81"] }
   ]
 }
 ```

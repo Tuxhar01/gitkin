@@ -13,7 +13,7 @@
 .chat-bubble__turn {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: var(--space-2, 8px);
   animation: bubble-in 0.42s var(--ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
 }
 
@@ -36,11 +36,15 @@
 /* Speaker chip */
 .chat-bubble__label {
   flex-shrink: 0;
-  margin-top: 6px;
-  padding: 2px 7px;
-  border-radius: 6px;
+  /* Aligns the tag's centre with the first text line of the bubble (11px padding + half a 1.6 line). */
+  margin-top: 12px;
+  min-width: 34px;
+  padding: 2px 6px;
+  text-align: center;
+  border-radius: 5px;
   font-family: var(--mono, ui-monospace, monospace);
   font-size: 10.5px;
+  line-height: 1.4;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -58,9 +62,10 @@
 
 .chat-bubble__bubble {
   max-width: min(78%, 640px);
-  padding: 11px 15px;
+  min-width: 0;
+  padding: 11px 14px;
   border-radius: 12px;
-  line-height: 1.6;
+  line-height: var(--leading-body, 1.6);
   word-break: break-word;
   transition: border-color 0.2s var(--ease), background 0.2s var(--ease);
 }
@@ -86,8 +91,13 @@
 
 .chat-bubble__text {
   margin: 0;
-  font-size: 14.5px;
-  line-height: 1.65;
+  font-size: var(--fs-body, 14.5px);
+  line-height: var(--leading-body, 1.6);
+}
+
+.chat-bubble__bubble--ghost .chat-bubble__text {
+  font-size: var(--fs-answer, 15px);
+  line-height: var(--leading-answer, 1.7);
 }
 
 .chat-bubble__muted {

@@ -200,11 +200,27 @@
   max-width: 62ch;
 }
 
+.workspace__intro--compact {
+  gap: 2px;
+}
+
+.workspace__intro--compact .app__title {
+  font-size: 22px;
+}
+
+.app__subtitle--compact {
+  font-size: 13.5px;
+  color: var(--text-muted);
+}
+
+/* Desktop: the grid fills the viewport under the chrome, so the transcript scrolls on its own. */
 .workspace__grid {
   display: grid;
   grid-template-columns: minmax(320px, 380px) minmax(0, 1fr);
   gap: 20px;
   align-items: start;
+  height: max(460px, calc(100vh - 230px));
+  height: max(460px, calc(100dvh - 230px));
 }
 
 .workspace__grid > * {
@@ -215,8 +231,8 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  position: sticky;
-  top: 80px;
+  max-height: 100%;
+  overflow-y: auto;
 }
 
 /* ---- Card surface ---- */
@@ -517,24 +533,86 @@
 
 .voice-panel__controls {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 16px;
+  justify-content: center;
+  gap: 14px;
+  padding: 22px 16px 18px;
   border-radius: var(--radius-sm);
-  background:
-    radial-gradient(240px 120px at 85% 50%, rgba(139, 92, 246, 0.12), transparent 70%),
-    var(--inset);
+  background: var(--inset);
   border: 1px solid var(--border);
+  text-align: center;
+  transition: border-color 0.25s var(--ease);
+}
+
+.voice-panel__controls .status-indicator {
+  justify-content: center;
+  max-width: 100%;
+}
+
+.voice-panel__controls .status-indicator__text {
+  align-items: center;
+}
+
+/* Error: a muted red outline and the message; no glow. */
+.voice-panel__controls[data-status="error"] {
+  border-color: rgba(248, 113, 113, 0.4);
+}
+
+.ingest-panel__pending {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.ingest-panel__summary {
+  margin-top: 0;
+}
+
+.ingest-panel__change {
+  align-self: flex-start;
+  height: 32px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--text-h);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.ingest-panel__change:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.ingest-panel__summary + .ingest-panel__form {
+  margin-top: 12px;
 }
 
 /* ---- Transcript ---- */
 
 .transcript {
-  min-height: 420px;
+  min-height: 0;
+  height: 100%;
   display: flex;
   flex-direction: column;
   padding: 0;
+}
+
+/* The message list scrolls on its own; header and composer stay put. */
+.transcript__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+}
+
+.transcript__scroll > .voice-panel__history {
+  margin-top: auto;
 }
 
 .transcript__header {
@@ -611,8 +689,25 @@
     position: static;
   }
 
+  .workspace__grid {
+    height: auto;
+  }
+
+  .workspace__rail {
+    max-height: none;
+    overflow: visible;
+  }
+
   .transcript {
     min-height: 320px;
+    height: auto;
+    /* A backdrop-filter ancestor would trap the fixed composer. */
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .transcript__scroll {
+    overflow: visible;
   }
 }
 
@@ -644,23 +739,24 @@
   position: sticky;
   bottom: 0;
   z-index: 5;
-  margin: 14px -20px -20px;
-  padding: 0 20px 20px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 20px 16px;
+  border-top: 1px solid var(--border);
   background: var(--surface-solid);
   border-radius: 0 0 var(--radius) var(--radius);
 }
 
 .voice-panel__dock .typed-input {
+  flex: 1;
+  min-width: 0;
   margin-top: 0;
-  padding-top: 12px;
 }
 
 @media (max-width: 899px) {
-  /* A backdrop-filter ancestor would trap a fixed child, so drop it on this card. */
-  .voice-panel {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
 
   /* Single column: pin the row to the viewport bottom and reserve room under the content. */
   .voice-panel__dock {
@@ -675,6 +771,8 @@
     border-radius: 0;
     display: flex;
     flex-direction: column;
+    align-items: stretch;
+    gap: 0;
   }
 
   .voice-panel__dock .voice-panel__stop {
@@ -689,7 +787,8 @@
 
 /* Stop control and per-turn timeline spacing */
 .voice-panel__stop {
-  margin-top: 12px;
+  margin-top: 0;
+  flex-shrink: 0;
   height: 34px;
   padding: 0 14px;
   border-radius: 8px;

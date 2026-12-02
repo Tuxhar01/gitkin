@@ -34,15 +34,15 @@ type CopyState = "idle" | "copied" | "failed";
 /**
  * CitationBadge
  *
- * Renders one `[SHA:<value>]` citation as a high-contrast inline badge
- * labelled `SHA:<short sha>`. The tooltip shows the full SHA (and commit
+ * Renders one `[SHA:<value>]` citation as a compact monospace chip
+ * labelled with the 7-character short SHA. The tooltip shows the full SHA (and commit
  * subject when known). Links to the commit when `repoBaseUrl` is set;
  * otherwise a click copies the full SHA to the clipboard.
  *
  * Requirements: 3.3, 3.4
  */
 export default function CitationBadge({ sha, repoBaseUrl, message, onActivate }: CitationBadgeProps) {
-  const label = `SHA:${shortSha(sha)}`;
+  const label = shortSha(sha);
   const title = message ? `${sha}\n${message}` : sha;
   const [copy, setCopy] = useState<CopyState>("idle");
   const timerRef = useRef<number | undefined>(undefined);

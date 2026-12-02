@@ -11,7 +11,7 @@ describe("CitationBadge", () => {
     render(<CitationBadge sha={SHA_A} onActivate={onActivate} />);
 
     const open = screen.getByRole("button", { name: "View commit aaaaaaa" });
-    expect(open.textContent).toBe("SHA:aaaaaaa");
+    expect(open.textContent).toBe("aaaaaaa");
     expect(open.getAttribute("aria-haspopup")).toBe("dialog");
     expect(screen.getByRole("button", { name: "Commit aaaaaaa. Copy full SHA" })).toBeTruthy();
 

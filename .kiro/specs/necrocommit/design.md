@@ -1749,3 +1749,62 @@ No new persistent data. The Session record is in memory only and has no response
 - Existing hook and degradation tests keep mocking the player and keep passing.
 - Task 77 runs a real Chromium check only if Playwright or Chromium is usable without heavy setup, with a static MP3 fixture or `/tts/stream`, and no live LLM call. If it is not feasible, the report says so and claims no browser verification.
 - Baselines: frontend 179 tests in 18 files, backend 565 tests, build passing. Results are single runs on one machine.
+
+
+## Phase 13: Final UI/UX Product Polish (surgical, frontend only)
+
+### Overview
+
+Phase 13 changes `frontend/` only, starting from commit `c86cc41`. It makes no change to the backend, providers, RAG, the verifier, `AudioPlayer.tsx` internals, API contracts, `chroma_data` or credentials. It adds no dependency beyond the existing Playwright dev tooling. Property-based testing does not apply (UI layout and styling), so this section has no Correctness Properties. Tests are example-based vitest and Testing Library tests with mocked fetch, plus Mocked_Chromium checks.
+
+### Architecture
+
+- **Single repository state:** `App.tsx` derives one `repoView` value (`none`, `ingesting`, `connected`) from the existing ingest state and the restored repository from `src/lib/storage.ts`. The status pill, Repo_Summary, Ingest_Panel and empty state read this value. Task 78 reproduces the restored-state mismatch first, and task 79 fixes its confirmed cause.
+- **Change repository:** a local UI flag that reveals the path input. It touches no storage key, no turns and no endpoint.
+- **Composer:** TypedInput moves beneath the Conversation_Panel and keeps the `askTyped` handler and aria-labels. If that disturbs state management, it stays in `voice-panel__dock` (Requirement 69.5).
+- **Layout:** the Conversation_Panel is a flex child with `overflow-y: auto` and `min-height: 0`. The Composer and the voice and Stop controls sit outside the scroll region. Below 899px the existing fixed dock remains.
+- **Voice states:** CSS selectors on `data-status` and existing classes, with `transform` and `opacity` keyframes inside `@media (prefers-reduced-motion: no-preference)`.
+- **Starter_Cards:** a small presentational component with a static list of three categories and four prompts. It is a `role="group"` with an accessible name and `<button>` cards that call `askTyped(prompt)`.
+- **Visual tokens:** colour, spacing and type tokens in `src/style.css`. `--text-muted` moves from `#8a8699` to a lighter value that keeps at least 4.5:1 on `#0D0B14` and on card surfaces. The contrast test keeps passing.
+- **Timeline and citations:** `scroll-snap-type: x proximity`, `tabindex="0"` on the scroller for keyboard scroll, an edge fade through a `mask-image` or gradient overlay (no glow, no `filter`), and wrapping flex for the CitationBadge list.
+- **Logo:** header wordmark, empty-state mark and favicon all use the Logo component assets with the Soft Blend palette.
+
+### Components and Interfaces
+
+No API, hook or response change. `useVoiceChat` is untouched. New or changed UI: `StarterQuestions` (categorized cards), a repository summary with Change_Action inside the Ingest_Panel, the Composer wrapper in `App.tsx`, and CSS.
+
+### Data Models
+
+No new persistent data. `gitkin.activeRepo` and the per-repo sessionStorage turns keep their keys and shape.
+
+### Screenshot harness
+
+A Playwright script under `frontend/e2e/` starts Vite on a free port (not 5173 or 8000), mocks every `/api/*` route with `page.route`, serves fixture audio, and captures the eight states in Requirement 74.3 at 1440×900, and the narrow state at 390×844. The same script runs for BEFORE (task 78, before any UI change) and AFTER (task 81). Output goes to `frontend/e2e/screenshots/before|after/`. Small files are committed, otherwise they are git-ignored and their paths are reported.
+
+#### Harness files (task 78)
+
+`frontend/playwright.ui.config.ts` (testMatch `*.capture.ts`, so `npm run test:e2e` does not pick it up), `frontend/vite.ui.config.ts` (port 4180, no proxy), `frontend/e2e/ui/mocks.ts` (all `/api/*` mocks, storage seeding, motion freeze) and `frontend/e2e/ui/before.capture.ts`. Run with `npm run test:ui`. `SHOT_SET=after` writes to `screenshots/after/`. The BEFORE set is about 5.5 MB, over the 3 MB threshold, so `frontend/e2e/screenshots/` is git-ignored.
+
+#### Restored-state findings
+
+Reproduced by `frontend/src/__tests__/restoredState.test.tsx` (`it.fails`, task 79 flips them) and by `screenshots/before/03-restored-no-turns.png`. Line numbers refer to `App.tsx` at `c86cc41`.
+
+1. **Onboarding heading after restore.** `IngestPanel` renders the static heading "Step 1: Give Kin a repository" (line 390) and uses its `repo` prop only for refs (cancel and rollback), never for content. A restored repository still shows "Step 1".
+2. **No Repo_Summary or Details after restore.** The summary line and Details toggle render from `IngestPanel`'s local `feedback` state, which only `handleSubmit` sets (line 360). The restore effect (lines 524-545) sets only the parent `repo` state, so the summary is missing.
+3. **No Change_Action, empty path input.** The path form is always rendered and `repoPath` starts as "" (line 298).
+4. **Pill and panel disagree.** The pill reads `repo` (shows "alpha", "12 commits"), while the panel and its heading do not. This is the combined result of findings 1 to 3.
+5. **Empty-state copy tells a connected user to ingest.** Line 755 is static: "Ingest a repository in step 1, then press the microphone...". The intro subtitle (line 660) is static too.
+6. **Flash of the no-repository view.** The initial state is `{ kind: "unknown" }` (line 514). The pill shows "Awaiting repository" and the panel shows "Step 1" until `GET /api/repos` resolves and line 536 replaces `unknown`. Task 79 chooses the neutral wording.
+
+Not a bug: starter questions do show for a restored repository with no turns (line 757 checks `repo.kind === "ingested" && activeRepoId !== null`), and no `DELETE` is sent. Root cause: the repository state is split between the parent `repo` state (pill, starters, scoping) and `IngestPanel`'s local `feedback` and static copy, so only the ingest path updates the panel. The fix is the single `repoView` value described under Architecture.
+
+### Error Handling
+
+- Restore finds a repository missing from `GET /repos`: the Workspace falls back to `none` as today and shows the connect instructions.
+- Audio error notice: unchanged behaviour from Phase 12; only its styling may change.
+
+### Testing Strategy
+
+- Task 78 adds the harness and a failing reproduction test or screenshot of the restored-state bug.
+- Tasks 79 and 80 add vitest tests for repository state consistency, the Change_Action (no `DELETE`), empty-state variants, the Composer and `askTyped`, voice `data-status` classes, Starter_Cards (labels, group name, click calls `askTyped`, no fetch before a click), and the contrast test.
+- Task 81 runs `npm test`, `npm run build`, `npm run test:e2e`, the Mocked_Chromium interaction checks and the backend `pytest` once, against baselines of 220 frontend tests in 22 files and 565 backend tests. Results are single runs on one machine.

@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { TimelineEntry } from "../api/client";
 import "./Timeline.css";
 
@@ -38,6 +39,26 @@ export default function Timeline({
   orderNote,
   onNodeClick,
 }: TimelineProps) {
+  const listRef = useRef<HTMLOListElement>(null);
+  const [fade, setFade] = useState<{ start: boolean; end: boolean }>({ start: false, end: false });
+
+  const updateFade = useCallback(() => {
+    const el = listRef.current;
+    if (!el) return;
+    const start = el.scrollLeft > 4;
+    const end = el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
+    setFade((prev) => (prev.start === start && prev.end === end ? prev : { start, end }));
+  }, []);
+
+  useEffect(() => {
+    updateFade();
+    const el = listRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(updateFade);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [updateFade, entries]);
+
   if (!entries || entries.length === 0) return null;
 
   const unknownItems = (unknowns ?? []).filter((u) => u.trim().length > 0);
@@ -45,26 +66,36 @@ export default function Timeline({
 
   return (
     <section className="timeline" aria-label="Commit timeline">
-      <ol className="timeline__list">
+      <ol
+        className="timeline__list"
+        ref={listRef}
+        tabIndex={0}
+        aria-label="Cited commits, scroll sideways for more"
+        data-fade-start={fade.start}
+        data-fade-end={fade.end}
+        onScroll={updateFade}
+      >
         {entries.map((entry, i) => {
           const shortSha = entry.short_sha ?? entry.sha.slice(0, 7);
           const date = displayDate(entry);
           return (
             <li className="timeline__item" key={`${entry.sha}-${i}`}>
-              <button
-                type="button"
-                className="timeline__node"
-                aria-label={`Open commit ${shortSha} (${entry.stage}, ${entry.basis})`}
-                onClick={() => onNodeClick?.(entry.sha)}
-              >
-                <span className="timeline__meta">
+              {/*
+                The node is a card; the button is an empty overlay that carries the accessible
+                name. Keeping the visible text outside the button satisfies WCAG 2.5.3 (label in
+                name) without changing the aria-label that tests and users rely on.
+              */}
+              <div className="timeline__node">
+                <span className="timeline__meta" aria-hidden="true">
                   <span className="timeline__sha">{shortSha}</span>
                   {date && <span className="timeline__date">{date}</span>}
                 </span>
                 {entry.subject && (
-                  <span className="timeline__subject">{entry.subject}</span>
+                  <span className="timeline__subject" title={entry.subject} aria-hidden="true">
+                    {entry.subject}
+                  </span>
                 )}
-                <span className="timeline__badges">
+                <span className="timeline__badges" aria-hidden="true">
                   <span className={`timeline__stage ${stageClass(entry.stage)}`}>
                     {entry.stage}
                   </span>
@@ -76,7 +107,13 @@ export default function Timeline({
                     {entry.basis}
                   </span>
                 </span>
-              </button>
+                <button
+                  type="button"
+                  className="timeline__hit"
+                  aria-label={`Open commit ${shortSha} (${entry.stage}, ${entry.basis})`}
+                  onClick={() => onNodeClick?.(entry.sha)}
+                />
+              </div>
             </li>
           );
         })}

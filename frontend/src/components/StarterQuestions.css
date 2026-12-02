@@ -1,50 +1,70 @@
+/* Categorized starter cards: 2x2 on desktop, one column on narrow screens. */
+
 .starter-questions {
-  margin-top: 16px;
+  margin-top: 18px;
   width: 100%;
-  max-width: 480px;
+  max-width: 560px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
 }
 
-.starter-questions__label {
-  margin: 0 0 8px;
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--text, #b4b0c4);
-}
-
-.starter-questions__list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.starter-card {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-}
-
-.starter-questions__button {
-  width: 100%;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px 12px;
   text-align: left;
-  padding: 8px 12px;
   font: inherit;
-  font-size: 13px;
-  color: inherit;
-  background: transparent;
-  border: 1px solid rgba(161, 138, 226, 0.35);
-  border-radius: 8px;
+  color: var(--text-h, #f5f5f7);
+  background: var(--surface-2, #18151f);
+  border: 1px solid var(--border-strong, rgba(255, 255, 255, 0.12));
+  border-radius: var(--radius-sm, 9px);
   cursor: pointer;
+  transition:
+    background 0.15s var(--ease, ease),
+    border-color 0.15s var(--ease, ease);
 }
 
-.starter-questions__button:hover:not(:disabled) {
-  border-color: #a18ae2;
-  background: rgba(161, 138, 226, 0.1);
+.starter-card__category {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent-3, #c9bcef);
 }
 
-.starter-questions__button:focus-visible {
-  outline: 2px solid #a18ae2;
+.starter-card__prompt {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-h, #f5f5f7);
+}
+
+.starter-card:hover:not(:disabled) {
+  background: var(--surface-hover, #1d1a26);
+  border-color: var(--border-accent, rgba(161, 138, 226, 0.38));
+}
+
+.starter-card:focus-visible {
+  outline: 2px solid var(--accent, #a18ae2);
   outline-offset: 2px;
 }
 
-.starter-questions__button:disabled {
-  opacity: 0.5;
+.starter-card:disabled {
+  opacity: 0.55;
   cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .starter-questions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .starter-card {
+    transition: none;
+  }
 }

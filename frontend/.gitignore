@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Playwright screenshot harness output (task 78: over 3 MB)
+e2e/screenshots/

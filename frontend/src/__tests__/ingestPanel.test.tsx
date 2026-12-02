@@ -53,6 +53,8 @@ afterEach(() => {
 });
 
 async function submit(user: ReturnType<typeof userEvent.setup>, path = "/tmp/demo") {
+  const change = screen.queryByRole("button", { name: "Change repository" });
+  if (change) await user.click(change);
   const input = screen.getByLabelText("Local repository path");
   await user.clear(input);
   await user.type(input, path);

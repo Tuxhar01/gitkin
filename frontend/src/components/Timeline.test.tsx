@@ -41,6 +41,14 @@ describe("Timeline", () => {
     expect(onNodeClick).toHaveBeenLastCalledWith(SHA_A);
   });
 
+  it("has a focusable, labelled scroll container and titles on subjects", () => {
+    const { container } = render(<Timeline entries={makeTimeline()} />);
+    const list = screen.getByRole("list", { name: /Cited commits, scroll sideways/ });
+    expect(list.getAttribute("tabindex")).toBe("0");
+    const subject = container.querySelector(".timeline__subject");
+    expect(subject?.getAttribute("title")).toBe(subject?.textContent);
+  });
+
   it("renders nothing for an empty timeline", () => {
     const { container } = render(<Timeline entries={[]} orderNote="x" />);
     expect(container.firstChild).toBeNull();

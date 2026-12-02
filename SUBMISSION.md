@@ -127,3 +127,5 @@ Test-Path "$tmp\LICENSE"                 # expect True
 Test-Path "$tmp\.kiro"                   # expect True
 Remove-Item -Recurse -Force $tmp
 ```
+
+- Phase 13 UI polish: consistent repository states, persistent composer, centered mic, starter cards; verified by `npm run test:ui` (mocked Chromium, axe, before/after samples in `docs/screenshots/`).

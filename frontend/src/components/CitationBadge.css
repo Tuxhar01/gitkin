@@ -1,35 +1,34 @@
 /* ---------------------------------------------------------------------------
-   CitationBadge: crisp monospace SHA pill. Text #ede9fe on #2e1f57 is about
-   12:1 contrast; state colours keep at least 7:1.
+   CitationBadge: compact, calm monospace chip that sits inside the text line.
+   Text #ede9fe on #2e1f57 is about 12:1 contrast; state colours keep at least
+   7:1. No glow or shadow. The copy button stays in the tab order and is
+   revealed on hover or focus (always visible on touch devices).
 --------------------------------------------------------------------------- */
 
 .citation-badge {
   display: inline-flex;
   align-items: center;
-  vertical-align: baseline;
-  height: 20px;
-  padding: 0 7px;
-  margin: 0 2px;
+  vertical-align: 0.04em;
+  height: 1.35em;
+  padding: 0 6px;
+  margin: 0 1px;
 
   font-family: var(--mono, ui-monospace, Consolas, monospace);
-  font-size: 11.5px;
-  font-weight: 600;
+  font-size: 0.8em;
+  font-weight: 500;
   letter-spacing: 0;
   line-height: 1;
   white-space: nowrap;
   font-variant-ligatures: none;
 
   color: #ede9fe;
-  background: #2e1f57;
-  border: 1px solid rgba(167, 139, 250, 0.5);
-  border-radius: 6px;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset;
+  background: rgba(161, 138, 226, 0.14);
+  border: 1px solid rgba(161, 138, 226, 0.32);
+  border-radius: 5px;
   user-select: none;
   transition:
     background 0.15s var(--ease),
-    border-color 0.15s var(--ease),
-    box-shadow 0.15s var(--ease),
-    transform 0.1s var(--ease);
+    border-color 0.15s var(--ease);
 }
 
 a.citation-badge {
@@ -39,39 +38,81 @@ a.citation-badge {
 
 button.citation-badge {
   cursor: copy;
+  font: inherit;
   font-family: var(--mono, ui-monospace, Consolas, monospace);
-  font-size: 11.5px;
-  font-weight: 600;
+  font-size: 0.8em;
+  font-weight: 500;
+  line-height: 1;
 }
 
 .citation-badge-group {
   display: inline-flex;
   align-items: center;
   position: relative;
+  white-space: nowrap;
+  vertical-align: baseline;
 }
 
 button.citation-badge--open {
   cursor: pointer;
   margin-right: 0;
+}
+
+/* Icon-only copy button: collapsed until the chip is hovered or focused. */
+button.citation-badge--copy-mini {
+  cursor: copy;
+  margin-left: 0;
+  padding: 0;
+  max-width: 0;
+  overflow: hidden;
+  opacity: 0;
+  border-width: 1px 0;
+  border-left: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  font-size: 0.75em;
+  transition:
+    max-width 0.15s var(--ease),
+    opacity 0.15s var(--ease),
+    background 0.15s var(--ease);
+}
+
+.citation-badge-group:hover button.citation-badge--open,
+.citation-badge-group:focus-within button.citation-badge--open {
   border-top-right-radius: 0;
   border-bottom-right-radius: 0;
 }
 
-button.citation-badge--copy-mini {
-  cursor: copy;
-  margin-left: 0;
+.citation-badge-group:hover button.citation-badge--copy-mini,
+.citation-badge-group:focus-within button.citation-badge--copy-mini,
+button.citation-badge--copy-mini.citation-badge--copied,
+button.citation-badge--copy-mini.citation-badge--failed {
+  max-width: 24px;
   padding: 0 5px;
+  opacity: 1;
+  border-width: 1px;
   border-left: 0;
-  border-top-left-radius: 0;
-  border-bottom-left-radius: 0;
-  font-size: 11px;
+}
+
+@media (hover: none) {
+  button.citation-badge--copy-mini {
+    max-width: 24px;
+    padding: 0 5px;
+    opacity: 1;
+    border-width: 1px;
+    border-left: 0;
+  }
+
+  button.citation-badge--open {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+  }
 }
 
 a.citation-badge:hover,
 button.citation-badge:hover {
-  background: #3b2873;
-  border-color: rgba(196, 181, 253, 0.8);
-  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.18);
+  background: rgba(161, 138, 226, 0.24);
+  border-color: rgba(196, 181, 253, 0.6);
 }
 
 button.citation-badge:active {
@@ -92,7 +133,7 @@ button.citation-badge:active {
 
 .citation-badge:focus-visible {
   outline: 2px solid var(--accent, #A18AE2);
-  outline-offset: 2px;
+  outline-offset: 1px;
 }
 
 /* Visually hidden live region for screen readers */
@@ -103,4 +144,11 @@ button.citation-badge:active {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .citation-badge,
+  button.citation-badge--copy-mini {
+    transition: none;
+  }
 }
