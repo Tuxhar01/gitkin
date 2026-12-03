@@ -955,7 +955,7 @@ Build NecroCommit incrementally: scaffold → config → ingestion → audio →
   - Depends on task 97. Tone down particle clusters that hurt readability, tighten pinned distances, empty space, spacing and type hierarchy, with no new effects. Capture and visually inspect screenshots at 1920x1080, 1536x864, 1440x900, 1280x720, 768x1024 and 390x844 for every section, every showcase step and the Chapter 05 exit, with zoom checks where practical. Report the software-rendering limitation. Run axe, including intermediate states.
   - _Requirements: 98.1, 98.2, 98.3, 99.5, 99.6, 99.7_
 
-- [-] 99. Final regression, recording, docs, integrity check and local commit
+- [x] 99. Final regression, recording, docs, integrity check and local commit
   - Depends on task 98. Run the `site/` Vitest and Playwright suites and `vite build`, record one desktop video, and update `site/` docs and the README Marketing site section. Confirm `frontend/` and `backend/` are unchanged against `1b17245`, no secret is committed, and create one local git commit with no push. Report counts as single-run results.
   - _Requirements: 99.7, 99.8_
 
