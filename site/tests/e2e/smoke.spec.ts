@@ -21,7 +21,7 @@ test.describe("JavaScript disabled", () => {
     await page.goto("/");
     for (const name of CHAPTERS) await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
     await expect(page.locator(".privacy summary")).toBeVisible();
-    await expect(page.locator('a[data-app-link]').first()).toHaveAttribute("href", "http://localhost:5173");
+    await expect(page.locator('a[data-app-link]').first()).toHaveAttribute("href", process.env.VITE_APP_URL?.trim() || "http://localhost:5173");
   });
 });
 

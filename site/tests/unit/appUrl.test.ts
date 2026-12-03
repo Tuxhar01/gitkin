@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { resolveAppUrl, shouldShowLocalNote, DEFAULT_APP_URL } from "../../src/config";
 
 describe("resolveAppUrl", () => {
@@ -55,5 +57,25 @@ describe("shouldShowLocalNote", () => {
   it("is independent of resolveAppUrl", () => {
     expect(resolveAppUrl("https://app.example.com")).toBe("https://app.example.com");
     expect(shouldShowLocalNote(undefined)).toBe(true);
+  });
+});
+
+describe("hosted-demo note markup", () => {
+  // Phase 17, task 108. Validates: Requirements 109.4, 109.5
+  const html = readFileSync(resolve(process.cwd(), "index.html"), "utf8");
+
+  it("pairs every local note with a hosted note that is hidden until the hosted flag is set", () => {
+    const local = html.match(/data-local-note/g)?.length ?? 0;
+    const hosted = html.match(/<p class="launch-note" data-hosted-note hidden>/g)?.length ?? 0;
+    expect(local).toBe(2);
+    expect(hosted).toBe(local);
+  });
+
+  it("describes the hosted demo without unlimited or perfect claims", () => {
+    const note = html.match(/data-hosted-note hidden>([^<]*)</)?.[1] ?? "";
+    expect(note).toContain("pallets/itsdangerous");
+    expect(note).toContain("677 commits");
+    expect(note).toMatch(/about a minute/);
+    expect(note).not.toMatch(/unlimited|perfect|always/i);
   });
 });

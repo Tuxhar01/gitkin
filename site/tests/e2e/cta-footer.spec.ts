@@ -5,6 +5,8 @@ import { expect, test } from "@playwright/test";
 // Validates: Requirements 97.1 to 97.11
 
 const REPO = "https://github.com/Tuxhar01/gitkin";
+const APP = process.env.VITE_APP_URL?.trim() || "http://localhost:5173";
+const HOSTED = ["true", "1"].includes((process.env.VITE_APP_HOSTED ?? "").trim().toLowerCase());
 
 test.describe("header", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
@@ -14,7 +16,7 @@ test.describe("header", () => {
     const links = await page.locator(".site-header a:visible").evaluateAll((els) =>
       els.map((e) => ({ text: (e.textContent ?? "").trim() || e.getAttribute("aria-label") || "", href: e.getAttribute("href") })),
     );
-    expect(links.map((l) => l.href)).toEqual(["#top", "#memory", "#features", "#kiro", REPO, "http://localhost:5173"]);
+    expect(links.map((l) => l.href)).toEqual(["#top", "#memory", "#features", "#kiro", REPO, APP]);
     expect(links.map((l) => l.text)).toEqual(["GitKin, back to top", "Experience", "Features", "Built with Kiro", "GitKin on GitHub", "Launch GitKin"]);
     await expect(page.getByRole("link", { name: "GitKin on GitHub" })).toHaveAttribute("href", REPO);
   });
@@ -27,7 +29,7 @@ test.describe("mobile menu", () => {
     await page.goto("/");
     await page.locator(".nav-toggle").click();
     const hrefs = await page.locator(".site-header a:visible").evaluateAll((els) => els.map((e) => e.getAttribute("href")));
-    expect(hrefs).toEqual(["#top", "#memory", "#features", "#kiro", REPO, "http://localhost:5173"]);
+    expect(hrefs).toEqual(["#top", "#memory", "#features", "#kiro", REPO, APP]);
     await expect(page.locator(".nav-links a", { hasText: "GitHub" })).toBeVisible();
   });
 });
@@ -44,7 +46,15 @@ test.describe("hero and closing CTAs", () => {
     await expect(hero.nth(1)).toHaveText("Discover the experience");
     await expect(hero.nth(1)).toHaveAttribute("href", "#memory");
     await expect(page.locator("#top a[href*='github.com']")).toHaveCount(0);
-    await expect(page.locator("#top .launch-note")).toContainText("localhost:5173");
+    if (HOSTED) {
+      await expect(page.locator("#top .launch-note:visible")).toHaveCount(1);
+      await expect(page.locator("#top [data-hosted-note]")).toContainText("pallets/itsdangerous");
+      await expect(page.locator("#top [data-hosted-note]")).toContainText("677 commits");
+      await expect(page.locator("#top [data-local-note]")).toBeHidden();
+    } else {
+      await expect(page.locator("#top .launch-note:visible")).toContainText("localhost:5173");
+      await expect(page.locator("#top [data-hosted-note]")).toBeHidden();
+    }
   });
 
   test("closing: one primary Launch plus the setup guide link", async ({ page }) => {
@@ -54,6 +64,8 @@ test.describe("hero and closing CTAs", () => {
     await expect(cta.locator(".btn-primary")).toHaveText("Launch GitKin");
     await expect(cta.getByRole("link", { name: "Setup guide" })).toHaveAttribute("href", `${REPO}#local-setup`);
     await expect(cta).toContainText("your own free Groq key");
+    await expect(cta).toContainText("local edition");
+    await expect(cta.locator(".launch-note:visible")).toHaveCount(1);
     await expect(cta.locator("a[href*='github.com']")).toHaveCount(1);
   });
 
@@ -95,7 +107,7 @@ test.describe("footer", () => {
     await summary.focus();
     await page.keyboard.press("Enter");
     const text = (await details.innerText()).toLowerCase();
-    for (const phrase of ["groq", "audio", "cloudflare workers ai", "gpt-oss-20b", "no provider other than groq receives audio", "edge-tts", "microsoft", "locally", "minilm", "nothing is sent for embeddings", "localstorage", "api keys", "backend/.env", "never committed"]) {
+    for (const phrase of ["groq", "audio", "cloudflare workers ai", "gpt-oss-20b", "no provider other than groq receives audio", "edge-tts", "microsoft", "locally", "minilm", "nothing is sent for embeddings", "localstorage", "api keys", "backend/.env", "never committed", "hosted demo", "same data to the same providers"]) {
       expect(text, phrase).toContain(phrase);
     }
     await expect(details.locator("li").first()).toBeVisible();

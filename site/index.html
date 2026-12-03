@@ -63,6 +63,7 @@
             <a class="btn btn-ghost" href="#memory">Discover the experience</a>
           </div>
           <p class="launch-note" data-local-note>Launch opens GitKin running on your own machine (default <code data-app-url-text>http://localhost:5173</code>). It is not a hosted service.</p>
+          <p class="launch-note" data-hosted-note hidden>Launch GitKin opens a protected hosted demo with a preloaded repository, pallets/itsdangerous (BSD-3-Clause, 677 commits). Judge access is by password, shared in the Devpost testing instructions. The first load can take about a minute while the free instance wakes.</p>
         </div>
       </section>
 
@@ -415,8 +416,9 @@
           <div class="cta-row">
             <a class="btn btn-primary" data-app-link href="http://localhost:5173">Launch GitKin</a>
           </div>
-          <p class="cta-note">GitKin runs on your machine with your own free Groq key (Cloudflare optional). Setup takes a few minutes. <a href="https://github.com/Tuxhar01/gitkin#local-setup" rel="noopener">Setup guide</a></p>
+          <p class="cta-note">The full local edition lets you ask about your own repositories with your own free Groq key (Cloudflare optional). Setup takes a few minutes. <a href="https://github.com/Tuxhar01/gitkin#local-setup" rel="noopener">Setup guide</a></p>
           <p class="launch-note" data-local-note>Launch opens GitKin running on your own machine (default <code data-app-url-text>http://localhost:5173</code>). It is not a hosted service.</p>
+          <p class="launch-note" data-hosted-note hidden>Launch GitKin opens a protected hosted demo with a preloaded repository, pallets/itsdangerous (BSD-3-Clause, 677 commits). Judge access is by password, shared in the Devpost testing instructions. The first load can take about a minute while the free instance wakes.</p>
         </div>
       </section>
     <svg class="evidence-overlay" id="evidence-overlay" aria-hidden="true" focusable="false"></svg>
@@ -447,7 +449,8 @@
             <li><strong>edge-tts</strong> sends the answer text to Microsoft's Edge online text-to-speech service to produce the voice.</li>
             <li>Embeddings run <strong>locally</strong> (all-MiniLM-L6-v2 through ChromaDB). Nothing is sent for embeddings.</li>
             <li>Conversation history stays in this browser's <strong>localStorage</strong>. It does not sync across devices and is never sent to a provider.</li>
-            <li>You supply your own free <strong>API keys</strong> in <code>backend/.env</code>. Keys are never committed.</li>
+            <li>The protected <strong>hosted demo</strong> sends the same data to the same providers as the local edition. Audio goes only to Groq, and embeddings stay local.</li>
+            <li>In the local edition you supply your own free <strong>API keys</strong> in <code>backend/.env</code>. Keys are never committed.</li>
           </ul>
         </details>
         <p class="footer-meta">&copy; 2026 Tushar Kumar. Released under the MIT license.</p>

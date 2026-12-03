@@ -24,7 +24,11 @@ function applyAppUrl(): void {
     el.textContent = APP_URL;
   });
   // The note says Launch opens a locally running GitKin. A hosted build hides it.
-  if (!SHOW_LOCAL_NOTE) document.querySelectorAll<HTMLElement>("[data-local-note]").forEach((el) => el.setAttribute("hidden", ""));
+  if (!SHOW_LOCAL_NOTE) {
+    document.querySelectorAll<HTMLElement>("[data-local-note]").forEach((el) => el.setAttribute("hidden", ""));
+    // A hosted build shows the hosted-demo note in its place.
+    document.querySelectorAll<HTMLElement>("[data-hosted-note]").forEach((el) => el.removeAttribute("hidden"));
+  }
 }
 
 /** Mobile menu: the toggle flips aria-expanded and the header's menu-open class; Escape closes it. */

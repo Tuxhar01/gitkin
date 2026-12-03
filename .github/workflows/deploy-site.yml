@@ -44,7 +44,8 @@ jobs:
         working-directory: site
         env:
           VITE_BASE: /gitkin/
-          VITE_APP_HOSTED: 'false'
+          VITE_APP_URL: 'https://gitkin-demo.onrender.com'
+          VITE_APP_HOSTED: 'true'
         run: npm run build
 
       - name: Upload website artifact
