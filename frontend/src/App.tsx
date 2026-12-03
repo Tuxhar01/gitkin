@@ -31,6 +31,13 @@ import VoiceRepliesToggle from "./components/VoiceRepliesToggle";
 import { formatAnswerForCopy } from "./lib/answerFormat";
 import { getConversation } from "./lib/history";
 import { loadVoiceReplies, saveVoiceReplies } from "./lib/prefs";
+import DemoLogin from "./components/DemoLogin";
+import {
+  describeDemoQuestionError,
+  demoLogout,
+  getDemoStatus,
+  type DemoRepo,
+} from "./lib/demo";
 import {
   loadActiveRepo,
   resolveActiveRepo,
@@ -561,7 +568,141 @@ function IngestPanel({ repo, view, onRepoChange }: IngestPanelProps) {
 // App
 // ---------------------------------------------------------------------------
 
+/** Hosted-demo session handed to the workspace after login (Requirement 106.3). */
+interface DemoSession {
+  repo: DemoRepo;
+  /** The server rejected the session (401): go back to the login screen. */
+  onUnauthorized: () => void;
+  onSignOut: () => void;
+}
+
+const LOCAL_EDITION_URL = "https://github.com/Tuxhar01/gitkin#local-setup";
+
+/** Replaces the ingest panel in the hosted demo: the repository is preloaded and cannot be changed. */
+function DemoNote({ repo, onSignOut }: { repo: DemoRepo; onSignOut: () => void }) {
+  const display = repo.source.includes("github.com/")
+    ? repo.source.replace(/^.*github\.com\//, "").replace(/\.git$/, "").replace(/\/$/, "")
+    : repo.name;
+  return (
+    <section className="card demo-note" aria-label="Demo repository" data-enter="2">
+      <p style={{ margin: 0 }}>
+        Preloaded demo repository: {display} (BSD-3-Clause) at <span className="repo-pill__mono">{repo.sha.slice(0, 7)}</span>.{" "}
+        Full local ingestion is available in the{" "}
+        <a href={LOCAL_EDITION_URL} target="_blank" rel="noopener noreferrer">
+          open-source local edition
+        </a>
+        .
+        <button type="button" className="demo-note__signout" onClick={onSignOut}>
+          Sign out
+        </button>
+      </p>
+    </section>
+  );
+}
+
+const WAKE_POLL_MS = 5000;
+const WAKE_MAX_POLLS = 24; // about 2 minutes
+
+type Gate =
+  | { kind: "checking" }
+  | { kind: "local" }
+  | { kind: "waking"; attempts: number; gaveUp: boolean }
+  | { kind: "login"; notice: string | null }
+  | { kind: "demo"; repo: DemoRepo };
+
+/** Startup gate (Requirement 106.1): ask /api/demo/status once, then show the workspace, the login or the wake-up screen. */
 export default function App() {
+  const [gate, setGate] = useState<Gate>({ kind: "checking" });
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const ctrl = new AbortController();
+    getDemoStatus(ctrl.signal)
+      .then((s) => {
+        if (ctrl.signal.aborted) return;
+        if (s.mode === "local") return setGate({ kind: "local" });
+        if (s.mode === "demo" && s.ready && s.authenticated && s.repo) {
+          return setGate({ kind: "demo", repo: s.repo });
+        }
+        if (s.mode === "demo" && s.ready && !s.authenticated) {
+          return setGate({ kind: "login", notice: null });
+        }
+        // starting (502/503/504) or demo but not ready: poll every 5 s for about 2 minutes.
+        setGate((prev) => {
+          const attempts = prev.kind === "waking" ? prev.attempts + 1 : 1;
+          return { kind: "waking", attempts, gaveUp: attempts >= WAKE_MAX_POLLS };
+        });
+      })
+      .catch(() => undefined);
+    return () => ctrl.abort();
+  }, [attempt]);
+
+  // Re-check while waking.
+  const wakingGaveUp = gate.kind === "waking" ? gate.gaveUp : true;
+  const waking = gate.kind === "waking";
+  const wakeAttempts = gate.kind === "waking" ? gate.attempts : 0;
+  useEffect(() => {
+    if (!waking || wakingGaveUp) return;
+    const id = window.setTimeout(() => setAttempt((n) => n + 1), WAKE_POLL_MS);
+    return () => window.clearTimeout(id);
+  }, [waking, wakingGaveUp, wakeAttempts]);
+
+  const handleSignOut = useCallback(() => {
+    void demoLogout().then(() => setGate({ kind: "login", notice: null }));
+  }, []);
+  const handleUnauthorized = useCallback(() => {
+    setGate({ kind: "login", notice: "Your demo session ended. Enter the password to continue. Your saved conversations are kept." });
+  }, []);
+
+  if (gate.kind === "waking") {
+    return (
+      <main className="demo-gate" id="main">
+        <section className="card demo-gate__card" aria-label="Demo starting">
+          <Logo variant="wordmark" size={28} />
+          <h1 className="demo-gate__title">{gate.gaveUp ? "The demo is not responding" : "Waking up the demo…"}</h1>
+          <p className="demo-gate__text" role="status">
+            {gate.gaveUp
+              ? "It has not come up after about two minutes. Try again, or check back later."
+              : "The free hosting instance sleeps when idle, so the first visit can take up to a minute or two. This page checks again every few seconds."}
+          </p>
+          {gate.gaveUp && (
+            <button
+              type="button"
+              className="ingest-panel__button"
+              onClick={() => {
+                setGate({ kind: "waking", attempts: 0, gaveUp: false });
+                setAttempt((n) => n + 1);
+              }}
+            >
+              Try again
+            </button>
+          )}
+        </section>
+      </main>
+    );
+  }
+  if (gate.kind === "login") {
+    return <DemoLogin notice={gate.notice} onSuccess={() => setAttempt((n) => n + 1)} />;
+  }
+  if (gate.kind === "demo") {
+    return (
+      <Workspace
+        key="demo"
+        demo={{ repo: gate.repo, onUnauthorized: handleUnauthorized, onSignOut: handleSignOut }}
+      />
+    );
+  }
+  // "checking" renders the local workspace at once (baseline behaviour, no delay) under an opaque cover
+  // that is removed when the status answers, so a hosted visitor never sees the ingest form.
+  return (
+    <>
+      <Workspace key="local" />
+      {gate.kind === "checking" && <div className="demo-boot" aria-hidden="true" />}
+    </>
+  );
+}
+
+function Workspace({ demo }: { demo?: DemoSession }) {
   // One-time workspace entrance: true only for the first moments of this mount.
   const entering = useEntranceOnce();
   const transcriptScrollRef = useScrollEdges();
@@ -570,9 +711,14 @@ export default function App() {
 
   // useVoiceChat runs the round-trip and owns the conversation history.
   // What we know about the commit store, for the top-bar pill and request scoping.
-  const [repo, setRepo] = useState<RepoState>({ kind: "unknown" });
+  // In the hosted demo the repository is the preloaded one, selected as soon as the workspace mounts.
+  const [repo, setRepo] = useState<RepoState>(() =>
+    demo
+      ? { kind: "ingested", name: demo.repo.name, commits: demo.repo.commit_count, repoId: demo.repo.repo_id }
+      : { kind: "unknown" },
+  );
   // True while a saved repository is being validated against GET /repos.
-  const [validating, setValidating] = useState(() => loadActiveRepo() !== null);
+  const [validating, setValidating] = useState(() => demo === undefined && loadActiveRepo() !== null);
   const repoView = deriveRepoView(repo, validating);
   const activeRepoId = repo.kind === "ingested" ? repo.repoId : null;
   const commitCount = repo.kind === "ingested" ? repo.commits : null;
@@ -611,8 +757,19 @@ export default function App() {
     history.active !== null && history.active.repoId === activeRepoId ? history.activeId : null;
   // Voice replies preference: read once from localStorage, saved on every change.
   const [voiceReplies, setVoiceReplies] = useState<boolean>(loadVoiceReplies);
-  const { status, errorMessage, notice, turns, onBlobReady, askTyped, stop, replay, hydrate } =
-    useVoiceChat(audioPlayerRef, activeRepoId, {
+  const {
+    status,
+    errorMessage,
+    errorStatus,
+    errorRetryAfterS,
+    notice,
+    turns,
+    onBlobReady,
+    askTyped,
+    stop,
+    replay,
+    hydrate,
+  } = useVoiceChat(audioPlayerRef, activeRepoId, {
       conversationId,
       onTurnComplete: handleTurnComplete,
       autoSpeak: voiceReplies,
@@ -630,6 +787,7 @@ export default function App() {
   // On load, restore the saved repository only if GET /repos still lists it.
   // A failure here is silent: the app behaves as if nothing was saved.
   useEffect(() => {
+    if (demo) return; // hosted demo: the repository comes from /api/demo/status
     const ctrl = new AbortController();
     listRepos(ctrl.signal)
       .then((repos) => {
@@ -660,9 +818,9 @@ export default function App() {
     return () => ctrl.abort();
   }, []);
 
-  // Remember the selected repository.
+  // Remember the selected repository (not in the hosted demo, which always preloads its own).
   useEffect(() => {
-    if (activeRepoId !== null) saveActiveRepo(activeRepoId);
+    if (activeRepoId !== null && !demo) saveActiveRepo(activeRepoId);
   }, [activeRepoId]);
 
   // Show the active conversation's stored turns. Layout effect so the previous repository's
@@ -718,7 +876,16 @@ export default function App() {
 
   // Compose the status and message for StatusIndicator, merging hook + mic error.
   const rawError = errorMessage ?? micError;
-  const displayError = rawError ? kinError(rawError) : null;
+  // Hosted demo: quota (429) and busy or not-ready (503) answers get their own wording, never the LLM one.
+  const demoError =
+    demo && errorMessage !== null ? describeDemoQuestionError(errorStatus, errorMessage, errorRetryAfterS) : null;
+  const displayError = rawError ? (demoError ?? kinError(rawError)) : null;
+
+  // Hosted demo: a 401 means the session ended. Go back to the login screen; saved conversations stay in localStorage.
+  const onUnauthorized = demo?.onUnauthorized;
+  useEffect(() => {
+    if (onUnauthorized && errorStatus === 401) onUnauthorized();
+  }, [errorStatus, errorMessage, onUnauthorized]);
   const displayStatus = isRecording
     ? "listening"
     : displayError && status === "idle"
@@ -838,7 +1005,11 @@ export default function App() {
 
         <div className="workspace__grid">
           <aside className="workspace__rail gk-scroll">
-            <IngestPanel repo={repo} view={repoView} onRepoChange={setRepo} />
+            {demo ? (
+              <DemoNote repo={demo.repo} onSignOut={demo.onSignOut} />
+            ) : (
+              <IngestPanel repo={repo} view={repoView} onRepoChange={setRepo} />
+            )}
 
             <section className="card voice-panel" aria-label="Voice chat" data-enter="3">
               <div className="card__header">

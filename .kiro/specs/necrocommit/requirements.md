@@ -1598,3 +1598,152 @@ Phase 16 corrects defects found in the Phase 15 site in a real Chrome browser. S
 6. THE release tooling SHALL report the software-rendering limitation of the capture environment.
 7. THE Playwright suite SHALL run an axe scan, including intermediate states, with no serious or critical issue, and SHALL record one desktop video.
 8. THE release tooling SHALL confirm that `frontend/` and `backend/` are unchanged against `1b17245` and SHALL create one local git commit with no push.
+
+## Phase 17: Secure hosted demo (single Render Free Docker service)
+
+### Introduction
+
+Phase 17 packages GitKin as one password-protected Docker web service on Render Free for judges. The service bundles a pinned, pre-ingested public repository, serves the built frontend and the API from one origin, and limits cost and abuse. The local edition is unchanged when `DEMO_MODE` is off. The app baseline is `1b17245`; HEAD at the start of the phase is `1261a2f`. No code is written in this spec step.
+
+### Glossary (Phase 17)
+
+- **Demo_Service**: the FastAPI process started by `backend/serve.py` with `DEMO_MODE` on.
+- **Root_App**: the FastAPI app in `serve.py` that owns `/api/healthz`, mounts the existing app at `/api` and serves static files.
+- **Demo_Store**: the ChromaDB directory named by `DEMO_STORE_DIR`, distinct from `CHROMA_PERSIST_DIR` and `chroma_data`.
+- **Demo_Repo**: `pallets/itsdangerous` at `672971d66a2ef9f85151e53283113f33d642dabd` (BSD-3-Clause, 677 commits, 2004 chunks). The license and SHA are confirmed during task 103.
+- **Manifest**: the JSON file in the Demo_Store holding repo URL, SHA, license, commit count, chunk count, `repo_id` and embedding model id.
+- **Judge_Session**: a browser session identified by the signed session cookie.
+- **Session_Cookie**: the HMAC-signed cookie set after a successful login.
+- **Protected_Route**: any `/api/*` route except `/api/healthz`, `/api/demo/login` and `/api/demo/status`.
+- **Limiter**: the in-memory rate, budget and concurrency component of the Demo_Service.
+- **Client_Key**: the client IP derived under `DEMO_TRUST_PROXY`.
+- **Gate_A to Gate_D**: the security, regression, resource and hosted verification gates of Requirement 108.
+
+### Requirement 100: Demo Mode and Fail-Closed Configuration
+
+**User Story:** As a maintainer, I want a demo mode that exposes only the bundled repository, so that a public service cannot read or change anything else.
+
+#### Acceptance Criteria
+
+1. WHILE `DEMO_MODE` is unset or false, THE Backend SHALL behave exactly as at baseline `1b17245`.
+2. WHILE `DEMO_MODE` is on, THE Demo_Service SHALL open only the Demo_Store and SHALL NOT open `CHROMA_PERSIST_DIR` or `chroma_data`.
+3. WHILE `DEMO_MODE` is on, THE Demo_Service SHALL return 403 for `/ingest` and for `DELETE /repos/{id}`.
+4. WHILE `DEMO_MODE` is on, THE Demo_Service SHALL return 404 for any `repo_id` other than the Demo_Repo `repo_id`, including commit lookups.
+5. WHILE `DEMO_MODE` is on, THE Demo_Service SHALL omit filesystem paths from every response.
+6. IF the Demo_Store, its collection, the Manifest or a required setting is missing or invalid at startup, THEN THE Demo_Service SHALL refuse to serve the API and SHALL report not-ready from `/api/healthz`.
+7. THE Demo_Service SHALL read all demo settings from environment variables and SHALL NOT accept any setting from a client.
+
+### Requirement 101: Judge Authentication
+
+**User Story:** As a maintainer, I want a shared password gate, so that only invited judges can spend the provider quota.
+
+#### Acceptance Criteria
+
+1. IF `DEMO_PASSWORD` is missing or shorter than 16 characters in demo mode, THEN THE Demo_Service SHALL fail closed at startup.
+2. IF `DEMO_SESSION_SECRET` is missing or shorter than 32 bytes in demo mode, THEN THE Demo_Service SHALL fail closed at startup.
+3. WHEN `POST /api/demo/login` receives a password, THE Demo_Service SHALL compare it with `hmac.compare_digest`.
+4. WHEN the password matches, THE Demo_Service SHALL set a Session_Cookie signed with HMAC and `DEMO_SESSION_SECRET`, with `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/` and an expiry of 12 hours.
+5. WHEN `POST /api/demo/logout` is called, THE Demo_Service SHALL clear the Session_Cookie.
+6. WHEN `GET /api/demo/status` is called without authentication, THE Demo_Service SHALL return `demo`, `authenticated` and, only when authenticated, the Demo_Repo summary.
+7. IF a request to a Protected_Route has no valid Session_Cookie, THEN THE Demo_Service SHALL return a 401 JSON response.
+8. IF a state-changing request has an `Origin` or `Referer` that differs from `DEMO_PUBLIC_ORIGIN`, THEN THE Demo_Service SHALL return 403.
+9. IF a Client_Key has 5 failed logins within 15 minutes, THEN THE Demo_Service SHALL return 429 with Retry-After for further logins from that Client_Key.
+10. IF the global failed-login count exceeds its configured limit, THEN THE Demo_Service SHALL return 429 with Retry-After for all logins.
+11. THE Demo_Service SHALL keep the password out of URLs, logs, responses and the frontend bundle.
+
+### Requirement 102: Quotas and Resource Limits
+
+**User Story:** As a maintainer, I want hard limits, so that the free provider tiers and the 512 MB instance survive public traffic.
+
+#### Acceptance Criteria
+
+1. WHILE `DEMO_MODE` is on, THE Limiter SHALL enforce per-session and per-Client_Key limits on questions, STT and TTS.
+2. WHILE `DEMO_MODE` is on, THE Limiter SHALL enforce global daily budgets for questions, STT and TTS, with defaults of 110 questions, set by environment variables.
+3. WHEN a quota or rate limit is exceeded, THE Demo_Service SHALL return 429 with a Retry-After header.
+4. WHILE `DEMO_MODE` is on, THE Limiter SHALL allow 2 concurrent LLM calls and 2 concurrent STT or TTS calls.
+5. IF a concurrency slot is not free, THEN THE Demo_Service SHALL return 503 immediately with a Retry-After header.
+6. IF a question is longer than 500 characters, THEN THE Demo_Service SHALL return 413.
+7. IF a request body exceeds the configured cap by Content-Length or while streaming, THEN THE Demo_Service SHALL return 413 before buffering the remainder.
+8. IF an uploaded audio body exceeds 2 MB, THEN THE Demo_Service SHALL return 413.
+9. IF TTS text is longer than 1500 characters, THEN THE Demo_Service SHALL return 413.
+10. WHERE `DEMO_TRUST_PROXY` is on, THE Demo_Service SHALL derive the Client_Key from the `X-Forwarded-For` position that the Render documentation specifies, and the position SHALL be verified against that documentation in task 102.
+11. WHEN a request is authenticated, THE Limiter SHALL key its limits on the Judge_Session id first, so that header spoofing alone does not bypass them.
+12. THE Demo_Service SHALL run one uvicorn worker, and the README SHALL state that counters live in memory and reset on restart.
+
+### Requirement 103: Session Isolation
+
+**User Story:** As a judge, I want my turn data private from other judges, so that evidence views belong to my session only.
+
+#### Acceptance Criteria
+
+1. WHILE `DEMO_MODE` is on, THE TurnStore SHALL record the Judge_Session id on every turn.
+2. IF `/turns/{id}` or a commit lookup `?turn_id` names a turn owned by another Judge_Session, THEN THE Demo_Service SHALL return 404.
+3. THE Answer_Cache SHALL remain scoped by repository, revision, question, retrieval and contract, and SHALL store no per-user data.
+4. WHEN the Answer_Cache serves a hit in demo mode, THE Demo_Service SHALL log the hit in the sanitized `llm_cache` telemetry.
+5. THE documentation SHALL state that sharing verified repository-level answers across judges is accepted and that browser history stays per browser.
+
+### Requirement 104: Bundled Demo Repository and Build
+
+**User Story:** As a maintainer, I want a reproducible pre-ingested store, so that the service starts without ingestion or secrets.
+
+#### Acceptance Criteria
+
+1. THE `backend/tools/build_demo_store.py` script SHALL clone the Demo_Repo, verify that HEAD equals the pinned SHA, and ingest it with the existing pipeline into `DEMO_STORE_DIR`.
+2. WHEN ingestion finishes, THE script SHALL write the Manifest and SHALL verify it against the store.
+3. WHEN the Demo_Service starts, THE Demo_Service SHALL validate the Manifest against the Demo_Store and SHALL fail closed on any mismatch.
+4. THE build SHALL pre-download the ONNX embedding model into a controlled cache directory, and the runtime SHALL read the model from it.
+5. THE build SHALL use no API key.
+
+### Requirement 105: Container and Same-Origin Serving
+
+**User Story:** As a maintainer, I want one container serving UI and API, so that cookies and relative fetches work unchanged.
+
+#### Acceptance Criteria
+
+1. THE `Dockerfile` SHALL build in three stages: a node:22 frontend build with `npm ci && npm run build`, a python:3.12-slim stage with git, pinned runtime requirements, the model download and `build_demo_store`, and a runtime stage with a non-root user and explicit writable directories.
+2. THE `backend/requirements-runtime.txt` file SHALL pin the installed versions and SHALL contain no test dependency.
+3. THE `.dockerignore` file SHALL exclude `.env*`, `backend/.env`, `chroma_data`, `node_modules`, `.venv`, `site/`, scratch, recordings, results, `.hypothesis`, `.pytest_cache`, `dist` and test artifacts.
+4. THE container start command SHALL run `uvicorn serve:app --host 0.0.0.0 --port ${PORT} --workers 1`.
+5. THE Root_App SHALL provide `GET /api/healthz` that returns ready or not-ready and no secret.
+6. THE Root_App SHALL mount the existing app at `/api` and SHALL keep its startup behaviour with no lifespan lost.
+7. THE Root_App SHALL serve `frontend/dist` with an SPA fallback for non-`/api` GET paths only.
+8. IF a request path under `/api` matches no route, THEN THE Root_App SHALL return a JSON 404 and not HTML.
+9. THE local development workflow with `main:app` and the Vite proxy SHALL remain unchanged.
+
+### Requirement 106: Minimal Hosted UX
+
+**User Story:** As a judge, I want a simple login and a ready repository, so that I can ask questions at once.
+
+#### Acceptance Criteria
+
+1. WHEN the frontend starts, THE Frontend SHALL call `/api/demo/status`.
+2. WHILE the status reports demo mode and no authentication, THE Frontend SHALL show a password screen in GitKin style.
+3. WHILE the status reports an authenticated demo session, THE Frontend SHALL select the Demo_Repo, show the note "Preloaded demo repository: pallets/itsdangerous", hide the ingest, change-repository and delete controls, and link to the local edition README.
+4. WHILE the service is starting or a request is pending, THE Frontend SHALL show cold-start and loading messages.
+5. WHEN the API returns 429 or 503, THE Frontend SHALL show a quota message or a busy message respectively.
+6. IF the status call returns 404 or `demo:false`, THEN THE Frontend SHALL behave as at baseline and the existing frontend tests SHALL pass.
+
+### Requirement 107: Render Configuration and Documentation
+
+**User Story:** As a maintainer, I want exact deployment steps, so that I can deploy without guessing.
+
+#### Acceptance Criteria
+
+1. THE `render.yaml` file SHALL declare plan free, runtime docker, `healthCheckPath /api/healthz`, environment variable names only, `sync: false` for every secret, no disk and no paid add-on.
+2. THE `DEPLOY_RENDER.md` file SHALL list the dashboard steps, the environment variable names, the Demo_Repo source, license and SHA, the security model, the limits and the cold-start note.
+3. THE project SHALL NOT configure uptime pings.
+
+### Requirement 108: Phase 17 Verification
+
+**User Story:** As a maintainer, I want evidence for each guard, so that I can deploy with confidence.
+
+#### Acceptance Criteria
+
+1. THE Gate_A tests SHALL cover 401 on every Protected_Route, 403 for ingest and delete, 404 for a disallowed repo, 404 for a cross-session turn, 413 for oversize audio and body, 429 with Retry-After, spoofed headers not bypassing session limits, fail-closed on missing configuration, and a scan of the built frontend bundle for secrets and the password.
+2. THE Gate_B run SHALL execute the full backend pytest (baseline 565), the frontend `npm test` (baseline 362) and build, and local-mode ingest and delete.
+3. WHERE Docker is unavailable, THE Gate_C run SHALL run natively with a labelled mock provider and SHALL measure RSS with psutil for idle, the first query, 10 sequential queries, 3 concurrent queries, one mocked STT and one TTS.
+4. THE Gate_C report SHALL state the measured values, SHALL state that no CPU cap applied and that the container gate is deferred to Render.
+5. THE Gate_C run SHALL make at most 4 real questions and 1 real voice round trip, covering verified citations, one multi-commit question and one real STT.
+6. THE `tools/verify_hosted.py <url>` script SHALL run the security probes and 2 real questions with the password read from an environment variable.
+7. THE Gate_D SHALL stay pending until the maintainer deploys, and site integration SHALL NOT happen in this phase.
+8. THE release tooling SHALL create one local git commit with no push.

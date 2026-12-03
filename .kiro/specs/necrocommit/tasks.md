@@ -959,7 +959,38 @@ Build NecroCommit incrementally: scaffold → config → ingestion → audio →
   - Depends on task 98. Run the `site/` Vitest and Playwright suites and `vite build`, record one desktop video, and update `site/` docs and the README Marketing site section. Confirm `frontend/` and `backend/` are unchanged against `1b17245`, no secret is committed, and create one local git commit with no push. Report counts as single-run results.
   - _Requirements: 99.7, 99.8_
 
+## Phase 17: Secure hosted demo (single Render Free Docker service)
+
+- [x] 100. Demo config, fail-closed validation and DEMO_MODE guards
+  - Add `backend/demo/config.py` and the guards: dedicated Demo_Store, 403 for `/ingest` and `DELETE /repos`, 404 for any other `repo_id` including commit lookups, path suppression, not-ready state on invalid config. Local mode unchanged. Write tests.
+  - _Requirements: 100.1, 100.2, 100.3, 100.4, 100.5, 100.6, 100.7_
+
+- [x] 101. Judge authentication
+  - Depends on task 100. Add login, logout and status routes, the HMAC-signed Session_Cookie, the auth middleware for every Protected_Route, the Origin check and login throttling. Write tests, including a hypothesis round-trip test for the token.
+  - _Requirements: 101.1, 101.2, 101.3, 101.4, 101.5, 101.6, 101.7, 101.8, 101.9, 101.10, 101.11_
+
+- [x] 102. Quotas, resource limits and session-scoped turns
+  - Depends on task 101. Add the Limiter (rate limits, daily budgets, semaphores, size and length caps), the trusted Client_Key after re-checking Render's current documentation, and the session id on TurnStore records with cross-session 404. Add cache-hit telemetry. Write tests, including a hypothesis window test.
+  - _Requirements: 102.1, 102.2, 102.3, 102.4, 102.5, 102.6, 102.7, 102.8, 102.9, 102.10, 102.11, 102.12, 103.1, 103.2, 103.3, 103.4, 103.5_
+
+- [x] 103. Demo store build, runtime manifest validation and same-origin serving
+  - Depends on task 102. Add `backend/tools/build_demo_store.py` with the Manifest, confirm the Demo_Repo license and SHA, identify the chromadb ONNX cache path, add `backend/requirements-runtime.txt` pinned to the installed versions, add `backend/serve.py` with `/api/healthz`, the mounted app, static files, SPA fallback and JSON 404 for `/api`. Write tests.
+  - _Requirements: 104.1, 104.2, 104.3, 104.4, 104.5, 105.2, 105.5, 105.6, 105.7, 105.8, 105.9_
+
+- [x] 104. Dockerfile, Render files and minimal hosted UX
+  - Depends on task 103. Add the three-stage `Dockerfile`, `.dockerignore`, `render.yaml` and `DEPLOY_RENDER.md`. Add the frontend status call, password screen, demo banner, hidden repo controls and 429 and 503 messages. Write frontend tests and keep the existing ones passing. The image cannot be built here because Docker is unavailable.
+  - _Requirements: 105.1, 105.3, 105.4, 106.1, 106.2, 106.3, 106.4, 106.5, 106.6, 107.1, 107.2, 107.3_
+
+- [x] 105. Verification gates A, B and C and the hosted verifier
+  - Depends on task 104. Run Gate A tests, the full backend and frontend suites with build and local ingest and delete, and the native Gate C measurements with a labelled mock provider and no CPU cap. Then run at most 4 real questions and 1 real voice round trip. Add `tools/verify_hosted.py <url>` and mark Gate D pending.
+  - _Requirements: 108.1, 108.2, 108.3, 108.4, 108.5, 108.6, 108.7_
+
+- [-] 106. Docs, integrity check and local commit
+  - Depends on task 105. Update the README and docs for demo mode, data disclosure and limits. Confirm no secret is committed, `backend/chroma_data/` is untouched and the local workflow still works. Create one local git commit with no push. Report counts as single-run results.
+  - _Requirements: 102.12, 107.2, 108.7, 108.8_
 ## Notes
+
+- Phase 17 tasks 100-106 are appended after task 99; tasks 1-99 are unchanged. No Phase 17 task has sub-tasks and none is optional. Tasks 100-106 are sequential. Gate D runs only after the maintainer deploys to Render, and site integration is not part of this phase.
 
 - Phase 16 tasks 94-99 are appended after task 93; tasks 1-93 are unchanged. No Phase 16 task has sub-tasks and none is optional. Tasks 94-99 are sequential. The scope is `site/`, docs and spec only; `frontend/` and `backend/` are frozen.
 
@@ -1091,7 +1122,14 @@ Build NecroCommit incrementally: scaffold → config → ingestion → audio →
     { "id": 91, "tasks": ["96"] },
     { "id": 92, "tasks": ["97"] },
     { "id": 93, "tasks": ["98"] },
-    { "id": 94, "tasks": ["99"] }
+    { "id": 94, "tasks": ["99"] },
+    { "id": 95, "tasks": ["100"] },
+    { "id": 96, "tasks": ["101"] },
+    { "id": 97, "tasks": ["102"] },
+    { "id": 98, "tasks": ["103"] },
+    { "id": 99, "tasks": ["104"] },
+    { "id": 100, "tasks": ["105"] },
+    { "id": 101, "tasks": ["106"] }
   ]
 }
 ```

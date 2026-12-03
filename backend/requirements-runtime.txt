@@ -1,0 +1,26 @@
+# Runtime pins for the hosted demo image (python:3.12-slim). Versions are the ones installed and tested
+# on the development machine (Python 3.12.4, Windows). No test dependencies: pytest, hypothesis,
+# pytest-asyncio and psutil are deliberately absent. pip resolves the remaining transitive packages.
+# The local edition keeps using requirements.txt.
+
+fastapi==0.165.0
+starlette==1.10.0
+uvicorn==0.47.0
+pydantic==2.14.4
+pydantic-core==2.50.5
+pydantic-settings==2.14.1
+python-dotenv==1.2.2
+python-multipart==0.0.29
+GitPython==3.2.1
+gitdb==4.0.12
+chromadb==1.5.9
+onnxruntime==1.32.0
+tokenizers==0.23.3
+numpy==2.5.3
+tqdm==4.70.1
+openai==3.57.0
+edge-tts==7.3.1
+httpx==0.28.1
+httpcore==1.0.9
+anyio==4.13.0
+h11==0.16.0

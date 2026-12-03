@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections.abc import Callable
 
-from fastapi import APIRouter, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Form, HTTPException, Request, UploadFile
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
+from demo import auth as demo_auth
+from demo import limits as demo_limits
 from audio.metadata import build_voice_headers, citation_objects
 from audio.transcription import TranscriptionUpstreamError, transcribe
 from errors import ServiceError, to_http
@@ -84,11 +87,27 @@ def get_tts_service() -> TTS_Service:
 # Endpoint
 # ---------------------------------------------------------------------------
 
+def _upload_cap() -> int:
+    """25 MB locally; about 2 MB in the hosted demo (the body-cap middleware also stops the stream earlier)."""
+    return demo_limits.demo_audio_cap(MAX_UPLOAD_BYTES)
+
+
+async def _stt(audio_bytes: bytes) -> str:
+    """Transcribe, bounded by the demo STT timeout (no extra bound locally)."""
+    if not demo_limits.demo_limits_active():
+        return await transcribe(audio_bytes)
+    try:
+        return await asyncio.wait_for(transcribe(audio_bytes), demo_limits.current_settings().stt_timeout_s)
+    except asyncio.TimeoutError as exc:
+        raise TranscriptionUpstreamError("Transcription timed out") from exc
+
+
 async def _read_webm(file: UploadFile) -> bytes:
-    audio_bytes = await file.read(MAX_UPLOAD_BYTES + 1)
+    cap = _upload_cap()
+    audio_bytes = await file.read(cap + 1)   # never more than cap + 1 bytes in memory
     if not audio_bytes:
         raise HTTPException(status_code=400, detail="Audio payload is empty")
-    if len(audio_bytes) > MAX_UPLOAD_BYTES:
+    if len(audio_bytes) > cap:
         raise HTTPException(status_code=413, detail="Audio recording is too large")
     if not audio_bytes.startswith(WEBM_MAGIC):
         raise HTTPException(status_code=400, detail="Audio payload is not a valid WebM file")
@@ -97,7 +116,7 @@ async def _read_webm(file: UploadFile) -> bytes:
 
 async def _transcribe_or_raise(audio_bytes: bytes) -> str:
     try:
-        question = await transcribe(audio_bytes)
+        question = await _stt(audio_bytes)
     except TranscriptionUpstreamError as exc:
         logger.error("Transcription upstream error: %s", exc)
         if getattr(exc, "status", 502) == 429:
@@ -115,7 +134,7 @@ async def speech_to_text(file: UploadFile) -> TranscribeResponse:
 
 
 @router.post("/transcribe")
-async def transcribe_audio(file: UploadFile, repo_id: str | None = Form(None)) -> StreamingResponse:
+async def transcribe_audio(file: UploadFile, request: Request, repo_id: str | None = Form(None)) -> StreamingResponse:
     """
     Full voice-query pipeline for one repository (``repo_id`` form field; optional
     when exactly one repository is ingested):
@@ -134,17 +153,11 @@ async def transcribe_audio(file: UploadFile, repo_id: str | None = Form(None)) -
     - 200  StreamingResponse(audio/mpeg) with X-Transcript, X-Answer,
            X-Citations, X-Answer-Status and X-Metadata-Truncated headers
     """
-    audio_bytes = await file.read(MAX_UPLOAD_BYTES + 1)
-    if not audio_bytes:
-        raise HTTPException(status_code=400, detail="Audio payload is empty")
-    if len(audio_bytes) > MAX_UPLOAD_BYTES:
-        raise HTTPException(status_code=413, detail="Audio recording is too large")
-    if not audio_bytes.startswith(WEBM_MAGIC):
-        raise HTTPException(status_code=400, detail="Audio payload is not a valid WebM file")
+    audio_bytes = await _read_webm(file)
 
     # Raw bytes are passed through unmodified (Requirement 2.2).
     try:
-        question = await transcribe(audio_bytes)
+        question = await _stt(audio_bytes)
     except TranscriptionUpstreamError as exc:
         logger.error("Transcription upstream error: %s", exc)
         status = getattr(exc, "status", 502)
@@ -180,8 +193,9 @@ async def transcribe_audio(file: UploadFile, repo_id: str | None = Form(None)) -
                                   timeline=getattr(rag_response, "timeline", None))
     if _turn_store is not None:
         repo_id = getattr(rag, "repo_id", None) if rag is not None else None
-        headers["X-Turn-Id"] = _turn_store.put(turn_record(question, rag_response,
-                                                           repo_id if isinstance(repo_id, str) else None))
+        headers["X-Turn-Id"] = _turn_store.put(turn_record(
+            question, rag_response, repo_id if isinstance(repo_id, str) else None,
+            demo_auth.session_id_of(request) if demo_limits.demo_limits_active() else None))
         if isinstance(repo_id, str):
             headers["X-Repo-Id"] = repo_id
     return StreamingResponse(audio_stream, media_type="audio/mpeg", headers=headers)

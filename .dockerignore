@@ -1,0 +1,34 @@
+# Secrets and local config
+**/.env
+**/.env.*
+.env.example
+
+# Local data (never in an image)
+backend/chroma_data
+**/chroma_data
+
+# Dependencies, caches and build output
+**/node_modules
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.hypothesis
+frontend/dist
+**/*.tsbuildinfo
+
+# Not needed to build or run the demo
+site/
+docs/
+**/scratch
+**/test-results
+**/playwright-report
+**/*.webm
+frontend/e2e
+backend/tests
+backend/tests/eval/results
+
+# Repository and editor metadata
+.git
+.github
+.kiro
+.vscode

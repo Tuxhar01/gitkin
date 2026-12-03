@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
+import time
 from collections.abc import AsyncIterator
 
 import edge_tts
@@ -14,6 +16,13 @@ logger = logging.getLogger(__name__)
 
 # Inline citation tokens are for the reader, not the listener: never speak them.
 _CITATION_TOKEN = re.compile(r"\s*\[SHA:[0-9a-fA-F]{40}\]")
+
+
+async def _bounded(awaitable, deadline: float | None):
+    """Await *awaitable*, failing with TimeoutError once the monotonic *deadline* has passed (None: no bound)."""
+    if deadline is None:
+        return await awaitable
+    return await asyncio.wait_for(awaitable, timeout=max(0.0, deadline - time.monotonic()))
 
 
 class TTSUpstreamError(Exception):
@@ -46,8 +55,11 @@ class TTS_Service:
         return StreamingResponse(stream, media_type="audio/mpeg")
     """
 
-    def __init__(self, voice: str = DEFAULT_TTS_VOICE) -> None:
+    def __init__(self, voice: str = DEFAULT_TTS_VOICE, total_timeout_s: float | None = None) -> None:
         self._voice = voice
+        # None (local mode): no bound. Hosted demo: total time for one synthesis, so a stalled
+        # edge-tts connection cannot hold a concurrency slot. Normal speech finishes far sooner.
+        self._total_timeout_s = total_timeout_s
 
     async def stream_speech(self, text: str) -> AsyncIterator[bytes]:
         """Return an async iterator yielding MP3 chunks as edge-tts produces them.
@@ -64,8 +76,9 @@ class TTS_Service:
         communicate = edge_tts.Communicate(_speakable(text), self._voice)
         stream = communicate.stream()
 
+        deadline = None if self._total_timeout_s is None else time.monotonic() + self._total_timeout_s
         try:
-            first = await _next_audio(stream)
+            first = await _bounded(_next_audio(stream), deadline)
             if first is None:
                 raise RuntimeError("edge-tts returned no audio")
         except Exception as exc:
@@ -73,7 +86,7 @@ class TTS_Service:
             await self._close(stream)
             raise TTSUpstreamError("Speech synthesis service unavailable") from exc
 
-        return self._iter_chunks(stream, first)
+        return self._iter_chunks(stream, first, deadline)
 
     @staticmethod
     async def _close(stream: AsyncIterator[dict]) -> None:
@@ -85,12 +98,13 @@ class TTS_Service:
                 pass
 
     @classmethod
-    async def _iter_chunks(cls, stream: AsyncIterator[dict], first: bytes) -> AsyncIterator[bytes]:
-        """Yield the prefetched chunk, then every following audio chunk."""
+    async def _iter_chunks(cls, stream: AsyncIterator[dict], first: bytes,
+                           deadline: float | None = None) -> AsyncIterator[bytes]:
+        """Yield the prefetched chunk, then every following audio chunk (until the optional deadline)."""
         try:
             yield first
             while True:
-                chunk = await _next_audio(stream)
+                chunk = await _bounded(_next_audio(stream), deadline)
                 if chunk is None:
                     break
                 yield chunk

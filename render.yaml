@@ -1,0 +1,37 @@
+# Render Blueprint for the GitKin hosted demo (one Free Docker web service). Names only: no secret values here.
+# Fields checked against https://render.com/docs/blueprint-spec (see DEPLOY_RENDER.md).
+# `autoDeployTrigger: off` replaces the deprecated `autoDeploy: false`.
+services:
+  - type: web
+    name: gitkin-demo
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/healthz
+    autoDeployTrigger: "off"
+    envVars:
+      # Secrets and per-deployment values: Render prompts for them once, when the Blueprint is created.
+      - key: GROQ_API_KEY
+        sync: false
+      - key: CF_ACCOUNT_ID
+        sync: false
+      - key: CF_API_TOKEN
+        sync: false
+      - key: DEMO_PASSWORD          # at least 16 characters
+        sync: false
+      - key: DEMO_PUBLIC_ORIGIN     # the service's https://<name>.onrender.com URL, set after the first deploy
+        sync: false
+      - key: DEMO_SESSION_SECRET    # Render generates a random 256-bit base64 value (44 characters)
+        generateValue: true
+      # Plain settings
+      - key: DEMO_MODE
+        value: "1"
+      - key: DEMO_TRUST_PROXY
+        value: render
+      - key: LLM_PROVIDERS
+        value: groq_120b,cf_120b,groq_20b
+      - key: LLM_ANSWER_CACHE
+        value: "1"
+      - key: PERSONA_PROMPT_PATH
+        value: /app/backend/prompts/persona.txt

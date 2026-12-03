@@ -1,4 +1,4 @@
-# GitKin
+﻿# GitKin
 
 > Your codebase. Your companion.
 
@@ -31,6 +31,18 @@ Know what leaves your machine before you ingest a private repository.
 - Stored commits, vectors and turn state stay on local disk (`CHROMA_PERSIST_DIR`) or in backend memory.
 - Conversation history is stored only in this browser's `localStorage` (`gitkin.history.v1`) and is never sent to a provider. It contains repository-derived text. See "Product experience (Phase 14)".
 
+## Hosted demo (Render)
+
+The local setup below stays the primary way to run GitKin. Phase 17 adds an optional, opt-in **demo mode** (`DEMO_MODE=1`) for a single hosted instance. **Nothing has been deployed yet.** The Docker image has never been built, because Docker is not installed on the development machine, so the first Render build is its first test. With `DEMO_MODE` off, the app behaves as before.
+
+- **What it is.** One Render Free Docker service serves the UI and the API from one origin, behind one shared password, over one preloaded repository: [pallets/itsdangerous](https://github.com/pallets/itsdangerous) at the pinned commit `672971d66a2ef9f85151e53283113f33d642dabd` (BSD-3-Clause; the license text ships in the store). Visitors cannot ingest or delete repositories.
+- **Security controls.** Signed, expiring session cookie (`HttpOnly`, `Secure`, `SameSite=Strict`); constant-time password check with a login throttle; `Origin` check on state-changing requests; the demo repository is the only `repo_id` that resolves; turns belong to the session that created them; request body and text caps; a fixed CSP; the service fails closed (503) when its configuration is invalid; no secret is baked into the image.
+- **Limits.** Per session: questions 5/min and 30/day, speech-to-text 4/min and 20/day, text-to-speech 8/min and 60/day. Global per UTC day: 100 questions, 60 STT, 150 TTS. At most 2 questions and 2 audio jobs run at once. These are configurable, and the daily figures rest on estimates of the free provider allowances.
+- **Counters reset.** All counters are in memory. A restart, redeploy or Free-tier spin-down resets them. The first visit after idle can take a minute or more (cold start).
+- **Data.** The hosted demo sends the same data to providers as the local edition (see the table above). Conversation history stays in the visitor's browser.
+- **Access.** The URL and password are never kept in this repository. See [DEPLOY_RENDER.md](DEPLOY_RENDER.md) for the steps, environment names, the Gate D checklist and `tools/verify_hosted.py`.
+- **Evidence so far.** Gates A to C (security checks against a native process, regression, native memory peak 337 MB with no CPU cap) are in [phase17_gates.md](backend/tests/eval/results/phase17_gates.md). They are single runs on one machine and day. Gate D (hosted) is pending.
+
 ## Brand
 
 Dark UI on obsidian `#0D0B14` with lavender accent `#A18AE2`. The wordmark is "Git" in `#F5F5F7` and a "K" with a vertical gradient from `#EEEAF7` to `#9478D9`. No glow, neon, shadow, metallic effect or divider, and contrast stays high.
@@ -50,7 +62,7 @@ Phase 14 changed `frontend/` only. The backend, the provider chain, `AudioPlayer
 - **Evidence summary.** Each answer shows a one-line summary such as "5 commits cited", derived from the answer's own cited commits.
 - **Motion system.** Shared duration and easing tokens drive a one-time workspace entrance, a reveal for newly arrived turns only (restored turns do not animate), fading scroll edges and voice-state transitions. There are no exit animations. All of it is disabled under `prefers-reduced-motion`.
 - **Voice waveform.** The listening and speaking bars are state-driven decoration. They do not read the microphone or the audio signal, so they are not audio-reactive.
-- **Tests.** From `frontend/`: `npm test` (vitest, 362 tests in 36 files), `npm run build`, `npm run test:e2e` (6 Chromium audio scenarios) and `npm run test:ui` (110 Chromium checks: screenshots, history flows, motion, responsive sweep over 1920x1080, 1440x900, 1280x720, 768x1024 and 390x844, keyboard and focus, request counts and an axe scan). All `/api/*` calls are mocked, so the UI checks use no backend and no live inference. Screenshot sets are written under `frontend/e2e/screenshots/<SHOT_SET>/` (git-ignored); small before and after pairs are committed in `docs/screenshots/phase14/`.
+- **Tests.** From `frontend/`: `npm test` (vitest, 372 tests in 37 files), `npm run build`, `npm run test:e2e` (6 Chromium audio scenarios) and `npm run test:ui` (110 Chromium checks: screenshots, history flows, motion, responsive sweep over 1920x1080, 1440x900, 1280x720, 768x1024 and 390x844, keyboard and focus, request counts and an axe scan). All `/api/*` calls are mocked, so the UI checks use no backend and no live inference. Screenshot sets are written under `frontend/e2e/screenshots/<SHOT_SET>/` (git-ignored); small before and after pairs are committed in `docs/screenshots/phase14/`.
 - **Bundle.** The production JS went from 190.5 kB to 211.48 kB (+11.0%), inside the 15% target. Single measurement on one machine.
 
 ## Architecture
@@ -275,8 +287,8 @@ One final Groq-only session (fallback disabled) on two fixture repos, run throug
 
 | Suite | Count |
 |---|---|
-| Backend (`pytest` in `backend/`) | 455 passed at the Phase 9 checkpoint; 565 passed at Phase 11 (see "Free provider chain (Phase 11)") |
-| Frontend (`npm test`) | 362 passed in 36 files (Phase 14; 179 in 18 files at Phase 11) |
+| Backend (`pytest` in `backend/`) | 455 passed at the Phase 9 checkpoint; 565 passed at Phase 11 (see "Free provider chain (Phase 11)"); 698 passed at Phase 17 |
+| Frontend (`npm test`) | 372 passed in 37 files (Phase 17; 362 in 36 files at Phase 14; 179 in 18 files at Phase 11) |
 | `npm run build` | passes (JS 211.48 kB, 66.88 kB gzip at Phase 14; 186.26 kB at Phase 11) |
 
 Backend tests are deterministic and use stubbed provider clients (no network): property tests with Hypothesis (design properties 1 to 44), unit and integration tests, and the offline tests of the manual tools below. The frontend was not changed in Phase 9.

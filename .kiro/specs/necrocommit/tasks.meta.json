@@ -2172,6 +2172,85 @@
         "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
         "timestamp": 1796297023105
       }
+    ],
+    "100. Demo config, fail-closed validation and DEMO_MODE guards": [
+      {
+        "executionId": "1fcc47b5-b8e0-499e-b09a-a7cf227ca661",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796301104198
+      },
+      {
+        "executionId": "1fcc47b5-b8e0-499e-b09a-a7cf227ca661",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796301828661
+      }
+    ],
+    "101. Judge authentication": [
+      {
+        "executionId": "1fcc47b5-b8e0-499e-b09a-a7cf227ca661",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796301837547
+      },
+      {
+        "executionId": "1fcc47b5-b8e0-499e-b09a-a7cf227ca661",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796302805675
+      }
+    ],
+    "102. Quotas, resource limits and session-scoped turns": [
+      {
+        "executionId": "1fcc47b5-b8e0-499e-b09a-a7cf227ca661",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796302815362
+      },
+      {
+        "executionId": "1fcc47b5-b8e0-499e-b09a-a7cf227ca661",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796303969145
+      }
+    ],
+    "103. Demo store build, runtime manifest validation and same-origin serving": [
+      {
+        "executionId": "1fcc47b5-b8e0-499e-b09a-a7cf227ca661",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796303977040
+      },
+      {
+        "executionId": "1fcc47b5-b8e0-499e-b09a-a7cf227ca661",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796305679226
+      }
+    ],
+    "104. Dockerfile, Render files and minimal hosted UX": [
+      {
+        "executionId": "1fcc47b5-b8e0-499e-b09a-a7cf227ca661",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796305688320
+      },
+      {
+        "executionId": "1fcc47b5-b8e0-499e-b09a-a7cf227ca661",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796306944204
+      }
+    ],
+    "105. Verification gates A, B and C and the hosted verifier": [
+      {
+        "executionId": "1fcc47b5-b8e0-499e-b09a-a7cf227ca661",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796306953016
+      },
+      {
+        "executionId": "1fcc47b5-b8e0-499e-b09a-a7cf227ca661",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796321181169
+      }
+    ],
+    "106. Docs, integrity check and local commit": [
+      {
+        "executionId": "1fcc47b5-b8e0-499e-b09a-a7cf227ca661",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796321191806
+      }
     ]
   }
 }

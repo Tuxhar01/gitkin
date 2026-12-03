@@ -21,6 +21,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AudioPlayerHandle } from "../components/AudioPlayer";
 import {
+  ApiError,
   askText,
   speak,
   transcribeOnly,
@@ -74,6 +75,10 @@ export interface VoiceChatState {
   status: VoiceStatus;
   /** Human-readable error detail, or null when there is no error. */
   errorMessage: string | null;
+  /** HTTP status behind errorMessage (ApiError only), else null. */
+  errorStatus: number | null;
+  /** Retry-After seconds behind errorMessage, when the server sent one. */
+  errorRetryAfterS: number | null;
   /** Gentle, non-error message, e.g. "audio unavailable, showing text only". */
   notice: string | null;
   /** The most recent question, or null before the first turn. */
@@ -184,6 +189,8 @@ export function useVoiceChat(
 ): VoiceChatState {
   const [status, setStatus] = useState<VoiceStatus>("idle");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  // HTTP status and Retry-After of the error above (only meaningful while errorMessage is set).
+  const [errorInfo, setErrorInfo] = useState<{ status: number; retryAfterS: number | null } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [turns, setTurns] = useState<VoiceTurn[]>([]);
 
@@ -235,6 +242,7 @@ export function useVoiceChat(
   const setError = useCallback((err: unknown) => {
     setStatus("error");
     setErrorMessage(err instanceof Error ? err.message : "Network error.");
+    setErrorInfo(err instanceof ApiError ? { status: err.status, retryAfterS: err.retryAfterS } : null);
   }, []);
 
   const setTurnAudio = useCallback((turnId: string | null, audioState: TurnAudioState) => {
@@ -437,6 +445,8 @@ export function useVoiceChat(
   return {
     status,
     errorMessage,
+    errorStatus: errorMessage !== null && errorInfo ? errorInfo.status : null,
+    errorRetryAfterS: errorMessage !== null && errorInfo ? errorInfo.retryAfterS : null,
     notice,
     transcript: last ? last.userText : null,
     ghostText: last ? last.ghostText : null,

@@ -2237,3 +2237,105 @@ PBT applies only to the pure `stageVisibility` function.
 - **16:9 layout easing.** From 16:10 (aspect 1.6) to 16:9 (about 1.78), `groupLayout` eases the group narrower (0.58 to 0.53 of half width) and further right (0.37 to 0.405). This keeps the Chapter 04 lanes clear of the evidence card at 1536 to 1920 wide.
 - **Shader alpha caps.** The WebGL fragment alpha is capped at 0.7, the base alpha range drops from 0.42 to 0.95 to 0.38 to 0.72, the halo term from 0.35 to 0.25, and node point size growth from 1.0 to 0.75. This tones down clusters under text without adding effects.
 - **Limits.** Results are single runs on one machine under software rendering. The desktop recording was cut short by frame drops (about 34 s of video for a 51 s run) and does not reach How It Works.
+
+## Phase 17: Secure hosted demo (single Render Free Docker service)
+
+### Overview
+
+Phase 17 adds an opt-in `DEMO_MODE` and a deployment package. One Docker service on Render Free runs one uvicorn worker. `backend/serve.py` defines a Root_App that serves `/api/healthz`, mounts the existing `main.app` at `/api`, and serves `frontend/dist` with an SPA fallback. The browser calls relative `/api/*` URLs, so the Session_Cookie travels same-origin and audio streaming needs no change. With `DEMO_MODE` off, behaviour matches `1b17245`. The scope is new backend modules, `serve.py`, the build tool, deployment files and a small frontend gate. No file in `backend/chroma_data/` is touched.
+
+### Architecture
+
+```mermaid
+flowchart LR
+  B[Browser] -->|/api/*| R[Root_App serve.py]
+  B -->|other GET| S[Static dist + SPA fallback]
+  R --> H[/api/healthz]
+  R --> M[Demo middleware: body cap, origin check, auth, limiter]
+  M --> A[Existing main.app]
+  A --> D[(Demo_Store + Manifest)]
+  A --> P[Groq / Cloudflare chain]
+```
+
+Request order inside the mount: body-size cap, Origin check on state-changing methods, session verification, route guard (ingest, delete, repo allowlist), limiter, route. `/api/healthz`, `/api/demo/login` and `/api/demo/status` skip the session check. Any middleware error denies the request.
+
+### Components and Interfaces
+
+- **`backend/demo/config.py`**: reads `DEMO_MODE`, `DEMO_STORE_DIR`, `DEMO_PASSWORD`, `DEMO_SESSION_SECRET`, `DEMO_PUBLIC_ORIGIN`, `DEMO_TRUST_PROXY`, quota variables. `validate()` returns the first failure. In demo mode, a failure puts the service in a not-ready state: `/api/healthz` returns 503 `{ready:false}` and every other `/api` route returns 503. The process stays up so Render's health check reports the reason class without secrets.
+- **`backend/demo/auth.py`**: session token is `base64url(payload).HMAC-SHA256`, payload holds a random session id and expiry. Verification uses `hmac.compare_digest` and rejects expired or malformed tokens. Login throttling keeps a per-Client_Key deque of failures (5 per 15 minutes) and a global counter.
+- **`backend/demo/limits.py`**: in-memory sliding windows and daily budgets (UTC day), per session, per Client_Key and global; two `asyncio.Semaphore` pairs (LLM, STT/TTS) acquired without waiting, so a full pool gives 503 with Retry-After. A body-cap ASGI wrapper checks Content-Length and counts streamed bytes. Defaults: question 500 chars, audio 2 MB, TTS 1500 chars, 110 questions per day. Capacity basis: about 3.1K tokens per question, Groq `gpt-oss-120b` at about 200K tokens per day, Cloudflare at about 130 to 143 neurons per answer from 10,000, so about 150 answers per day, minus a margin for maintainer testing.
+- **Client IP**: with `DEMO_TRUST_PROXY` on, take the `X-Forwarded-For` entry Render documents as the client (Render states it sets the first entry to the real client IP; task 102 re-checks the current docs before coding). Authenticated limits use the session id first, and the IP limit is a second bound. Counters reset on restart.
+- **Repo guard**: a dependency applied to `/repos`, `/rag/answer`, `/repos/{id}/commits/{sha}` and the turn routes. `repo_id` must equal the Manifest `repo_id`, else 404. A response scrubber removes path fields from repo summaries.
+- **TurnStore**: the record gains an optional `session_id`. In demo mode lookups require a match and return 404 otherwise. Local mode ignores the field.
+- **`backend/tools/build_demo_store.py`**: clone, `git rev-parse HEAD` equals the pinned SHA, run the existing ingest into `DEMO_STORE_DIR`, write `manifest.json`, re-open the store and compare counts. The ONNX model is fetched once into a cache directory set through an environment variable (the chromadb cache path is identified in task 103), and the runtime image carries it.
+- **`backend/serve.py`**: mounts the existing app and confirms its startup runs under the mount. The mounted app's `main.py` creates its `PersistentClient` at import, so demo mode must select the Demo_Store before import; task 103 resolves this by setting the persist directory from the demo configuration at import time.
+- **Frontend**: `demoStatus.ts` calls `/api/demo/status` once. A `PasswordGate` component and a demo banner are added; ingest, change-repository and delete controls are hidden in demo mode. 429 and 503 map to quota and busy messages using Retry-After.
+- **Deployment files**: three-stage `Dockerfile`, `.dockerignore`, `render.yaml`, `DEPLOY_RENDER.md`, `backend/requirements-runtime.txt`.
+
+### Data Models
+
+- **Manifest**: `{repo_url, sha, license, commit_count, chunk_count, repo_id, embedding_model}`.
+- **Session token payload**: `{sid, exp}`.
+- **Status response**: `{demo: bool, authenticated: bool, repo?: {repo_id, name, sha, commit_count}}`.
+- **Limit error body**: `{error, retry_after_s}` with a Retry-After header.
+
+### Error Handling
+
+| Condition | Status |
+|---|---|
+| Missing or invalid demo config or manifest mismatch | 503 not-ready, API refuses |
+| No or invalid session | 401 |
+| Bad Origin on a state-changing request | 403 |
+| Ingest or delete in demo mode | 403 |
+| Other `repo_id`, other session's turn, unknown `/api` path | 404 JSON |
+| Oversize body, audio, question or TTS text | 413 |
+| Rate or budget exceeded, login throttle | 429 with Retry-After |
+| Concurrency pool full | 503 with Retry-After |
+
+Responses and logs never include the password, secret, session token, paths or prompts.
+
+### Testing Strategy
+
+Property-based testing applies only to the token and limiter logic, and tests use hypothesis for these:
+
+- A signed token verifies; any single-byte change or expired time is rejected.
+- A sliding window never admits more than its limit within the window.
+
+Everything else uses example and integration tests (pytest with httpx for the guards, vitest for the gate UI), because they are routing, configuration and I/O. Hypothesis tests run at least 100 examples.
+
+Gate order: A (security), B (regression, baselines 565 backend and 362 frontend), C (native resource run with psutil and a labelled mock provider, then at most 4 real questions and 1 real voice round trip), D (`tools/verify_hosted.py` after the maintainer deploys, pending). Docker, Podman and WSL are unavailable here, so image build and container limits are not tested locally, and Gate C has no CPU cap.
+
+### Phase 17 implementation notes
+
+- Free-tier instances sleep and cold-start; the UI and `DEPLOY_RENDER.md` say so. No uptime pings.
+- Hosted answers use the same provider chain and the same evidence verifier as local mode. Judges' questions and retrieved excerpts go to Groq and Cloudflare as in the local edition; recorded audio goes to Groq only; answer text goes to Microsoft's Edge TTS service.
+- Capacity figures are estimates from earlier single-sample runs, not guarantees.
+
+### Phase 17 task 102 notes (limits, Client_Key, session-scoped turns)
+
+- **Render and the client IP (checked in task 102).** Render publishes no page on forwarding headers: `render.com/docs/web-services` has no mention of `X-Forwarded-For`, and no `True-Client-IP` is documented. The only Render-hosted source is the feature-request thread https://feedback.render.com/features/p/send-the-correct-x-forwarded-for. A Render reply there says Render sets the first entry to the real client IP, but a user test in the same thread reports that Render appends to a client-supplied `X-Forwarded-For` and does not reset it, so the first entry can be spoofed. The thread also notes undocumented `CF-Connecting-IP` and `True-Client-IP` headers, which Render has not promised. Conclusion: no authoritative documentation, so the implementation uses the safest reading, the right-most `X-Forwarded-For` entry (the one Render's proxy appends). `DEMO_TRUST_PROXY=render` selects it; the default `off` uses the socket peer and ignores every header. A missing or unparseable header falls back to the socket peer. Uncertainty: if Render adds a further proxy hop after the client entry, the right-most entry could be a shared edge address, which would pool all judges into one IP bucket. That is why the IP caps are looser (3 times the session caps, `DEMO_IP_FACTOR`) and why session ids are the primary key. Re-check with `render.yaml` deployed (task 103 / Gate D) by logging `safe_id` of the client key for two different networks.
+- **Defaults and derivation.** Per session: questions 5/min and 30/day, STT 4/min and 20/day, TTS 8/min and 60/day. Per IP: 3 times those. Global per UTC day: questions 100, STT 60, TTS 150. Basis: Groq `gpt-oss-120b` about 200K tokens per day at about 3.1K tokens per question is about 60 answers; Cloudflare 10,000 neurons at about 140 per answer is about 70; Groq `gpt-oss-20b` adds a separate allowance; about 150 in total, minus a margin for maintainer testing gives 100. This differs from Requirement 102.2, which says 110; the task brief asked for 100 and the value is configurable (`DEMO_GLOBAL_Q_PER_DAY`). A voice turn (`/audio/transcribe`) charges one question, one STT and one TTS unit. A typed question that the browser then speaks charges a question and a TTS unit. Limits are checked and charged together, so a refused request charges nothing.
+- **Order.** Auth, guards, body cap, limits, route. A request refused by an earlier layer never spends quota. An over-long question or TTS text is refused (413) before quota is charged.
+- **Concurrency.** Two `asyncio.Semaphore` pools (LLM 2, STT/TTS 2), acquired without waiting. The pool is held for the whole ASGI call, so a streaming TTS response releases its slot when the stream ends, fails or the client disconnects. `/audio/transcribe` holds one slot in each pool. A full pool returns 503 `Kin is busy` with `Retry-After: 5`.
+- **Caps.** JSON bodies 16 KB, audio bodies 2 MB plus 64 KB of multipart overhead, audio file 2 MB (`MAX_UPLOAD_BYTES` stays 25 MB in local mode), question 500 characters, TTS text 1,500 characters. Content-Length over the cap gives 413 before any read; chunked bodies are cut off when the count passes the cap. Timeouts: STT 30 s (`DEMO_STT_TIMEOUT_S`, `asyncio.wait_for`), edge-tts total 60 s (`DEMO_TTS_TOTAL_TIMEOUT_S`, demo only), inference stays under `LLM_REQUEST_DEADLINE_S`.
+- **Turns.** `turn_record` adds `session_id` only when given (demo mode). `GET /turns/{id}` and the commit `?turn_id=` resolve only for the owning session; a turn with no owner is never visible in demo mode. The audio and TTS routes take no turn id, and no audio is stored per turn. The Answer_Cache key and entries hold no session data (asserted by a test); the existing sanitized `llm_cache hit` line carries only repo id and entry count.
+- **Counters** live in memory and reset on restart and on Render spin-down.
+
+### Phase 17 task 103 notes (store build, runtime pins, Root_App)
+
+- **Demo_Repo.** `pallets/itsdangerous`, BSD-3-Clause (LICENSE.txt at the pinned SHA has the three-clause text: redistribution of source and binary forms is allowed with the copyright notice, conditions and disclaimer kept; the build copies it to `LICENSE-itsdangerous.txt` in the store). Pinned SHA `672971d66a2ef9f85151e53283113f33d642dabd` was the `main` HEAD in `git ls-remote` on the check date, so no tag fallback was needed.
+- **Commit lookups need no clone at runtime.** `commit_detail` in `rag/forensics.py` parses the stored document of the collection, and the `/repos/{id}/commits/{sha}` route only uses `store.collection`. The clone is only needed at build time. `repo_id` is the sha256 of the resolved clone path, so the image build must always use the same path, for example `/app/demo/repos/itsdangerous`. The manifest records the `repo_id` actually produced. The RepoInfo `path` metadata stays in the store but demo responses scrub it.
+- **ONNX model cache.** `ONNXMiniLM_L6_V2.DOWNLOAD_PATH = Path.home() / ".cache/chroma/onnx_models/all-MiniLM-L6-v2"`, fixed when chromadb is imported. There is no chromadb env override. On Linux `Path.home()` follows `HOME` (on Windows `USERPROFILE`). The build tool's `--model-cache` is a HOME-style directory: it sets the class attribute and downloads the archive into `<dir>/.cache/chroma/onnx_models/all-MiniLM-L6-v2/`. The runtime image must set `HOME=<same dir>`; chromadb then finds `onnx/model.onnx` and `onnx/tokenizer.json` and downloads nothing. Checked locally by pointing `USERPROFILE` and `HOME` at the cache and reading `DOWNLOAD_PATH` and a 384-dim embedding. The `onnx.tar.gz` (79 MB) can be deleted after extraction.
+- **Root_App.** `serve.create_app(api, dist_dir)`; `serve.app` uses `main.app` and `FRONTEND_DIST`. The root lifespan enters `api.router.lifespan_context(api)`, so any `on_event` or lifespan handler of the mounted app still runs (`main.app` has none; a test covers the wiring). Missing `dist` leaves the API running and answers non-API GETs with a 503 JSON body without a path.
+
+### Implementation notes and open risks
+
+State at task 106: gates A, B and C are recorded in `backend/tests/eval/results/phase17_gates.md`. Gate D is pending. Nothing has been deployed.
+
+- **Docker image unbuilt.** Docker, Podman and WSL are unavailable on the development machine, so `docker build` has never run. Dockerfile stage order, paths, the non-root user, `GIT_PYTHON_REFRESH=quiet` and the model cache location were checked only by native equivalents. The first Render build is the first real test. Size (about 1 to 1.3 GB) and build time (10 to 20 minutes) are estimates.
+- **Render client IP.** Render documents no forwarding header. A Render reply in a feature-request thread says the first `X-Forwarded-For` entry is the real client, while a user test there reports that Render appends to a client-supplied value. The implementation uses the right-most entry under `DEMO_TRUST_PROXY=render` and runs uvicorn with `--no-proxy-headers`. If Render adds another hop, all judges could share one IP bucket. IP caps are 3 times the session caps and session ids are the main key. Verify at Gate D.
+- **Native memory peak 337 MB, no CPU cap.** The native run with a fake provider peaked at 337.3 MB (real-inference run 333.8 MB, idle about 205 to 211 MB) against a 450 MB target. It ran on Windows, without a container, without a CPU limit and with the 1.5 s fake provider for the load phases. Render Free has 512 MB and a shared CPU share, so container memory and embedding latency are unmeasured.
+- **Cold start.** Render spins down after 15 idle minutes and a spin-up takes about a minute. Native start to healthz was 7.6 s. The image's cold start is unmeasured. The UI shows a waking message and polls for about 2 minutes. No keep-alive pings.
+- **Cloudflare latency.** In the real run, `groq_120b` was skipped twice by the token-window preflight and Cloudflare answered. One Cloudflare call took 27.8 s and the multi-commit question took 28.4 s in total. `LLM_REQUEST_DEADLINE_S` defaults to 45 s. Judges may see slow answers when Groq is throttled. Single sample.
+- **`httpx2` logger fix.** The real run found the Cloudflare account ID in two log lines. openai 3.x logs through `httpx2` and `httpcore2`, which `main.py` did not silence. `main.py` now sets `httpx`, `httpcore`, `httpx2` and `httpcore2` to WARNING and `test_log_disclosure.py` covers all four. The live run was not repeated, so the fix is verified by the unit test only.
+- **Other.** Counters reset on restart and spin-down. The global daily numbers are estimates of free provider allowances. The voice transcript comparison in the real run was inconclusive because the header text was not kept. The Gemini fallback stays off.

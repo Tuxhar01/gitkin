@@ -45,8 +45,28 @@ class TurnStore:
             del self._items[key]
 
 
-def turn_record(question: str, response, repo_id: str | None) -> dict:
-    """The structured evidence of one answered turn (everything except audio)."""
+def turn_record(question: str, response, repo_id: str | None, session_id: str | None = None) -> dict:
+    """The structured evidence of one answered turn (everything except audio).
+
+    *session_id* (hosted demo only) is the Judge_Session that owns the turn; local mode leaves it out.
+    """
+    record = _turn_fields(question, response, repo_id)
+    if session_id is not None:
+        record["session_id"] = session_id
+    return record
+
+
+def turn_visible_to(record: dict | None, session_id: str | None, demo_mode: bool) -> bool:
+    """Local mode: always. Demo mode: only the owning session (a missing id on either side is a no)."""
+    if record is None:
+        return False
+    if not demo_mode:
+        return True
+    owner = record.get("session_id")
+    return bool(owner) and bool(session_id) and owner == session_id
+
+
+def _turn_fields(question: str, response, repo_id: str | None) -> dict:
     return {
         "repo_id": repo_id,
         "question": question,

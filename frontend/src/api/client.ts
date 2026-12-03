@@ -12,11 +12,14 @@
 /** Thrown for any non-2xx response. Contains the HTTP status and a human-readable message. */
 export class ApiError extends Error {
   readonly status: number;
+  /** Seconds from the Retry-After header or a `retry_after_s` body field, when the server sent one. */
+  readonly retryAfterS: number | null;
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, retryAfterS: number | null = null) {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    this.retryAfterS = retryAfterS;
   }
 }
 
@@ -27,15 +30,20 @@ export class ApiError extends Error {
  */
 async function toApiError(response: Response): Promise<ApiError> {
   let message = `HTTP ${response.status}: ${response.statusText}`;
+  const header = Number(response.headers?.get("Retry-After"));
+  let retryAfterS: number | null = Number.isFinite(header) && header > 0 ? Math.ceil(header) : null;
   try {
     const body = await response.json();
     if (typeof body?.detail === "string" && body.detail.length > 0) {
       message = body.detail;
     }
+    if (retryAfterS === null && typeof body?.retry_after_s === "number" && body.retry_after_s > 0) {
+      retryAfterS = Math.ceil(body.retry_after_s);
+    }
   } catch {
     // body was not JSON — keep the status-text message
   }
-  return new ApiError(response.status, message);
+  return new ApiError(response.status, message, retryAfterS);
 }
 
 // ---------------------------------------------------------------------------

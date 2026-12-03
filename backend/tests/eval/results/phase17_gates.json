@@ -1,0 +1,676 @@
+{
+ "generated": "2026-12-03",
+ "note": "Single runs on one machine and day. No secrets. Gate C is a native Windows process with no CPU cap, not a container; Gate D is pending the maintainer's Render deploy.",
+ "gate_a": {
+  "fail_closed": {
+   "healthz": 503,
+   "api_repos": 503,
+   "healthz_body": {
+    "status": "not_ready",
+    "ready": false
+   },
+   "log_mentions_password_value": false
+  },
+  "verify_hosted": {
+   "exit_code": 0,
+   "checks": [
+    {
+     "check": "healthz ready",
+     "ok": true,
+     "detail": "got 200"
+    },
+    {
+     "check": "status demo:true",
+     "ok": true,
+     "detail": "got 200"
+    },
+    {
+     "check": "status authenticated with a demo repo summary",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "check": "no cookie: GET /api/repos -> 401",
+     "ok": true,
+     "detail": "got 401"
+    },
+    {
+     "check": "no cookie: POST /api/rag/answer -> 401",
+     "ok": true,
+     "detail": "got 401"
+    },
+    {
+     "check": "no cookie: POST /api/audio/stt -> 401",
+     "ok": true,
+     "detail": "got 401"
+    },
+    {
+     "check": "no cookie: POST /api/audio/transcribe -> 401",
+     "ok": true,
+     "detail": "got 401"
+    },
+    {
+     "check": "no cookie: GET /api/tts/stream -> 401",
+     "ok": true,
+     "detail": "got 401"
+    },
+    {
+     "check": "no cookie: POST /api/tts/stream -> 401",
+     "ok": true,
+     "detail": "got 401"
+    },
+    {
+     "check": "no cookie: GET /api/turns/0123456789abcdef -> 401",
+     "ok": true,
+     "detail": "got 401"
+    },
+    {
+     "check": "no cookie: GET /api/repos/0123456789abcdef/commits/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa -> 401",
+     "ok": true,
+     "detail": "got 401"
+    },
+    {
+     "check": "no cookie: POST /api/ingest -> 401",
+     "ok": true,
+     "detail": "got 401"
+    },
+    {
+     "check": "no cookie: DELETE /api/repos/0123456789abcdef -> 401",
+     "ok": true,
+     "detail": "got 401"
+    },
+    {
+     "check": "no cookie: GET /api/nope -> 401",
+     "ok": true,
+     "detail": "got 401"
+    },
+    {
+     "check": "wrong password -> 401",
+     "ok": true,
+     "detail": "got 401"
+    },
+    {
+     "check": "login with the real password -> 200 (two sessions)",
+     "ok": true,
+     "detail": "got 200/200"
+    },
+    {
+     "check": "session cookie is HttpOnly",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "check": "Origin mismatch on POST -> 403",
+     "ok": true,
+     "detail": "got 403"
+    },
+    {
+     "check": "POST without Origin or Referer -> 403",
+     "ok": true,
+     "detail": "got 403"
+    },
+    {
+     "check": "POST /api/ingest -> 403",
+     "ok": true,
+     "detail": "got 403"
+    },
+    {
+     "check": "DELETE /api/repos/x -> 403",
+     "ok": true,
+     "detail": "got 403"
+    },
+    {
+     "check": "foreign repo_id commit lookup -> 404",
+     "ok": true,
+     "detail": "got 404"
+    },
+    {
+     "check": "foreign repo_id question -> 404",
+     "ok": true,
+     "detail": "got 404"
+    },
+    {
+     "check": "/api/repos lists only the demo repo, no path field",
+     "ok": true,
+     "detail": "got 200, 1 repo(s)"
+    },
+    {
+     "check": "oversized audio -> 413",
+     "ok": true,
+     "detail": "got 413"
+    },
+    {
+     "check": "oversized JSON body -> 413",
+     "ok": true,
+     "detail": "got 413"
+    },
+    {
+     "check": "over-long question -> 413",
+     "ok": true,
+     "detail": "got 413"
+    },
+    {
+     "check": "over-long TTS text -> 413",
+     "ok": true,
+     "detail": "got 413"
+    },
+    {
+     "check": "/api/nope -> JSON 404",
+     "ok": true,
+     "detail": "got 404 application/json"
+    },
+    {
+     "check": "429 carries Retry-After",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "check": "6 quick questions with different X-Forwarded-For: the 6th is 429",
+     "ok": true,
+     "detail": "codes [200, 200, 200, 200, 200, 429]"
+    },
+    {
+     "check": "owner session reads its own turn -> 200",
+     "ok": true,
+     "detail": "got 200"
+    },
+    {
+     "check": "another session reads that turn -> 404",
+     "ok": true,
+     "detail": "got 404"
+    }
+   ]
+  },
+  "log_scan": {
+   "bytes": 7190,
+   "found": {
+    "password": false,
+    "session_secret": false,
+    "cookie_name_with_value": false,
+    "GROQ_API_KEY_value": false,
+    "CF_ACCOUNT_ID_value": false,
+    "CF_API_TOKEN_value": false,
+    "gsk_": false,
+    "AIza": false,
+    "cfut_": false
+   },
+   "token_shaped_strings": 0
+  },
+  "bundle_scan": {
+   "files_scanned": 9,
+   "hits": {
+    "gsk_": 0,
+    "AIza": 0,
+    "cfut_": 0,
+    "DEMO_PASSWORD": 0,
+    "<test password>": 0
+   }
+  }
+ },
+ "gate_b": {
+  "backend_pytest": "698 passed (690 before + 8 new)",
+  "frontend_vitest": "372 passed in 37 files",
+  "frontend_build": "OK",
+  "local_mode_ingest_delete": "tests/test_demo_mode.py::test_local_mode_ingest_list_delete_still_work (passed in the full run)"
+ },
+ "gate_c": {
+  "label": "native Windows process, no CPU cap, not a container; fake LLM with 1.5 s simulated latency; real local MiniLM embeddings and real edge-tts",
+  "start_to_ready_s": 7.6,
+  "first_query": {
+   "http": 200,
+   "status": "answered",
+   "cited": 1,
+   "latency_s": 3.14
+  },
+  "ten_sequential": {
+   "codes": [
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200
+   ],
+   "latency_s": [
+    2.08,
+    2.1,
+    2.09,
+    2.11,
+    2.12,
+    2.09,
+    2.08,
+    2.1,
+    2.08,
+    2.09
+   ]
+  },
+  "three_concurrent": [
+   {
+    "http": 503,
+    "latency_s": 2.07,
+    "retry_after": "5"
+   },
+   {
+    "http": 200,
+    "latency_s": 2.1,
+    "retry_after": null
+   },
+   {
+    "http": 200,
+    "latency_s": 2.67,
+    "retry_after": null
+   }
+  ],
+  "tts": {
+   "http": 200,
+   "chars": 1000,
+   "bytes": 398448,
+   "first_byte_s": 3.04,
+   "total_s": 7.89
+  },
+  "rss": {
+   "1 start to ready": {
+    "peak_mb": 145.2,
+    "end_mb": 145.2,
+    "samples": 66
+   },
+   "2 idle 10 s": {
+    "peak_mb": 146.1,
+    "end_mb": 146.1,
+    "samples": 110
+   },
+   "3 first query": {
+    "peak_mb": 302.6,
+    "end_mb": 201.3,
+    "samples": 28
+   },
+   "4 ten sequential queries": {
+    "peak_mb": 337.3,
+    "end_mb": 203.4,
+    "samples": 183
+   },
+   "5 three concurrent queries": {
+    "peak_mb": 313.5,
+    "end_mb": 204.0,
+    "samples": 89
+   },
+   "6 TTS stream ~1000 chars": {
+    "peak_mb": 206.3,
+    "end_mb": 206.3,
+    "samples": 69
+   },
+   "7 idle after load 5 s": {
+    "peak_mb": 206.3,
+    "end_mb": 206.3,
+    "samples": 44
+   }
+  },
+  "exit_code": 1,
+  "rss_peak_overall_mb": 337.3,
+  "target_mb": 450
+ },
+ "real": {
+  "label": "real providers (chain groq_120b, cf_120b, groq_20b); native Windows process, no CPU cap",
+  "start_to_ready_s": 7.4,
+  "questions": [
+   {
+    "key": "multi_commit",
+    "http": 200,
+    "status": "partial",
+    "claims": 4,
+    "dropped": 0,
+    "cited_shas": [
+     "f966a62e4c0031b885566b529cc33fe9f6ae9f18",
+     "6c58e969a513646c8e37260417929770a4ab1b67",
+     "d79c74ac6b56e7802f3e3ead948cd3454f55ab95",
+     "2fed33e4b9d5d3275dd9461e26554219b173acc9"
+    ],
+    "in_demo_repo": [
+     true,
+     true,
+     true,
+     true
+    ],
+    "unknowns": 1,
+    "latency_s": 28.4,
+    "retrieved": 10
+   },
+   {
+    "key": "basic_2",
+    "http": 200,
+    "status": "answered",
+    "claims": 2,
+    "dropped": 0,
+    "cited_shas": [
+     "385c0eb7501b121b1fddafe19c547073f5a458a0"
+    ],
+    "in_demo_repo": [
+     true
+    ],
+    "unknowns": 0,
+    "latency_s": 3.2,
+    "retrieved": 5
+   },
+   {
+    "key": "insufficient",
+    "http": 200,
+    "status": "unknown",
+    "claims": 0,
+    "dropped": 0,
+    "cited_shas": [],
+    "in_demo_repo": [],
+    "unknowns": 1,
+    "latency_s": 3.1,
+    "retrieved": 5
+   }
+  ],
+  "voice": {
+   "http": 200,
+   "webm_bytes": 32280,
+   "tts_bytes": 249120,
+   "first_byte_s": 10.5,
+   "total_s": 19.1,
+   "answer_status": "answered",
+   "transcript_matches": false,
+   "claims": 6,
+   "cited_shas": [
+    "53f34c9a8fed28aa0f58502001ed2d75d23d3104",
+    "b11475aa0e1534f1fe7736d56140d81e872b1f5f",
+    "195e5f77308d5464c085ba77d247c5589afab47f",
+    "506ca21d8cc1d16313270c37b6990c9e7762f68e"
+   ],
+   "in_demo_repo": [
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  "llm_calls": [
+   {
+    "provider": "groq_120b",
+    "model": "openai/gpt-oss-120b",
+    "latency_ms": 2704,
+    "fallback_reason": "none",
+    "outcome": "answered"
+   },
+   {
+    "provider": "groq_120b",
+    "model": "openai/gpt-oss-120b",
+    "latency_ms": 0,
+    "fallback_reason": "quota_preflight",
+    "outcome": "skipped_quota"
+   },
+   {
+    "provider": "cf_120b",
+    "model": "@cf/openai/gpt-oss-120b",
+    "latency_ms": 27812,
+    "fallback_reason": "quota_preflight",
+    "outcome": "answered"
+   },
+   {
+    "provider": "groq_120b",
+    "model": "openai/gpt-oss-120b",
+    "latency_ms": 2546,
+    "fallback_reason": "none",
+    "outcome": "answered"
+   },
+   {
+    "provider": "groq_120b",
+    "model": "openai/gpt-oss-120b",
+    "latency_ms": 0,
+    "fallback_reason": "quota_preflight",
+    "outcome": "skipped_quota"
+   },
+   {
+    "provider": "cf_120b",
+    "model": "@cf/openai/gpt-oss-120b",
+    "latency_ms": 2452,
+    "fallback_reason": "quota_preflight",
+    "outcome": "answered"
+   },
+   {
+    "provider": "groq_120b",
+    "model": "openai/gpt-oss-120b",
+    "latency_ms": 7437,
+    "fallback_reason": "none",
+    "outcome": "answered"
+   }
+  ],
+  "rss": {
+   "1 start to ready": {
+    "peak_mb": 144.9,
+    "end_mb": 144.9,
+    "samples": 65
+   },
+   "2 verify_hosted (1 real question + probes, no burst)": {
+    "peak_mb": 307.2,
+    "end_mb": 206.7,
+    "samples": 218
+   },
+   "3 real question multi_commit": {
+    "peak_mb": 312.8,
+    "end_mb": 208.2,
+    "samples": 250
+   },
+   "3 real question basic_2": {
+    "peak_mb": 333.8,
+    "end_mb": 208.2,
+    "samples": 29
+   },
+   "3 real question insufficient": {
+    "peak_mb": 316.1,
+    "end_mb": 209.1,
+    "samples": 27
+   },
+   "4 voice round trip": {
+    "peak_mb": 317.9,
+    "end_mb": 210.9,
+    "samples": 201
+   },
+   "5 idle after": {
+    "peak_mb": 211.1,
+    "end_mb": 211.1,
+    "samples": 26
+   }
+  },
+  "log_scan": {
+   "password": false,
+   "session_secret": false,
+   "gitkin_demo=": false,
+   "GROQ_API_KEY": false,
+   "CF_ACCOUNT_ID": true,
+   "CF_API_TOKEN": false
+  },
+  "port_released": true
+ },
+ "real_verify_hosted": {
+  "exit_code": 0,
+  "checks": [
+   {
+    "check": "healthz ready",
+    "ok": true,
+    "detail": "got 200"
+   },
+   {
+    "check": "status demo:true",
+    "ok": true,
+    "detail": "got 200"
+   },
+   {
+    "check": "status authenticated with a demo repo summary",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "check": "real question 1: verified citation(s) from the demo repo",
+    "ok": true,
+    "detail": "http 200, status partial, 1 cited, 1 found, 4.5s"
+   },
+   {
+    "check": "no cookie: GET /api/repos -> 401",
+    "ok": true,
+    "detail": "got 401"
+   },
+   {
+    "check": "no cookie: POST /api/rag/answer -> 401",
+    "ok": true,
+    "detail": "got 401"
+   },
+   {
+    "check": "no cookie: POST /api/audio/stt -> 401",
+    "ok": true,
+    "detail": "got 401"
+   },
+   {
+    "check": "no cookie: POST /api/audio/transcribe -> 401",
+    "ok": true,
+    "detail": "got 401"
+   },
+   {
+    "check": "no cookie: GET /api/tts/stream -> 401",
+    "ok": true,
+    "detail": "got 401"
+   },
+   {
+    "check": "no cookie: POST /api/tts/stream -> 401",
+    "ok": true,
+    "detail": "got 401"
+   },
+   {
+    "check": "no cookie: GET /api/turns/0123456789abcdef -> 401",
+    "ok": true,
+    "detail": "got 401"
+   },
+   {
+    "check": "no cookie: GET /api/repos/0123456789abcdef/commits/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa -> 401",
+    "ok": true,
+    "detail": "got 401"
+   },
+   {
+    "check": "no cookie: POST /api/ingest -> 401",
+    "ok": true,
+    "detail": "got 401"
+   },
+   {
+    "check": "no cookie: DELETE /api/repos/0123456789abcdef -> 401",
+    "ok": true,
+    "detail": "got 401"
+   },
+   {
+    "check": "no cookie: GET /api/nope -> 401",
+    "ok": true,
+    "detail": "got 401"
+   },
+   {
+    "check": "wrong password -> 401",
+    "ok": true,
+    "detail": "got 401"
+   },
+   {
+    "check": "login with the real password -> 200 (two sessions)",
+    "ok": true,
+    "detail": "got 200/200"
+   },
+   {
+    "check": "session cookie is HttpOnly",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "check": "Origin mismatch on POST -> 403",
+    "ok": true,
+    "detail": "got 403"
+   },
+   {
+    "check": "POST without Origin or Referer -> 403",
+    "ok": true,
+    "detail": "got 403"
+   },
+   {
+    "check": "POST /api/ingest -> 403",
+    "ok": true,
+    "detail": "got 403"
+   },
+   {
+    "check": "DELETE /api/repos/x -> 403",
+    "ok": true,
+    "detail": "got 403"
+   },
+   {
+    "check": "foreign repo_id commit lookup -> 404",
+    "ok": true,
+    "detail": "got 404"
+   },
+   {
+    "check": "foreign repo_id question -> 404",
+    "ok": true,
+    "detail": "got 404"
+   },
+   {
+    "check": "/api/repos lists only the demo repo, no path field",
+    "ok": true,
+    "detail": "got 200, 1 repo(s)"
+   },
+   {
+    "check": "oversized audio -> 413",
+    "ok": true,
+    "detail": "got 413"
+   },
+   {
+    "check": "oversized JSON body -> 413",
+    "ok": true,
+    "detail": "got 413"
+   },
+   {
+    "check": "over-long question -> 413",
+    "ok": true,
+    "detail": "got 413"
+   },
+   {
+    "check": "over-long TTS text -> 413",
+    "ok": true,
+    "detail": "got 413"
+   },
+   {
+    "check": "/api/nope -> JSON 404",
+    "ok": true,
+    "detail": "got 404 application/json"
+   },
+   {
+    "check": "X-Forwarded-For spoof burst",
+    "ok": true,
+    "detail": "SKIPPED (--skip-quota-burst)"
+   },
+   {
+    "check": "owner session reads its own turn -> 200",
+    "ok": true,
+    "detail": "got 200"
+   },
+   {
+    "check": "another session reads that turn -> 404",
+    "ok": true,
+    "detail": "got 404"
+   }
+  ],
+  "questions": [
+   {
+    "http": 200,
+    "status": "partial",
+    "cited": 1,
+    "cited_shas": [
+     "2fed33e4b9d5d3275dd9461e26554219b173acc9"
+    ],
+    "found_in_demo_repo": 1,
+    "claims": 2,
+    "dropped": 0,
+    "latency_s": 4.5
+   }
+  ]
+ },
+ "gate_d": "pending (maintainer deploys to Render, then runs tools/verify_hosted.py <url> --real-questions 2 --skip-quota-burst)"
+}

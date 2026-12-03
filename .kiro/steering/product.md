@@ -42,3 +42,9 @@ GitKin lets a user question a Git repository's history by voice or text. Tagline
 - SambaNova (402 payment required) and OpenRouter (no free gpt-oss model) were rejected and are never part of the chain. Gemini stays off and has never produced a live verified answer. Free tiers only: no billing, no paid credits. Free limits differ per provider and can change.
 - Results are single samples on one machine and day: acceptance 10 of 10 after one re-run, sustained 22/22, judge sessions 16/18 = 0.889. Cloudflare is slower (p50 about 9 s). Do not present these as guarantees.
 - Logs never contain keys, base URLs, the Cloudflare account ID, prompts or commit text. The optional answer cache is off by default and stores only fully verified answers.
+
+### Phase 17 disclosure (hosted demo mode)
+- The hosted demo is opt-in (`DEMO_MODE=1`), password-protected and preloaded with one public repository (pallets/itsdangerous at the pinned SHA, BSD-3-Clause). It is not deployed yet and the Docker image has never been built. Say so wherever it is described.
+- It sends the same data to providers as the local edition: Groq gets audio (Whisper), question text and retrieved excerpts; Cloudflare Workers AI and Groq `gpt-oss-20b` get the same prompt and excerpts only when an earlier provider is throttled, never audio; edge-tts sends answer text to Microsoft. Embeddings stay local.
+- Conversation history stays in the visitor's browser. The demo URL and password never go in the repository, the README or the public Devpost text; they go only in the private Devpost testing instructions.
+- Limits and counters are in memory and reset on restart. Gates A to C are single native runs, not guarantees.
