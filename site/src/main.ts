@@ -1,7 +1,9 @@
-import { APP_URL } from "./config";
+import { APP_URL, SHOW_LOCAL_NOTE } from "./config";
 import { initCountUp } from "./lib/countup.ts";
+import { wireAnchors, syncHeaderVar } from "./lib/anchors.ts";
 import { initFeatures } from "./lib/features.ts";
 import { WIDE_QUERY } from "./scenes/plan.ts";
+import { bindStage, type StageBinding } from "./scenes/stage.ts";
 import type { ParticleField } from "./engine/particleField.ts";
 
 const root = document.documentElement;
@@ -18,22 +20,11 @@ function applyAppUrl(): void {
   document.querySelectorAll<HTMLAnchorElement>("a[data-app-link]").forEach((a) => {
     a.href = APP_URL;
   });
-}
-
-/** In-page links move keyboard focus to the target section, so screen readers follow the jump. */
-function wireAnchorFocus(): void {
-  const focusTarget = (id: string): void => {
-    if (!id) return;
-    const target = document.getElementById(id);
-    if (!target) return;
-    if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
-    requestAnimationFrame(() => target.focus({ preventScroll: true }));
-  };
-  document.addEventListener("click", (e) => {
-    const a = (e.target as Element | null)?.closest?.<HTMLAnchorElement>('a[href^="#"]');
-    if (a) focusTarget(a.getAttribute("href")?.slice(1) ?? "");
+  document.querySelectorAll<HTMLElement>("[data-app-url-text]").forEach((el) => {
+    el.textContent = APP_URL;
   });
-  window.addEventListener("hashchange", () => focusTarget(window.location.hash.slice(1)));
+  // The note says Launch opens a locally running GitKin. A hosted build hides it.
+  if (!SHOW_LOCAL_NOTE) document.querySelectorAll<HTMLElement>("[data-local-note]").forEach((el) => el.setAttribute("hidden", ""));
 }
 
 /** Mobile menu: the toggle flips aria-expanded and the header's menu-open class; Escape closes it. */
@@ -54,11 +45,22 @@ function wireNavToggle(): void {
     }
   });
 }
+/** Opening Data & Privacy at the bottom of the page grows the footer below the fold: bring it into view. */
+function wirePrivacy(): void {
+  const d = document.querySelector<HTMLDetailsElement>("details.privacy");
+  d?.addEventListener("toggle", () => {
+    if (d.open) (d.closest("footer") ?? d).scrollIntoView({ block: "end", behavior: "auto" });
+  });
+}
 applyMotionClass();
 mq.addEventListener("change", applyMotionClass);
 applyAppUrl();
-wireAnchorFocus();
+syncHeaderVar(document);
+window.addEventListener("resize", () => syncHeaderVar(document));
+window.addEventListener("load", () => syncHeaderVar(document));
+const anchors = wireAnchors(document, window, () => mq.matches);
 wireNavToggle();
+wirePrivacy();
 initFeatures(document, window.matchMedia(WIDE_QUERY));
 let destroyCountUp = initCountUp(document, { reduced: mq.matches });
 mq.addEventListener("change", () => {
@@ -68,11 +70,21 @@ mq.addEventListener("change", () => {
 });
 
 let destroyScenes: (() => void) | null = null;
+let stageBinding: StageBinding | null = null;
 
 /** Scroll scenes: GSAP and ScrollTrigger load as their own chunk, after the page is usable. */
 let sceneArgs: { field: ParticleField | null; fixedProgress: boolean } | null = null;
 
 async function bootScenes(field: ParticleField | null, fixedProgress: boolean): Promise<void> {
+  try {
+    await bootScenesInner(field, fixedProgress);
+  } finally {
+    // Pin spacers (or their absence) are settled now: land on the URL fragment once.
+    anchors.settle();
+  }
+}
+
+async function bootScenesInner(field: ParticleField | null, fixedProgress: boolean): Promise<void> {
   sceneArgs = { field, fixedProgress };
   // Reduced motion registers no scene, so skip GSAP entirely: no ticker, no rAF loop.
   if (mq.matches || destroyScenes) return;
@@ -82,7 +94,15 @@ async function bootScenes(field: ParticleField | null, fixedProgress: boolean): 
       import("gsap"),
       import("gsap/ScrollTrigger"),
     ]);
-    destroyScenes = registerScenes({ gsap, ScrollTrigger, doc: document, win: window, field, fixedProgress });
+    destroyScenes = registerScenes({
+      gsap,
+      ScrollTrigger,
+      doc: document,
+      win: window,
+      field,
+      fixedProgress,
+      syncStage: stageBinding ? () => stageBinding?.sync() : undefined,
+    });
   } catch {
     // Any failure leaves the static, fully visible page.
     root.classList.remove("scenes-on", "pin-on");
@@ -94,6 +114,9 @@ function bootParticleField(): void {
   const stage = document.getElementById("stage");
   const query = new URLSearchParams(window.location.search);
   const fixed = query.has("p") || query.has("formation");
+  // GSAP-free: hides the Stage after the narrative in every mode, reduced motion included.
+  // Fixed-progress URLs (?p, ?formation) keep the Stage visible for screenshots.
+  if (stage && !fixed && !stageBinding) stageBinding = bindStage({ doc: document, win: window, stage });
   if (!stage) {
     void bootScenes(null, false);
     return;
@@ -104,6 +127,7 @@ function bootParticleField(): void {
       const debug = query.has("debug") || fixedP !== null;
       const field = await createParticleField({ stage, debug, initialProgress: fixedP ?? 0 });
       if (debug) (window as unknown as { __gitkinField?: unknown }).__gitkinField = field;
+      stageBinding?.setField(field);
       await bootScenes(field, fixedP !== null);
     })
     .catch(() => {
@@ -120,6 +144,9 @@ requestAnimationFrame(() => {
 
 window.addEventListener("pagehide", () => {
   destroyScenes?.();
+  stageBinding?.destroy();
+  anchors.destroy();
+  stageBinding = null;
   destroyCountUp();
 });
 

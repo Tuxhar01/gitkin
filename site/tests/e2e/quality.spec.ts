@@ -233,9 +233,7 @@ test("GitHub links point at the repository", async ({ page }) => {
   const hrefs = await page.locator("a[href*='github.com']").evaluateAll((els) => els.map((e) => (e as HTMLAnchorElement).href));
   expect(hrefs.length).toBeGreaterThanOrEqual(3);
   for (const h of hrefs) expect(h.startsWith("https://github.com/Tuxhar01/gitkin")).toBe(true);
-  for (const sel of [".link-github", "#top .cta-row .btn-ghost"]) {
-    expect(await page.locator(sel).first().getAttribute("href")).toBe("https://github.com/Tuxhar01/gitkin");
-  }
+  expect(await page.locator(".link-github").first().getAttribute("href")).toBe("https://github.com/Tuxhar01/gitkin");
 });
 
 // ---- Performance budget --------------------------------------------------

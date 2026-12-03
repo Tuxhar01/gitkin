@@ -16,6 +16,52 @@ function el<K extends keyof SVGElementTagNameMap>(doc: Document, tag: K, cls: st
 
 const smooth = (s: number): number => s * s * (3 - 2 * s);
 
+const f1 = (n: number): string => n.toFixed(1);
+
+/** Polyline through `pts` with corners rounded by quadratic curves of radius up to `r`. */
+function roundedPath(pts: Array<[number, number]>, r: number): string {
+  let d = `M${f1(pts[0][0])} ${f1(pts[0][1])}`;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const [px, py] = pts[i - 1];
+    const [x, y] = pts[i];
+    const [nx, ny] = pts[i + 1];
+    const a = Math.min(r, Math.hypot(x - px, y - py) / 2);
+    const b = Math.min(r, Math.hypot(nx - x, ny - y) / 2);
+    const ax = x + ((px - x) / Math.hypot(x - px, y - py)) * a;
+    const ay = y + ((py - y) / Math.hypot(x - px, y - py)) * a;
+    const bx = x + ((nx - x) / Math.hypot(nx - x, ny - y)) * b;
+    const by = y + ((ny - y) / Math.hypot(nx - x, ny - y)) * b;
+    d += `L${f1(ax)} ${f1(ay)}Q${f1(x)} ${f1(y)} ${f1(bx)} ${f1(by)}`;
+  }
+  const last = pts[pts.length - 1];
+  return d + `L${f1(last[0])} ${f1(last[1])}`;
+}
+
+/**
+ * Connector from the card's right edge (at the quote's height) to the target node centre.
+ * Normally a smooth cubic that leaves horizontally, so it stays right of the card. When the node
+ * is not clearly to the right of the card, it exits right, goes up past the card, then across.
+ */
+export function connectorPath(sx: number, sy: number, cardTop: number, tx: number, ty: number): string {
+  const gap = tx - sx;
+  if (gap >= 80) {
+    return `M${f1(sx)} ${f1(sy)}C${f1(sx + gap * 0.5)} ${f1(sy)} ${f1(tx - gap * 0.5)} ${f1(ty)} ${f1(tx)} ${f1(ty)}`;
+  }
+  const out = sx + 28;
+  const lane = Math.max(8, Math.min(cardTop - 24, ty - 24, sy - 24));
+  return roundedPath(
+    [
+      [sx, sy],
+      [out, sy],
+      [out, lane],
+      [Math.max(tx, out), lane],
+      [Math.max(tx, out), ty],
+      [tx, ty],
+    ],
+    14,
+  );
+}
+
 interface Overlay {
   svg: SVGSVGElement;
   lines: SVGPathElement[];
@@ -29,7 +75,7 @@ interface Overlay {
 }
 
 /** Builds the SVG overlay once; `place()` re-aligns it to the particle formation and the quote. */
-function buildOverlay(c: SceneCtx, scene: Element, quote: Element): Overlay | null {
+function buildOverlay(c: SceneCtx, scene: Element, card: Element, quote: Element): Overlay | null {
   const svg = c.doc.getElementById("evidence-overlay") as unknown as SVGSVGElement | null;
   if (!svg) return null;
   const layout = evidenceLayout();
@@ -86,14 +132,11 @@ function buildOverlay(c: SceneCtx, scene: Element, quote: Element): Overlay | nu
     // Where the quote sits when the scene is pinned: its offset inside the scene plus the nav height.
     const qr = quote.getBoundingClientRect();
     const sr = scene.getBoundingClientRect();
-    const sx = qr.right + 6;
-    const sy = qr.top - sr.top + qr.height / 2 + c.navHeight;
-    const ex = t.x - 15;
-    const dx = Math.max(40, ex - sx);
-    link.setAttribute(
-      "d",
-      `M${sx.toFixed(1)} ${sy.toFixed(1)}C${(sx + dx * 0.55).toFixed(1)} ${sy.toFixed(1)} ${(ex - dx * 0.45).toFixed(1)} ${t.y.toFixed(1)} ${ex.toFixed(1)} ${t.y.toFixed(1)}`,
-    );
+    const cr = card.getBoundingClientRect();
+    const top = sr.top - c.navHeight;
+    // Leave the card's right border at the highlight's height, so the path never enters the text.
+    const sy = qr.top - top + qr.height / 2;
+    link.setAttribute("d", connectorPath(cr.right, sy, cr.top - top, t.x, t.y));
   };
   return { svg, lines, nodes, link, ring, dot, label, place, destroy: () => svg.replaceChildren() };
 }
@@ -123,10 +166,13 @@ export function evidenceScene(c: SceneCtx, cleanups: Array<() => void>): void {
   const tag = q(card, ".ac-drop-tag");
   if (!label || !question || !claim || !hl || !pQuote || !pSha || !pOk || !pBadge || !tick || !drop || !dropText || !strike || !tag) return;
 
-  const overlay = c.plan.overlay ? buildOverlay(c, scene, quote) : null;
+  const overlay = c.plan.overlay ? buildOverlay(c, scene, card, quote) : null;
   if (overlay) {
     overlay.place();
     cleanups.push(overlay.destroy);
+    const onResize = (): void => overlay.place();
+    c.win.addEventListener("resize", onResize);
+    cleanups.push(() => c.win.removeEventListener("resize", onResize));
   }
 
   // Hidden starting states (set here, so the static page is complete without JS).

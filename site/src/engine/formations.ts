@@ -342,9 +342,9 @@ export function evidenceFormation(count: number, seed: number): Formation {
 
 // ---------------------------------------------------------------------- frame
 
-/** Half extents in formation units. On a 16:10 viewport the frame lands at about 16:10 on screen. */
-export const FRAME_HW = 0.97;
-export const FRAME_HH = 0.52;
+/** Half extents in formation units. HW stays at most 1: positions are clamped to the formation cube. Sized so the Chapter 05 screenshot fills about 55% of a wide viewport. */
+export const FRAME_HW = 1.0;
+export const FRAME_HH = 0.66;
 const FRAME_R = 0.1;
 
 /** Point on the rounded-rectangle outline for s in [0, 1). */

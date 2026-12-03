@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import fc from "fast-check";
 import { countAt, finalText, formatCount, initCountUp } from "../../src/lib/countup.ts";
-import { landingPose, stepIndex } from "../../src/lib/showcase.ts";
+import { KIN_TIMING, kinActiveStep, kinSchedule, landingPose, shotBox, stepIndex } from "../../src/lib/showcase.ts";
 import { VOICE_STATES, voiceStateAt } from "../../src/lib/voiceStates.ts";
 import { initFeatures, nextFeatureIndex } from "../../src/lib/features.ts";
 
@@ -102,6 +102,53 @@ describe("showcase", () => {
   });
 });
 
+describe("Meet Kin schedule", () => {
+  it("each step holds 35-45% of its slot and rest windows never overlap a change", () => {
+    const s = kinSchedule(4);
+    const slot = KIN_TIMING.enter + KIN_TIMING.hold;
+    expect(KIN_TIMING.hold / slot).toBeGreaterThanOrEqual(0.35);
+    expect(KIN_TIMING.hold / slot).toBeLessThanOrEqual(0.45);
+    for (let i = 0; i < 4; i++) {
+      expect(s.rest[i][1]).toBeGreaterThan(s.rest[i][0]);
+      if (i > 0) {
+        expect(s.rest[i][0]).toBeGreaterThanOrEqual(s.changeAt[i] + KIN_TIMING.enter);
+        expect(s.changeAt[i]).toBeGreaterThanOrEqual(s.rest[i - 1][1]);
+      }
+    }
+    expect(s.total).toBeGreaterThanOrEqual(s.rest[3][1]);
+  });
+  it("kinActiveStep is the step whose rest window holds the time, and is monotonic", () => {
+    const s = kinSchedule(4);
+    s.rest.forEach(([a, b], i) => {
+      for (const t of [a, (a + b) / 2, b]) expect(kinActiveStep(t, 4)).toBe(i);
+    });
+    expect(kinActiveStep(Number.NaN, 4)).toBe(0);
+    let prev = 0;
+    for (let t = -1; t < s.total + 1; t += 0.05) {
+      const k = kinActiveStep(t, 4);
+      expect(k).toBeGreaterThanOrEqual(prev);
+      prev = k;
+    }
+  });
+  it("shotBox keeps the image aspect, stays inside the frame and is centred", () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 300, max: 1800 }), fc.integer({ min: 200, max: 1000 }), (w, h) => {
+        const frame = { x: 100, y: 50, w, h };
+        const b = shotBox(frame, 1.6, 14, 7);
+        expect((b.w - 14) / (b.h - 14)).toBeCloseTo(1.6, 6);
+        expect(b.x).toBeGreaterThanOrEqual(frame.x + 14 - 1e-6);
+        expect(b.x + b.w).toBeLessThanOrEqual(frame.x + w - 14 + 1e-6);
+        expect(b.y).toBeGreaterThanOrEqual(frame.y + 14 - 1e-6);
+        expect(b.y + b.h).toBeLessThanOrEqual(frame.y + h - 14 + 1e-6);
+        expect(b.x + b.w / 2).toBeCloseTo(frame.x + w / 2, 6);
+        expect(b.y + b.h / 2).toBeCloseTo(frame.y + h / 2, 6);
+      }),
+      { numRuns: 100 },
+    );
+    const bounded = shotBox({ x: 0, y: 0, w: 1000, h: 800 }, 1.6, 0, 0, { minX: 300 });
+    expect(bounded.x).toBeGreaterThanOrEqual(300);
+  });
+});
 describe("voiceStates", () => {
   it("cycles ready, listening, investigating, speaking over progress", () => {
     expect(VOICE_STATES).toEqual(["ready", "listening", "investigating", "speaking"]);

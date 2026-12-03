@@ -1499,3 +1499,102 @@ This phase adds a new, separate static package `site/` at the repository root, s
 5. THE release tooling SHALL inspect the captured screenshots and video, refine the design from the findings and record an honest self-review without inflated scores.
 6. THE release tooling SHALL run the frontend `npm test` and `npm run build` once and SHALL confirm that the results match the baselines of 362 frontend tests in 36 files and a passing build.
 7. THE release tooling SHALL create one local git commit with no push.
+
+## Phase 16: Marketing site defect correction (targeted, site/ only)
+
+### Introduction
+
+Phase 16 corrects defects found in the Phase 15 site in a real Chrome browser. Site baseline is commit `19403e7`; the app stays frozen at `1b17245`. Only `site/`, docs and this spec may change. `frontend/`, `backend/` and credentials are untouched, no new library is added unless strictly needed, and there is no redesign.
+
+### Glossary (Phase 16)
+
+- **Stage**: the fixed `#stage` element that holds the particle canvas.
+- **Stage_Visibility**: the pure function `stageVisibility(scrollY, viewport, boxes)` that returns the Stage opacity and an active flag from the scroll position and the section boxes.
+- **Narrative**: the scroll range from the hero top to the end of Chapter 05.
+- **Post_Narrative_Section**: any section after Chapter 05, including How It Works, Features, Engineering, the closing call to action and the footer.
+- **Header_Height**: the rendered height of the fixed header.
+
+### Requirement 94: Deterministic Stage Visibility
+
+**User Story:** As a visitor, I want the particle field to appear only in the narrative, so that later sections stay readable whatever way I scroll.
+
+#### Acceptance Criteria
+
+1. THE Site SHALL provide `stageVisibility(scrollY, viewport, boxes)` as a pure function that returns the Stage opacity and an active flag.
+2. THE Site SHALL recompute Stage visibility from the current scroll position on each scroll, ScrollTrigger refresh, resize, load, hashchange and `pageshow` event.
+3. WHILE the scroll position is in a Post_Narrative_Section, THE Stage SHALL have opacity 0 or `visibility: hidden`.
+4. WHEN How It Works content has not yet become readable, THE Stage SHALL be fully invisible.
+5. WHILE the Stage is hidden, THE Particle_Engine SHALL pause its render loop, and WHEN the Stage becomes visible again, THE Particle_Engine SHALL resume it.
+6. WHEN the visitor scrolls back into Chapter 05 or Chapter 04, THE Site SHALL show the Formation that matches the scroll progress.
+7. THE Site SHALL apply criteria 1 to 6 identically for the WebGL and Canvas2D renderers.
+8. WHILE Reduced_Motion_Mode is active, JavaScript is disabled or the static composition is shown, THE Site SHALL keep the existing static fallbacks unchanged.
+9. FOR ALL scroll positions, `stageVisibility` SHALL return an opacity between 0 and 1, and SHALL return the same result for the same inputs.
+
+### Requirement 95: Meet Kin Showcase Readability
+
+**User Story:** As a visitor, I want every Meet Kin step to be fully readable, so that I can follow the product story.
+
+#### Acceptance Criteria
+
+1. WHILE a showcase step is at rest, THE Site SHALL show its heading fully inside its clip container.
+2. THE Site SHALL apply a clipping mask only during a step transition.
+3. THE Site SHALL give each showcase step enough scroll distance to reach its rest state.
+4. THE Site SHALL align the particle frame with the step screenshot.
+5. THE Site SHALL render each screenshot larger, with its aspect ratio kept, no important cropping and fewer dark overlays than Phase 15.
+
+### Requirement 96: Evidence Connector and Anchor Navigation
+
+**User Story:** As a visitor, I want a clean evidence diagram and anchor links that land correctly, so that nothing is hidden or crossed.
+
+#### Acceptance Criteria
+
+1. THE Site SHALL start the evidence connector at the quote-highlight boundary or the card edge, route it through negative space and end it on the target node.
+2. THE evidence connector SHALL stay clear of claim text rectangles and SHALL stay aligned after resize and scroll.
+3. WHILE the viewport is mobile width, THE Site SHALL use a smaller gap between evidence cards.
+4. THE Site SHALL set `scroll-margin-top` on anchor targets to match Header_Height.
+5. WHEN an anchor link is activated, THE Site SHALL keep native scrolling and compute the landing position from the pin start for pinned sections.
+6. WHEN the page loads with a URL fragment, THE Site SHALL land on the target with its heading top at or below Header_Height.
+7. WHILE the viewport is mobile width, THE Site SHALL provide a working navigation menu.
+
+### Requirement 97: Calls to Action, Footer and Claim Accuracy
+
+**User Story:** As a visitor, I want clear actions and honest claims, so that I know what GitKin is and what it needs.
+
+#### Acceptance Criteria
+
+1. THE header SHALL show the brand, Experience (to the narrative), Features, Built with Kiro, a concise GitHub link and Launch GitKin.
+2. THE hero SHALL show Launch GitKin and "Discover the experience" linking to `#memory`.
+3. THE closing section SHALL show one prominent Get started action and a concise explanation that GitKin runs from a local install with the user's own free API keys.
+4. THE footer SHALL link to GitHub, a Setup Guide (the README install section on GitHub), the MIT License and Built with Kiro.
+5. THE Site SHALL remove duplicate secondary calls to action and keep How It Works and Engineering reachable by page structure.
+6. THE footer SHALL include a Data & Privacy `<details>` element that states: Groq receives audio for speech-to-text and the question plus excerpts for the LLM; Cloudflare Workers AI receives the question plus excerpts when the chain falls back; edge-tts sends answer text to Microsoft; embeddings run locally; history stays in browser `localStorage`; and users supply their own free API keys.
+7. THE Site SHALL state "16 of 18 questions handled correctly across three simulated judge sessions" in place of "judge sessions 16/18".
+8. THE Site SHALL describe 22/22 as 22 consecutive questions in one session, without pacing, on the Groq 120B plus Cloudflare 120B chain.
+9. THE Site SHALL label live results as single samples on one machine and day, not guarantees.
+10. THE Site SHALL use "evidence-grounded answers", "inspectable commit references", "supporting excerpts checked against retrieved evidence" and "what changed, and why when documented" in place of claims that every answer cites commits, and SHALL NOT use "now" in the illustrative claim.
+11. WHERE app test counts are shown, THE Site SHALL label 565 backend, 362 frontend, 6 Chromium audio and 110 Chromium UI as app regression results from earlier phases, and SHALL label any site test counts separately.
+
+### Requirement 98: Visual Finishing
+
+**User Story:** As a visitor, I want a tidy page, so that text is readable and spacing feels deliberate.
+
+#### Acceptance Criteria
+
+1. THE Site SHALL reduce the brightness of particle clusters that lower text readability.
+2. THE Site SHALL shorten pinned scroll distances and empty vertical space.
+3. THE Site SHALL tighten spacing and type hierarchy without adding new effects.
+
+### Requirement 99: Phase 16 Verification
+
+**User Story:** As a maintainer, I want evidence that each defect is fixed, so that I can publish with confidence.
+
+#### Acceptance Criteria
+
+1. THE Site_Checks SHALL include unit tests for `stageVisibility`, including the range and determinism property.
+2. THE Playwright suite SHALL cover a fast scroll to the footer, `window.scrollTo` beyond the end, anchor navigation to `#how`, `#features` and `#engineering`, a reload at `#features`, reverse scroll into Chapter 05 and Chapter 04, and a resize in a Post_Narrative_Section.
+3. IN each Post_Narrative_Section case, THE Playwright suite SHALL assert Stage opacity 0 or `visibility: hidden` and a paused render loop, and IN the Narrative it SHALL assert the correct Formation progress.
+4. THE Playwright suite SHALL assert that each showcase heading box lies inside its clip container at each rest step, that the connector path box does not intersect claim text rectangles, and that each anchor target heading top is at or below Header_Height.
+5. THE Site_Checks SHALL capture screenshots at 1920x1080, 1536x864, 1440x900, 1280x720, 768x1024 and 390x844 for every section, every showcase step and the Chapter 05 exit, and the release tooling SHALL inspect them visually, including zoom checks where practical.
+6. THE release tooling SHALL report the software-rendering limitation of the capture environment.
+7. THE Playwright suite SHALL run an axe scan, including intermediate states, with no serious or critical issue, and SHALL record one desktop video.
+8. THE release tooling SHALL confirm that `frontend/` and `backend/` are unchanged against `1b17245` and SHALL create one local git commit with no push.

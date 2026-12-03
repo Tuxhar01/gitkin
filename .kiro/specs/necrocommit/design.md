@@ -2182,3 +2182,58 @@ Property-based testing applies to the pure logic only: formation generation, mor
 - **Isolation check**: `git diff --stat` against `1b17245` for `frontend/` and `backend/` shows no change, then the frontend `npm test` and `npm run build` run once against the baselines of 362 tests in 36 files and a passing build.
 - **Bundle budget**: initial JavaScript at or below about 250 kB gzip including three.js, measured from `dist/` and reported; lazy chunks are reported separately.
 - All results are single runs on one machine and day, and are not guarantees. No live inference is performed in this phase.
+
+## Phase 16: Marketing site defect correction (targeted, site/ only)
+
+### Overview
+
+Phase 16 fixes defects in `site/` found in a real Chrome browser. The app (`frontend/`, `backend/`) stays frozen at `1b17245`; the site baseline is `19403e7`. No redesign and no new library unless strictly needed.
+
+### Root cause and design decisions
+
+- **Stage lifecycle.** `fadeAfterScenes()` in `site/src/scenes/driver.ts` sets `#stage` opacity only inside the progress ScrollTrigger's `onUpdate` and `onToggle`. That trigger ends at Chapter 05 "bottom bottom", so after a fast scroll, scrollbar drag, anchor jump, fragment reload or resize past the end, no callback fires and the opacity stays stale. The fix replaces that callback-held state with a pure function, `stageVisibility(scrollY, viewport, boxes)`, in a new `site/src/scenes/stageVisibility.ts`. It returns `{ opacity, active }`. A single `syncStage()` in the driver calls it on scroll, `ScrollTrigger.refresh`, resize, load, hashchange and `pageshow`, writes opacity and `visibility`, and calls `field.setActive(active)` so the render loop pauses while hidden and resumes on return. Both renderers go through `field.setActive`, so WebGL and Canvas2D behave the same. Formation progress is derived from the scroll position, so reverse scroll restores the right Formation. Reduced-motion, static and no-JS paths do not call `syncStage` and stay unchanged.
+- **Showcase.** Each step gets a rest state with no mask. Masks apply only during the transition. Step scroll distance grows enough to reach rest. The frame is positioned from the screenshot's measured box, and screenshots grow with the aspect ratio kept and lighter overlays.
+- **Connector.** The path is computed from measured boxes: start at the quote-highlight boundary or card edge, route through the gap between text rectangles, end on the target node. It recomputes on resize and refresh. The mobile card gap shrinks.
+- **Anchors.** `scroll-margin-top` equals Header_Height (a CSS variable set from the measured header). For pinned sections, a small click and load handler computes the landing `scrollY` from the ScrollTrigger pin start, and then uses native `window.scrollTo`. A fragment reload runs the same handler after the first refresh. The mobile menu is checked and fixed where broken.
+- **CTA, footer and claims.** The header, hero, closing and footer follow Requirement 97. The footer gets a compact layout and the Data & Privacy `<details>` with all disclosures. A copy audit replaces the claims in Requirement 97.7 to 97.11, and the evidence source files are `backend/tests/eval/results/phase11_judge_sessions*.md` and `phase11_sustained_chain.md`. Publicly hosted visitors are told that GitKin needs a local install with their own free API keys.
+- **Finishing.** Lower particle colour or alpha where clusters sit under text, shorter pin distances and tighter spacing. No new effects.
+
+### Error Handling
+
+- If a section box is missing at sync time, `stageVisibility` treats the Stage as hidden and inactive, so no stale particles show.
+- If the pin start is unavailable, the anchor handler falls back to the native target position with `scroll-margin-top`.
+
+### Testing Strategy
+
+PBT applies only to the pure `stageVisibility` function.
+
+- **Property-based tests** (Vitest with fast-check, at least 100 runs, tagged `// Feature: necrocommit, Property <N>: <text>`), in `site/tests/unit/`.
+- **Playwright** (Chromium): the lifecycle, showcase, connector and anchor assertions of Requirement 99, a copy check for the claims, screenshots at six viewports, an axe scan and one desktop recording. Software rendering in the capture environment is reported as a limitation.
+- **Isolation check**: `git diff --stat` against `1b17245` for `frontend/` and `backend/` shows no change.
+- Results are single runs on one machine and day, and are not guarantees.
+
+### Correctness Properties
+
+*A property is a characteristic or behavior that should hold true across all valid executions of a system-essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
+
+### Property 58: Stage visibility is bounded and deterministic
+
+*For any* scroll position, viewport and section boxes, `stageVisibility` SHALL return an opacity between 0 and 1, and SHALL return an identical result when called twice with the same inputs.
+
+**Validates: Requirements 94.1, 94.9**
+
+### Property 59: Post-narrative scroll hides the Stage
+
+*For any* scroll position at or beyond the point where How It Works becomes readable, and *for any* viewport and section boxes, `stageVisibility` SHALL return opacity 0 and an inactive flag.
+
+**Validates: Requirements 94.3, 94.4, 94.5**
+
+### Phase 16 implementation notes
+
+- **Confirmed root causes.** (1) The Stage fade ran only inside the progress ScrollTrigger's `onUpdate`, so a fast scroll or a jump past the end skipped the final callback and left particles visible. (2) With reduced motion the fade was never registered, so the static frame stayed behind the later sections. (3) The render loop kept running while the Stage was invisible; `field.setActive(false)` now pauses it and `running` is exposed for tests. (4) Anchor targets were measured before ScrollTrigger inserted the pin spacers, so `#how`, `#features` and `#engineering` landed at the wrong offset. (5) Smooth CSS `scroll-behavior` carried the page past the target after an anchor jump; anchors now use native instant scrolling plus a pin-start-aware correction.
+- **Stage visibility.** Visibility is derived from scroll position by the pure `stageVisibility` and applied by `syncStage()` on scroll, refresh, resize, load, hashchange and `pageshow`, so no callback has to fire for the state to be right.
+- **Showcase rest ratio.** Each Meet Kin step enters for 1.5 and rests for 1.2 timeline units, so a step is at rest for 1.2 / 2.7 = 44% of its scroll distance. Masks apply only during the enter.
+- **Connector routing.** The Chapter 04 connector leaves the card's right edge at the quote highlight's height and ends at the target node. It is a cubic that leaves horizontally, so it stays right of the card text. If the node is not clearly right of the card, it exits right, rises past the card, then crosses. It is recomputed on resize and refresh.
+- **16:9 layout easing.** From 16:10 (aspect 1.6) to 16:9 (about 1.78), `groupLayout` eases the group narrower (0.58 to 0.53 of half width) and further right (0.37 to 0.405). This keeps the Chapter 04 lanes clear of the evidence card at 1536 to 1920 wide.
+- **Shader alpha caps.** The WebGL fragment alpha is capped at 0.7, the base alpha range drops from 0.42 to 0.95 to 0.38 to 0.72, the halo term from 0.35 to 0.25, and node point size growth from 1.0 to 0.75. This tones down clusters under text without adding effects.
+- **Limits.** Results are single runs on one machine under software rendering. The desktop recording was cut short by frame drops (about 34 s of video for a 51 s run) and does not reach How It Works.

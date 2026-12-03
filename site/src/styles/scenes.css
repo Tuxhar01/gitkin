@@ -97,6 +97,7 @@ html.pin-on .evidence-overlay { display: block; }
 
 @media (max-width: 900px) {
   .evidence-col { max-width: none; }
+  .answer-card { padding: var(--space-4); }
   .statement { font-size: clamp(2rem, 8.4vw, 3.4rem); }
   .ask { font-size: clamp(2rem, 8.4vw, 3.4rem); }
   .ghost-num { font-size: clamp(5rem, 30vw, 9rem); top: 0.1em; }

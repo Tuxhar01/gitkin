@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
-import { resolveAppUrl, DEFAULT_APP_URL } from "../../src/config";
+import { resolveAppUrl, shouldShowLocalNote, DEFAULT_APP_URL } from "../../src/config";
 
 describe("resolveAppUrl", () => {
   it("defaults when unset or blank", () => {
@@ -42,5 +42,18 @@ describe("resolveAppUrl", () => {
         expect(resolveAppUrl(" ".repeat(pad) + url + " ".repeat(pad))).toBe(url);
       }),
     );
+  });
+});
+
+describe("shouldShowLocalNote", () => {
+  // Phase 16, task 97. Validates: Requirements 97.3
+  it("shows the local-install note unless VITE_APP_HOSTED is true", () => {
+    for (const v of [undefined, "", "   ", "false", "0", "no", "yes"]) expect(shouldShowLocalNote(v)).toBe(true);
+    for (const v of ["true", " TRUE ", "True", "1"]) expect(shouldShowLocalNote(v)).toBe(false);
+  });
+
+  it("is independent of resolveAppUrl", () => {
+    expect(resolveAppUrl("https://app.example.com")).toBe("https://app.example.com");
+    expect(shouldShowLocalNote(undefined)).toBe(true);
   });
 });

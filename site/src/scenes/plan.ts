@@ -26,5 +26,5 @@ export function planScenes(env: SceneEnv): ScenePlan {
 export function dimLevels(wide: boolean): { hero: number; chapters: number[] } {
   return wide
     ? { hero: 0, chapters: [0.3, 0.7, 0.3, 0.2, 0.15] }
-    : { hero: 0.15, chapters: [0.3, 0.5, 0.35, 0.4, 0.3] };
+    : { hero: 0.15, chapters: [0.3, 0.5, 0.35, 0.75, 0.3] };
 }

@@ -19,6 +19,7 @@ export interface SceneDeps {
   win: Window;
   field: SceneField | null;
   fixedProgress: boolean;
+  syncStage?: () => void;
 }
 
 interface Conditions {
@@ -59,6 +60,7 @@ export function registerScenes(deps: SceneDeps): () => void {
         field: deps.field,
         plan,
         fixedProgress: deps.fixedProgress,
+        syncStage: deps.syncStage,
         navHeight: navEl?.getBoundingClientRect().height || 64,
         pins: new Map<string, ScrollTriggerInstance>(),
         split(el, opts) {

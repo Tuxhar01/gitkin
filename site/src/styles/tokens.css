@@ -65,5 +65,7 @@
   --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
 
   --nav-height: 64px;
+  /* Measured header height, refreshed from JS on resize. Used by scroll-margin-top. */
+  --header-h: var(--nav-height);
   color-scheme: dark;
 }

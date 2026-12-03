@@ -70,10 +70,10 @@ void main() {
 
   float depth = -mv.z;
   float near = clamp(1.4 - (depth - 2.3) * 0.32, 0.0, 1.0);
-  gl_PointSize = uSize * uPixel * aSize * (0.8 + role * 1.0) * (3.2 / depth) * (1.0 + f * 0.7);
+  gl_PointSize = uSize * uPixel * aSize * (0.8 + role * 0.75) * (3.2 / depth) * (1.0 + f * 0.7);
 
   float shimmer = 0.74 + 0.26 * sin(uTime * (0.8 + aSeed * 1.4) + aSeed * 40.0);
-  float base = mix(0.42, 0.95, role);
+  float base = mix(0.38, 0.72, role);
   vAlpha = base * shimmer * (0.5 + 0.5 * near) * (1.0 - uDim * 0.8) * (1.0 + f * 0.9);
   vMix = clamp(role * 0.62 + aSeed * 0.1 + f * 0.5, 0.0, 1.0);
 }
@@ -90,9 +90,9 @@ void main() {
   float d = length(gl_PointCoord - 0.5);
   if (d > 0.5) discard;
   float core = smoothstep(0.5, 0.0, d);
-  float a = core * core + 0.35 * smoothstep(0.14, 0.0, d);
+  float a = core * core + 0.25 * smoothstep(0.14, 0.0, d);
   vec3 col = mix(uLavender, uPearl, vMix);
-  gl_FragColor = vec4(col, vAlpha * a);
+  gl_FragColor = vec4(col, min(vAlpha * a, 0.7));
 }
 `;
 
@@ -263,6 +263,9 @@ export async function createWebglRenderer(opts: RendererOptions): Promise<Partic
 
   const api: ParticleRenderer = {
     kind: "webgl",
+    get running() {
+      return loop.running;
+    },
     setProgress(p) {
       target = clamp01(p);
       if (!loop.running) {

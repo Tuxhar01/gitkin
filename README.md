@@ -549,9 +549,9 @@ npm run build     # static dist/
 npm test          # Vitest
 ```
 
-"Launch GitKin" links go to `VITE_APP_URL` (default `http://localhost:5173`). Deploy `site/dist/` to GitHub Pages, Netlify or Vercel; see `site/DEPLOY.md`. GSAP and three.js licence notes are in `site/LICENSES.md`.
+"Launch GitKin" links go to `VITE_APP_URL` (default `http://localhost:5173`). Unless `VITE_APP_HOSTED=true`, the page says Launch opens a locally running GitKin that needs your own free provider keys. Phase 16 corrected the particle-stage lifecycle, Meet Kin readability, the evidence connector, anchor landing, the CTA and footer hierarchy (with a Data & Privacy section) and claim wording. Deploy `site/dist/` to GitHub Pages, Netlify or Vercel; see `site/README.md`. GSAP and three.js licence notes are in `site/LICENSES.md`.
 
-Screenshots: [hero](docs/screenshots/site/hero.jpg), [memory chapter](docs/screenshots/site/ch02-memory.jpg), [evidence chapter](docs/screenshots/site/ch04-evidence.jpg), [product showcase](docs/screenshots/site/ch05-showcase.jpg), [features](docs/screenshots/site/features.jpg), [mobile hero](docs/screenshots/site/mobile-hero.jpg). Recordings stay local and git-ignored.
+Phase 16 before and after pairs are in `docs/screenshots/site/p16/`. Screenshots: [hero](docs/screenshots/site/hero.jpg), [memory chapter](docs/screenshots/site/ch02-memory.jpg), [evidence chapter](docs/screenshots/site/ch04-evidence.jpg), [product showcase](docs/screenshots/site/ch05-showcase.jpg), [features](docs/screenshots/site/features.jpg), [mobile hero](docs/screenshots/site/mobile-hero.jpg). Recordings stay local and git-ignored.
 
 ## License
 

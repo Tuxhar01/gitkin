@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>GitKin: The Living Memory of Code</title>
-    <meta name="description" content="GitKin lets you question a Git repository's history by voice or text. Every answer cites real commits, and the server verifies the quotes. Your codebase. Your companion." />
+    <meta name="description" content="GitKin lets you question a Git repository's history by voice or text. Evidence-grounded answers with inspectable commit references, and supporting excerpts checked against the retrieved commits. When the evidence isn't there, Kin says so. Your codebase. Your companion." />
     <meta name="theme-color" content="#0D0B14" />
     <meta name="color-scheme" content="dark" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
@@ -12,10 +12,10 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="GitKin" />
     <meta property="og:title" content="GitKin: The Living Memory of Code" />
-    <meta property="og:description" content="Question a Git repository's history by voice or text. Answers cite real commits, verified by the server. Your codebase. Your companion." />
+    <meta property="og:description" content="Question a Git repository's history by voice or text. Evidence-grounded answers with inspectable commit references, checked against the retrieved commits. Your codebase. Your companion." />
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="GitKin: The Living Memory of Code" />
-    <meta name="twitter:description" content="Question a Git repository's history by voice or text. Answers cite real commits, verified by the server." />
+    <meta name="twitter:description" content="Question a Git repository's history by voice or text. Evidence-grounded answers with inspectable commit references." />
     <script>
       document.documentElement.classList.add("js");
     </script>
@@ -34,14 +34,13 @@
       <nav class="nav" aria-label="Primary">
         <a class="nav-logo" href="#top" aria-label="GitKin, back to top"><img src="./gitkin-wordmark.svg" width="115" height="28" alt="GitKin" /></a>
         <ul class="nav-links" id="nav-links">
-          <li><a href="#memory">Story</a></li>
-          <li><a href="#how">How it works</a></li>
+          <li><a href="#memory">Experience</a></li>
           <li><a href="#features">Features</a></li>
-          <li><a href="#proof">Engineering</a></li>
           <li><a href="#kiro">Built with Kiro</a></li>
+          <li class="nav-gh-item"><a href="https://github.com/Tuxhar01/gitkin" rel="noopener">GitHub</a></li>
         </ul>
         <div class="nav-actions">
-          <a class="link-github" href="https://github.com/Tuxhar01/gitkin" rel="noopener">GitHub</a>
+          <a class="link-github" href="https://github.com/Tuxhar01/gitkin" rel="noopener" aria-label="GitKin on GitHub"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 .5C5.73.5.75 5.48.75 11.75c0 4.96 3.22 9.16 7.68 10.65.56.1.77-.24.77-.54 0-.27-.01-1.15-.02-2.08-3.12.68-3.78-1.32-3.78-1.32-.51-1.3-1.25-1.64-1.25-1.64-1.02-.7.08-.68.08-.68 1.13.08 1.72 1.16 1.72 1.16 1 1.72 2.63 1.22 3.27.93.1-.73.39-1.22.71-1.5-2.49-.28-5.11-1.25-5.11-5.55 0-1.23.44-2.23 1.16-3.02-.12-.28-.5-1.43.11-2.98 0 0 .94-.3 3.08 1.15a10.7 10.7 0 0 1 5.6 0c2.14-1.45 3.08-1.15 3.08-1.15.61 1.55.23 2.7.11 2.98.72.79 1.16 1.79 1.16 3.02 0 4.31-2.62 5.26-5.12 5.54.4.35.76 1.03.76 2.08 0 1.5-.01 2.71-.01 3.08 0 .3.2.65.78.54 4.46-1.49 7.67-5.69 7.67-10.65C23.25 5.48 18.27.5 12 .5z"/></svg></a>
           <a class="btn btn-primary" data-app-link href="http://localhost:5173">Launch GitKin</a>
           <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Menu"><span aria-hidden="true"></span></button>
         </div>
@@ -58,11 +57,12 @@
             <span class="line"><span class="line-in" style="--i:2">of Code</span></span>
           </h1>
           <p class="hero-tagline">Your codebase. Your companion.</p>
-          <p class="hero-sub">Ask a Git repository about its own history, by voice or by typing. Every answer points back to the commits that support it.</p>
+          <p class="hero-sub">Ask a Git repository about its own history, by voice or by typing. Understand what changed, and why when the history documents it.</p>
           <div class="cta-row">
             <a class="btn btn-primary" data-app-link href="http://localhost:5173">Launch GitKin</a>
-            <a class="btn btn-ghost" href="https://github.com/Tuxhar01/gitkin" rel="noopener">View on GitHub</a>
+            <a class="btn btn-ghost" href="#memory">Discover the experience</a>
           </div>
+          <p class="launch-note" data-local-note>Launch opens GitKin running on your own machine (default <code data-app-url-text>http://localhost:5173</code>). It is not a hosted service.</p>
         </div>
       </section>
 
@@ -98,18 +98,18 @@
               <p class="chapter-num">02</p>
               <h2 class="h1" id="forgotten-title" data-reveal>The Forgotten Context</h2>
             </header>
-            <p class="statement">Every codebase carries <em class="kw">years</em> of <em class="kw">decisions.</em> The code shows what it does. Only the history remembers <em class="kw">why.</em></p>
+            <p class="statement">A codebase carries <em class="kw">years</em> of <em class="kw">decisions.</em> The code shows what it does. Only the history remembers <em class="kw">why.</em></p>
           </div>
         </div>
         <div class="wrap chapter-after">
           <div class="prose">
-            <p class="lead">Why was this changed? Who decided that, and when? The answer is usually written down somewhere in the history, and almost nobody goes looking.</p>
-            <p>Some reasons are stated outright in a commit message. Some can only be inferred from what changed around them. Some were never written down at all. GitKin keeps those three apart and says which one it is giving you.</p>
+            <p class="lead">Why was this changed? Who decided that, and when? Sometimes the answer is written down in the history, and few people go looking.</p>
+            <p>Some reasons are stated outright in a commit message. Some can only be inferred from what changed around them. Some were never written down at all. GitKin keeps those three apart and labels which one it is giving you. When the evidence isn't there, Kin says so.</p>
           </div>
           <dl class="triad">
             <div><dt>Documented</dt><dd>The commit says so in its own words.</dd></div>
             <div><dt>Inferred</dt><dd>Reasoned from the evidence, and marked as inference.</dd></div>
-            <div><dt>Unknown</dt><dd>The history does not say, so GitKin does not guess.</dd></div>
+            <div><dt>Unknown</dt><dd>The history does not say, so Kin says so instead of guessing.</dd></div>
           </dl>
         </div>
       </section>
@@ -169,11 +169,11 @@
               <h2 class="h1" id="evidence-title" data-reveal>The Evidence</h2>
             </header>
             <div class="evidence-col">
-              <p class="lead">An answer is only as good as the commits behind it. GitKin cites them, with a verbatim quote for each claim.</p>
+              <p class="lead">An answer is only as good as the commits behind it. GitKin attaches inspectable commit references and a verbatim quote to each claim it keeps.</p>
               <article class="answer-card" aria-label="Illustrative example of a verified answer">
                 <p class="ac-label">Illustrative example</p>
                 <p class="ac-q">Why did the retry logic change?</p>
-                <p class="ac-claim">Retries now back off instead of firing at once, because <mark class="ac-quote"><span class="ac-hl" aria-hidden="true"></span>&ldquo;burst retries overloaded the queue&rdquo;</mark>.</p>
+                <p class="ac-claim">The retry change switched to exponential backoff, because <mark class="ac-quote"><span class="ac-hl" aria-hidden="true"></span>&ldquo;burst retries overloaded the queue&rdquo;</mark>.</p>
                 <ul class="ac-chain" aria-label="Verification of the claim">
                   <li class="c-quote">Quote</li>
                   <li class="c-sha">SHA <code>a41f9c2</code></li>
@@ -187,7 +187,7 @@
         </div>
         <div class="wrap chapter-after">
           <div class="prose">
-            <p>The server then checks the work. It verifies every SHA, quote and number, drops any claim that fails, and refuses to answer when nothing survives. Order in the history is never presented as causation.</p>
+            <p>The server then checks the supporting excerpts against the retrieved commits. It verifies SHAs, quotes and numbers, drops any claim that fails, and declines to answer when nothing survives. That check tests an answer against the evidence it was given. It does not prove the evidence is complete. Order in the history is never presented as causation.</p>
             <ul class="chain" aria-label="Verification chain">
               <li>Quote</li><li class="sep" aria-hidden="true">&rarr;</li><li>SHA</li><li class="sep" aria-hidden="true">&rarr;</li><li class="ok">Verified</li>
             </ul>
@@ -211,20 +211,20 @@
               <div class="kin-cap">
                 <p class="kin-n">01 / 04 <span>Historical reasoning</span></p>
                 <h3 class="kin-h"><span class="ln"><span>Ask why.</span></span><span class="ln"><span>Get the history behind it.</span></span></h3>
-                <p class="kin-p">Each answer comes with a timeline of the commits it relies on, in date order with stage badges. What the history does not say is listed as unknown.</p>
+                <p class="kin-p">The commits behind an answer appear in a timeline, in date order with stage badges, and the timeline notes that order does not imply causation. What the history does not show is listed as unknown.</p>
               </div>
               <figure class="kin-shot">
-                <img src="./shots/after-active-conversation.jpg" srcset="./shots/after-active-conversation-640.jpg 640w, ./shots/after-active-conversation-960.jpg 960w, ./shots/after-active-conversation.jpg 1280w" sizes="(min-width: 901px) 46vw, calc(100vw - 3rem)" width="1280" height="800" loading="lazy" decoding="async" alt="GitKin answering &ldquo;Why did the retry logic change over time?&rdquo; for a sample repository: five cited commits in a date-ordered timeline with stage badges, and an Unknowns note." />
+                <img src="./shots/after-active-conversation.jpg" srcset="./shots/after-active-conversation-640.jpg 640w, ./shots/after-active-conversation-960.jpg 960w, ./shots/after-active-conversation.jpg 1280w" sizes="(min-width: 901px) 60vw, calc(100vw - 3rem)" width="1280" height="800" loading="lazy" decoding="async" alt="GitKin answering &ldquo;Why did the retry logic change over time?&rdquo; for a sample repository: five cited commits in a date-ordered timeline with stage badges, and an Unknowns note." />
               </figure>
             </li>
             <li class="kin-step">
               <div class="kin-cap">
                 <p class="kin-n">02 / 04 <span>Commit Forensics</span></p>
                 <h3 class="kin-h"><span class="ln"><span>Open any commit.</span></span><span class="ln"><span>Read the diff yourself.</span></span></h3>
-                <p class="kin-p">The Commit Forensics drawer shows the full commit and its diff, with the lines quoted in the answer highlighted.</p>
+                <p class="kin-p">The Commit Forensics drawer shows the full commit and its diff, with the verified lines highlighted.</p>
               </div>
               <figure class="kin-shot">
-                <img src="./shots/after-commit-drawer.jpg" srcset="./shots/after-commit-drawer-640.jpg 640w, ./shots/after-commit-drawer-960.jpg 960w, ./shots/after-commit-drawer.jpg 1280w" sizes="(min-width: 901px) 46vw, calc(100vw - 3rem)" width="1280" height="800" loading="lazy" decoding="async" alt="The Commit Forensics drawer open over a conversation: the evidence used in the answer, the full commit message, and a diff of scheduler/retry.py with two highlighted lines." />
+                <img src="./shots/after-commit-drawer.jpg" srcset="./shots/after-commit-drawer-640.jpg 640w, ./shots/after-commit-drawer-960.jpg 960w, ./shots/after-commit-drawer.jpg 1280w" sizes="(min-width: 901px) 60vw, calc(100vw - 3rem)" width="1280" height="800" loading="lazy" decoding="async" alt="The Commit Forensics drawer open over a conversation: the evidence used in the answer, the full commit message, and a diff of scheduler/retry.py with two highlighted lines." />
               </figure>
             </li>
             <li class="kin-step">
@@ -234,7 +234,7 @@
                 <p class="kin-p">Conversations are saved per repository in this browser's localStorage. They do not sync across devices.</p>
               </div>
               <figure class="kin-shot">
-                <img src="./shots/after-history-panel.jpg" srcset="./shots/after-history-panel-640.jpg 640w, ./shots/after-history-panel-960.jpg 960w, ./shots/after-history-panel.jpg 1280w" sizes="(min-width: 901px) 46vw, calc(100vw - 3rem)" width="1280" height="800" loading="lazy" decoding="async" alt="The Saved conversations panel listing two earlier conversations about a sample repository, with Rename and Delete buttons and a note that they are saved in this browser only." />
+                <img src="./shots/after-history-panel.jpg" srcset="./shots/after-history-panel-640.jpg 640w, ./shots/after-history-panel-960.jpg 960w, ./shots/after-history-panel.jpg 1280w" sizes="(min-width: 901px) 60vw, calc(100vw - 3rem)" width="1280" height="800" loading="lazy" decoding="async" alt="The Saved conversations panel listing two earlier conversations about a sample repository, with Rename and Delete buttons and a note that they are saved in this browser only." />
               </figure>
             </li>
             <li class="kin-step">
@@ -244,7 +244,7 @@
                 <p class="kin-p">Speech is transcribed with Whisper through Groq, and replies are spoken with an edge-tts voice. The Voice replies toggle turns spoken answers on or off.</p>
               </div>
               <figure class="kin-shot">
-                <img src="./shots/after-voice-speaking.jpg" srcset="./shots/after-voice-speaking-640.jpg 640w, ./shots/after-voice-speaking-960.jpg 960w, ./shots/after-voice-speaking.jpg 1440w" sizes="(min-width: 901px) 46vw, calc(100vw - 3rem)" width="1440" height="900" loading="lazy" decoding="async" alt="The Voice companion card showing &ldquo;Kin is speaking&rdquo; with the Voice replies toggle on, beside the transcript of an answer with cited commits." />
+                <img src="./shots/after-voice-speaking.jpg" srcset="./shots/after-voice-speaking-640.jpg 640w, ./shots/after-voice-speaking-960.jpg 960w, ./shots/after-voice-speaking.jpg 1440w" sizes="(min-width: 901px) 60vw, calc(100vw - 3rem)" width="1440" height="900" loading="lazy" decoding="async" alt="The Voice companion card showing &ldquo;Kin is speaking&rdquo; with the Voice replies toggle on, beside the transcript of an answer with cited commits." />
               </figure>
             </li>
           </ol>
@@ -274,8 +274,8 @@
               </li>
               <li>
                 <span class="step-num" aria-hidden="true">03</span><span class="step-dot" aria-hidden="true"></span>
-                <h3 class="h3">Get a verified answer</h3>
-                <p>Claims cite commits. The server checks the quotes, SHAs and numbers, and drops any claim it cannot verify.</p>
+                <h3 class="h3">Get an evidence-checked answer</h3>
+                <p>Claims carry commit references and quotes. The server checks the quotes, SHAs and numbers against the retrieved commits, and drops any claim it cannot verify.</p>
               </li>
               <li>
                 <span class="step-num" aria-hidden="true">04</span><span class="step-dot" aria-hidden="true"></span>
@@ -298,7 +298,7 @@
               <h3><button type="button" class="feat-btn" id="fb-voice" aria-expanded="true" aria-controls="fp-voice"><span class="idx">01</span><span class="feat-name">Voice and text</span></button></h3>
               <div class="feat-panel" id="fp-voice">
                 <div class="feat-media" style="--z:2.5;--ox:18%;--oy:62%"><img src="./shots/after-voice-speaking.jpg" srcset="./shots/after-voice-speaking-640.jpg 640w, ./shots/after-voice-speaking-960.jpg 960w, ./shots/after-voice-speaking.jpg 1440w" sizes="(min-width: 901px) 40vw, calc(100vw - 3rem)" width="1440" height="900" loading="lazy" decoding="async" alt="Close-up of the Voice companion card: the microphone orb, &ldquo;Kin is speaking&rdquo; and the Voice replies toggle." /></div>
-                <p>Ask by speaking or typing. Speech-to-text is Whisper through Groq, and Kin's replies are spoken with an edge-tts voice.</p>
+                <p>Ask by speaking or typing. Speech-to-text is Whisper through Groq, and Kin's replies can be spoken with an edge-tts voice.</p>
                 <p>The Voice replies toggle turns spoken answers on or off, and Copy answer takes the text with you.</p>
               </div>
             </li>
@@ -308,23 +308,23 @@
                 <dl class="feat-triad">
                   <div><dt>Documented</dt><dd>The commit says so in its own words.</dd></div>
                   <div><dt>Inferred</dt><dd>Reasoned from the evidence, and marked as inference.</dd></div>
-                  <div><dt>Unknown</dt><dd>The history does not say, so GitKin does not guess.</dd></div>
+                  <div><dt>Unknown</dt><dd>The history does not say, so Kin says so instead of guessing.</dd></div>
                 </dl>
-                <p>Every claim cites retrieved commits with a verbatim quote. The server verifies SHAs, quotes and numbers, drops what fails, and refuses to answer when nothing survives. An evidence summary shows what an answer rests on.</p>
+                <p>Claims are meant to cite retrieved commits with a verbatim quote. The server checks SHAs, quotes and numbers against that evidence, drops what fails, and declines to answer when nothing survives. This checks support, not truth: it does not guarantee a claim is factually correct. An evidence summary shows what an answer rests on.</p>
               </div>
             </li>
             <li class="feat">
               <h3><button type="button" class="feat-btn" id="fb-timelines" aria-expanded="true" aria-controls="fp-timelines"><span class="idx">03</span><span class="feat-name">Timelines</span></button></h3>
               <div class="feat-panel" id="fp-timelines">
                 <div class="feat-media feat-media-flat"><img src="./shots/after-multi-commit-timeline.jpg" width="509" height="185" loading="lazy" decoding="async" alt="A commit timeline in date order: three commits with stage badges introduced, modified and fixed, a note that order does not imply causation, and an Unknowns note." /></div>
-                <p>The commits behind an answer are listed in chronological order, each with a stage badge. Order never implies causation, and the timeline says so.</p>
+                <p>The commits behind an answer are listed in date order, each with a stage badge. The timeline does not imply causation, and says so.</p>
               </div>
             </li>
             <li class="feat">
               <h3><button type="button" class="feat-btn" id="fb-forensics" aria-expanded="true" aria-controls="fp-forensics"><span class="idx">04</span><span class="feat-name">Commit Forensics</span></button></h3>
               <div class="feat-panel" id="fp-forensics">
                 <div class="feat-media" style="--z:2.2;--ox:100%;--oy:76%"><img src="./shots/after-commit-drawer.jpg" srcset="./shots/after-commit-drawer-640.jpg 640w, ./shots/after-commit-drawer-960.jpg 960w, ./shots/after-commit-drawer.jpg 1280w" sizes="(min-width: 901px) 40vw, calc(100vw - 3rem)" width="1280" height="800" loading="lazy" decoding="async" alt="Close-up of a commit diff in the Commit Forensics drawer with two added lines highlighted." /></div>
-                <p>Open a cited commit to read its full context and diff. The lines quoted in the answer are highlighted.</p>
+                <p>Open a cited commit to read its full context and diff. The verified lines are highlighted.</p>
               </div>
             </li>
             <li class="feat">
@@ -344,7 +344,7 @@
                   <li class="sep" aria-hidden="true">&rarr;</li>
                   <li>Groq <b>gpt-oss-20b</b></li>
                 </ol>
-                <p>Cooldowns are quota-aware, so a throttled provider is skipped. When every provider fails, GitKin returns a clean 429 or 503 instead of a made-up answer. Free tiers only, and their limits can change.</p>
+                <p>Providers are tried in this order, and a throttled provider is skipped for a cooldown. Free tiers have limits that can change, so inference is not unlimited. When every provider fails, GitKin returns a clean 429 or 503 with a Retry-After to try again, instead of a made-up answer.</p>
               </div>
             </li>
             <li class="feat">
@@ -355,7 +355,7 @@
                   <li>MiniLM embeddings, computed locally</li>
                   <li>History in your browser</li>
                 </ul>
-                <p>Each repository has its own collection, so a question about one project never sees another. Nothing is sent to an embedding service. The footer lists exactly what leaves your machine.</p>
+                <p>Each repository has its own collection, so a question about one project never sees another. Nothing is sent to an embedding service. Data &amp; Privacy in the footer lists what leaves your machine.</p>
               </div>
             </li>
           </ol>
@@ -368,18 +368,28 @@
             <p class="eyebrow">Engineering</p>
             <h2 class="h2" id="proof-title">Measured, not promised</h2>
           </header>
+          <p class="proof-label">GitKin app regression suites (recorded at release checkpoints)</p>
           <dl class="proof-grid">
             <div><dt>backend tests</dt><dd><span class="num" aria-hidden="true" data-count="565">565</span><span class="sr-only">565</span></dd></div>
             <div><dt>frontend tests</dt><dd><span class="num" aria-hidden="true" data-count="362">362</span><span class="sr-only">362</span></dd></div>
             <div><dt>Chromium audio tests</dt><dd><span class="num" aria-hidden="true" data-count="6">6</span><span class="sr-only">6</span></dd></div>
             <div><dt>Chromium UI checks</dt><dd><span class="num" aria-hidden="true" data-count="110">110</span><span class="sr-only">110</span></dd></div>
           </dl>
+          <p class="note">Counts are copied from the GitKin app's records at its release checkpoints. They are not a fresh run, and they do not cover this marketing page.</p>
+          <p class="proof-label proof-label-live">Live provider-chain runs</p>
           <dl class="proof-live">
-            <div><dt>sustained live run</dt><dd><span class="num" aria-hidden="true" data-count="22" data-suffix="/22">22/22</span><span class="sr-only">22/22</span></dd></div>
-            <div><dt>judge sessions</dt><dd><span class="num" aria-hidden="true" data-count="16" data-suffix="/18">16/18</span><span class="sr-only">16/18</span></dd></div>
+            <div>
+              <dt>Consecutive questions</dt>
+              <dd><span class="num" aria-hidden="true" data-count="22" data-suffix="/22">22/22</span><span class="sr-only">22 of 22</span></dd>
+              <dd class="proof-desc">22 of 22 consecutive questions in one session, no pacing (Groq gpt-oss-120b with Cloudflare fallback). Each was a verified answer or a correct refusal.</dd>
+            </div>
+            <div>
+              <dt>Handled correctly</dt>
+              <dd><span class="num" aria-hidden="true" data-count="16" data-suffix="/18">16/18</span><span class="sr-only">16 of 18</span></dd>
+              <dd class="proof-desc">16 of 18 questions handled correctly across three simulated judge sessions (6 of 6, 4 of 6 and 6 of 6). Handled correctly means a verified answer or a correct refusal. The misses were one wrong refusal and one HTTP 429.</dd>
+            </div>
           </dl>
-          <p class="note">Single samples on one machine and day. Not guarantees.</p>
-          <p class="note"><a href="https://github.com/Tuxhar01/gitkin/blob/main/README.md" rel="noopener">Read the full results in the README</a></p>
+          <p class="note">Single samples on one machine and day. Not guarantees. Free provider tiers have limits that can change.</p>
         </div>
       </section>
 
@@ -391,7 +401,7 @@
             <p class="lead">GitKin was built with <a href="https://kiro.dev" rel="noopener">Kiro</a>, the spec-driven IDE and agent.</p>
           </header>
           <ul class="kiro-list">
-            <li><strong>Spec-driven development.</strong> Requirements, design and tasks written before the code, across 15 phases.</li>
+            <li><strong>Spec-driven development.</strong> Requirements, design and tasks written before the code, one phase at a time.</li>
             <li><strong>Steering files.</strong> Standing project rules that keep each session consistent.</li>
             <li><strong>Hooks.</strong> Automations that run on events, such as a secret scan on save.</li>
           </ul>
@@ -404,9 +414,9 @@
           <h2 class="cta-title" id="launch-title"><span class="line-block">Your codebase.</span> <span class="line-block">Your companion.</span></h2>
           <div class="cta-row">
             <a class="btn btn-primary" data-app-link href="http://localhost:5173">Launch GitKin</a>
-            <a class="btn btn-ghost" href="https://github.com/Tuxhar01/gitkin" rel="noopener">View on GitHub</a>
           </div>
-          <p class="cta-note">GitKin runs locally, with your own free API keys. <a href="https://github.com/Tuxhar01/gitkin#local-setup" rel="noopener">Local setup in the README</a>.</p>
+          <p class="cta-note">GitKin runs on your machine with your own free Groq key (Cloudflare optional). Setup takes a few minutes. <a href="https://github.com/Tuxhar01/gitkin#local-setup" rel="noopener">Setup guide</a></p>
+          <p class="launch-note" data-local-note>Launch opens GitKin running on your own machine (default <code data-app-url-text>http://localhost:5173</code>). It is not a hosted service.</p>
         </div>
       </section>
     <svg class="evidence-overlay" id="evidence-overlay" aria-hidden="true" focusable="false"></svg>
@@ -414,26 +424,33 @@
 
     <footer class="site-footer">
       <div class="wrap footer-grid">
-        <div>
+        <div class="footer-brand">
           <img src="./gitkin-wordmark.svg" width="115" height="28" alt="GitKin" />
           <p class="footer-tag">Your codebase. Your companion.</p>
+        </div>
+        <nav class="footer-nav" aria-label="Resources">
+          <h2>Resources</h2>
           <ul class="footer-links">
             <li><a href="https://github.com/Tuxhar01/gitkin" rel="noopener">GitHub</a></li>
-            <li><a href="https://github.com/Tuxhar01/gitkin/blob/main/README.md" rel="noopener">README</a></li>
+            <li><a href="https://github.com/Tuxhar01/gitkin#local-setup" rel="noopener">Setup Guide</a></li>
             <li><a href="https://github.com/Tuxhar01/gitkin/blob/main/LICENSE" rel="noopener">MIT License</a></li>
+            <li><a href="https://kiro.dev" rel="noopener">Built with Kiro</a></li>
           </ul>
-          <p class="footer-meta">Released under the MIT license.</p>
-        </div>
-        <div>
-          <h2>Data disclosure</h2>
-          <ul>
-            <li>Groq and Cloudflare receive the question plus the retrieved commit or diff excerpts. Cloudflare and Groq gpt-oss-20b are used only when an earlier provider is throttled or unavailable.</li>
-            <li>Groq also receives the recorded audio for speech-to-text. No other provider receives audio.</li>
-            <li>edge-tts receives the answer text to produce the voice.</li>
-            <li>Embeddings run locally with MiniLM. Nothing is sent for embeddings.</li>
-            <li>Conversation history stays in this browser's localStorage and is never sent to a provider.</li>
+        </nav>
+      </div>
+      <div class="wrap footer-privacy">
+        <details class="privacy">
+          <summary>Data &amp; Privacy</summary>
+          <ul class="privacy-list">
+            <li><strong>Groq</strong> receives the recorded audio (Whisper speech-to-text) and, for the LLM, the question plus the retrieved commit or diff excerpts. Credentials in commit text are redacted first.</li>
+            <li>When the provider chain is configured, <strong>Cloudflare Workers AI</strong> and Groq gpt-oss-20b receive the same prompt, question and excerpts, only when an earlier provider is unavailable. No provider other than Groq receives audio.</li>
+            <li><strong>edge-tts</strong> sends the answer text to Microsoft's Edge online text-to-speech service to produce the voice.</li>
+            <li>Embeddings run <strong>locally</strong> (all-MiniLM-L6-v2 through ChromaDB). Nothing is sent for embeddings.</li>
+            <li>Conversation history stays in this browser's <strong>localStorage</strong>. It does not sync across devices and is never sent to a provider.</li>
+            <li>You supply your own free <strong>API keys</strong> in <code>backend/.env</code>. Keys are never committed.</li>
           </ul>
-        </div>
+        </details>
+        <p class="footer-meta">&copy; 2026 Tushar Kumar. Released under the MIT license.</p>
       </div>
     </footer>
   </body>

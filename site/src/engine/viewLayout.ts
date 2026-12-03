@@ -20,7 +20,13 @@ export interface GroupLayout {
 export function groupLayout(aspect: number): GroupLayout {
   const halfH = HALF_H;
   const halfW = halfH * aspect;
-  if (aspect >= 1.15) return { sx: halfW * 0.52, sy: halfH, sz: halfW * 0.45, ox: halfW * 0.34 };
+  if (aspect >= 1.15) {
+    // At 16:9 and wider the centred 1280px text column reaches further right than the group's left
+    // edge, so the Chapter 04 lanes would start under the evidence card. Ease the group right and
+    // narrower from 16:10 (unchanged) to 16:9, which keeps the lanes clear of the card at 1536 to 1920.
+    const k = Math.min(1, Math.max(0, (aspect - 1.6) / 0.18));
+    return { sx: halfW * (0.58 - 0.05 * k), sy: halfH, sz: halfW * 0.5, ox: halfW * (0.37 + 0.035 * k) };
+  }
   return { sx: halfW * 0.98, sy: Math.min(halfH * 0.82, halfW * 1.7), sz: halfW * 0.8, ox: 0 };
 }
 

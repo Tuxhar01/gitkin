@@ -22,6 +22,8 @@ export interface SceneCtx {
   plan: ScenePlan;
   /** True for ?p= / ?formation= debug URLs: the field keeps the fixed progress. */
   fixedProgress: boolean;
+  /** Recomputes Stage visibility from the scroll position; called on every ScrollTrigger refresh. */
+  syncStage?: () => void;
   navHeight: number;
   /** Pin triggers by section id, filled by the scenes and read by the progress driver. */
   pins: Map<string, ScrollTriggerInstance>;

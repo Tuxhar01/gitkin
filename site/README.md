@@ -20,9 +20,12 @@ After `npm run dev`, open **http://localhost:4300** (`strictPort` is not set, so
 Manual tools (not part of `npm test`), run from `site/`:
 
 ```powershell
-npx playwright test -c playwright.capture.config.ts   # screenshots to scratch/ (gitignored)
-npm run build; node tools/record.mjs                    # .webm recordings to scratch/recording/ (gitignored)
-```r
+npx playwright test -c playwright.capture.config.ts                         # every capture spec (shots, p16, cta)
+npx playwright test -c playwright.capture.config.ts tests/e2e/capture.p16.ts  # Phase 16 six-viewport set
+npx playwright test -c playwright.capture.config.ts tests/e2e/capture.cta.ts  # header, closing and footer states
+# screenshots go to scratch/ (gitignored)
+npm run build; node tools/record.mjs desktop             # .webm recording to scratch/recording/ (gitignored)
+```
 
 Playwright needs a Chromium build. If browsers are already installed for `frontend/`, they are reused; otherwise run `npx playwright install chromium`.
 
@@ -31,9 +34,14 @@ Playwright needs a Chromium build. If browsers are already installed for `fronte
 | Variable | Default | Purpose |
 |---|---|---|
 | `VITE_APP_URL` | `http://localhost:5173` | Target of every "Launch GitKin" link. Must be an http(s) URL, otherwise the default is used. |
+| `VITE_APP_HOSTED` | unset | Set to `true` when Launch points at a hosted app. Hides the note that Launch opens a locally running GitKin. |
 | `VITE_BASE` | `./` | Build base path. The relative default works at a domain root and on subpaths. |
 
-Copy `.env.example` to `.env` to set them. Both are build-time values and contain no secrets.
+`VITE_APP_HOSTED=true` is the only switch for the "Launch opens a local GitKin" note; leave it unset for the local-install default.
+
+**Stage visibility contract.** The particle Stage is visible only while a narrative chapter is on screen. The pure `stageVisibility(scrollY, viewport, boxes)` in `src/scenes/stageVisibility.ts` decides it, and the driver calls it on scroll, refresh, resize, load, hashchange and pageshow. Past the narrative the Stage is hidden and its render loop is paused; it resumes on return, with reduced motion too.
+
+Copy `.env.example` to `.env` to set them. All are build-time values and contain no secrets.
 
 ## Deploy
 

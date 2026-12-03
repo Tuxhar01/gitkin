@@ -20,7 +20,7 @@ test.describe("JavaScript disabled", () => {
   test("all chapter headings are visible", async ({ page }) => {
     await page.goto("/");
     for (const name of CHAPTERS) await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Data disclosure" })).toBeVisible();
+    await expect(page.locator(".privacy summary")).toBeVisible();
     await expect(page.locator('a[data-app-link]').first()).toHaveAttribute("href", "http://localhost:5173");
   });
 });

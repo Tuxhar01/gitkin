@@ -29,17 +29,7 @@ export function progressDriver(c: SceneCtx): () => void {
     stops = buildStops({ viewport: c.win.innerHeight, chapters, dim: levels.chapters, heroDim: levels.hero, orbitPeak });
   };
 
-  const lastSection = sections[sections.length - 1] as HTMLElement;
-  /** Fade the fixed field out once Chapter 05 scrolls away, so it never sits under later sections. */
-  const fadeAfterScenes = (): void => {
-    if (!stage || c.fixedProgress) return;
-    const vh = c.win.innerHeight;
-    const o = Math.min(1, Math.max(0, (lastSection.getBoundingClientRect().bottom - vh * 0.3) / (vh * 0.6)));
-    stage.style.opacity = o >= 1 ? "" : o.toFixed(3);
-  };
-
   const apply = (): void => {
-    fadeAfterScenes();
     if (!stops.length) return;
     const m = mapScroll(c.win.scrollY, stops);
     if (stage) stage.dataset.progress = m.p.toFixed(4);
@@ -49,9 +39,15 @@ export function progressDriver(c: SceneCtx): () => void {
     c.field.setOrbit(m.orbit);
   };
 
+  /**
+   * Stage visibility is not decided here. The GSAP-free binder (stage.ts) recomputes it from the
+   * scroll position on scroll, resize, load, hashchange and pageshow. The driver only asks for a
+   * recompute after a ScrollTrigger refresh, when pin spacers have moved the section boxes.
+   */
   const onRefresh = (): void => {
     measure();
     apply();
+    c.syncStage?.();
   };
   c.ST.addEventListener("refresh", onRefresh);
   const trigger = c.ST.create({
@@ -64,6 +60,7 @@ export function progressDriver(c: SceneCtx): () => void {
   });
   measure();
   apply();
+  c.syncStage?.();
   return () => {
     c.ST.removeEventListener("refresh", onRefresh);
     trigger.kill();

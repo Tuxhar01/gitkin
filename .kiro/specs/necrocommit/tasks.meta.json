@@ -2094,6 +2094,78 @@
         "executionId": "cc6a57ff-b39b-4e63-ae9b-66ed142c2633",
         "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
         "timestamp": 1796285485524
+      },
+      {
+        "executionId": "cc6a57ff-b39b-4e63-ae9b-66ed142c2633",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796285765807
+      }
+    ],
+    "94. Particle-stage visibility contract, render pause and lifecycle regressions": [
+      {
+        "executionId": "e8ec7dde-9405-40a1-bae5-a5800cdb3334",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796287012916
+      },
+      {
+        "executionId": "e8ec7dde-9405-40a1-bae5-a5800cdb3334",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796288254905
+      }
+    ],
+    "95. Meet Kin showcase readability, step pacing, frame alignment and screenshot visibility": [
+      {
+        "executionId": "e8ec7dde-9405-40a1-bae5-a5800cdb3334",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796288263573
+      },
+      {
+        "executionId": "e8ec7dde-9405-40a1-bae5-a5800cdb3334",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796290247144
+      }
+    ],
+    "96. Evidence connector routing, mobile card gap and anchor navigation": [
+      {
+        "executionId": "e8ec7dde-9405-40a1-bae5-a5800cdb3334",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796290256181
+      },
+      {
+        "executionId": "e8ec7dde-9405-40a1-bae5-a5800cdb3334",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796292165026
+      }
+    ],
+    "97. CTA hierarchy, header and footer restructure, and claim-accuracy copy audit": [
+      {
+        "executionId": "e8ec7dde-9405-40a1-bae5-a5800cdb3334",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796292174022
+      },
+      {
+        "executionId": "e8ec7dde-9405-40a1-bae5-a5800cdb3334",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796293637230
+      }
+    ],
+    "98. Visual finishing pass across six viewports with screenshots and axe": [
+      {
+        "executionId": "e8ec7dde-9405-40a1-bae5-a5800cdb3334",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796293644886
+      },
+      {
+        "executionId": "e8ec7dde-9405-40a1-bae5-a5800cdb3334",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796295887406
+      }
+    ],
+    "99. Final regression, recording, docs, integrity check and local commit": [
+      {
+        "executionId": "e8ec7dde-9405-40a1-bae5-a5800cdb3334",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796295896924
       }
     ]
   }

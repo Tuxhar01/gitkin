@@ -122,6 +122,39 @@ describe("particle field fallback chain", () => {
   });
 });
 
+describe("particle field setActive", () => {
+  it("pauses the loop, holds state while paused, then resumes at the current progress", async () => {
+    const gl = fakeRenderer("webgl");
+    const loaders: Loaders = { webgl: async () => () => gl, canvas2d: async () => (() => fakeRenderer("canvas2d")) as RendererFactory };
+    const field = await createParticleField({ stage, signals: DESKTOP, loaders });
+    gl.calls.length = 0;
+
+    field.setActive(false);
+    expect(gl.calls).toEqual(["pause"]);
+    field.setActive(false);
+    field.setProgress(0.8);
+    field.setDim(0.5);
+    expect(gl.calls).toEqual(["pause"]); // nothing drawn or forwarded while inactive
+
+    gl.calls.length = 0;
+    field.setActive(true);
+    expect(gl.calls).toEqual(["dim", "progress:0.8", "start"]);
+    field.setActive(true);
+    expect(gl.calls.filter((c) => c === "start").length).toBe(1);
+  });
+
+  it("leaves reduced motion alone: no loop is started on resume", async () => {
+    const c2d = fakeRenderer("canvas2d");
+    const loaders: Loaders = { webgl: async () => (() => fakeRenderer("webgl")) as RendererFactory, canvas2d: async () => () => c2d };
+    const field = await createParticleField({ stage, signals: { ...DESKTOP, reducedMotion: true }, loaders });
+    field.setActive(false);
+    field.setActive(true);
+    expect(c2d.calls).not.toContain("start");
+    expect(c2d.calls).not.toContain("pause");
+  });
+
+});
+
 // Feature: necrocommit, Property 55: Reduced motion disables all scrubbed motion
 // Validates: Requirements 87.4, 92.5
 describe("particle field with reduced motion", () => {

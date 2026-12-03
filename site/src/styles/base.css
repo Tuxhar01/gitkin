@@ -39,7 +39,7 @@ main, .site-header, .site-footer { position: relative; z-index: 1; }
 /* Navigation */
 .site-header {
   position: sticky; top: 0; z-index: 50; height: var(--nav-height);
-  background: rgba(13, 11, 20, 0.88); border-bottom: 1px solid var(--border);
+  background: rgba(13, 11, 20, 0.97); border-bottom: 1px solid var(--border);
 }
 .nav {
   max-width: var(--max-width); height: 100%; margin: 0 auto; padding: 0 var(--gutter);
@@ -62,8 +62,12 @@ main, .site-header, .site-footer { position: relative; z-index: 1; }
 .btn-primary:hover { background: var(--pearl); color: var(--obsidian); }
 .btn-ghost { border-color: var(--border-strong); color: var(--pearl); }
 .btn-ghost:hover { border-color: var(--lavender); color: var(--pearl); }
-.link-github { color: var(--muted); text-decoration: none; font-size: var(--fs-small); }
+.link-github { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; color: var(--muted); text-decoration: none; }
 .link-github:hover { color: var(--pearl); }
+.nav-gh-item { display: none; }
+.launch-note { margin-top: var(--space-4); color: var(--muted); font-size: var(--fs-small); max-width: 60ch; }
+.launch-note code { font-family: var(--font-mono); color: var(--pearl); }
+.launch-note[hidden] { display: none; }
 
 /* Type */
 .display { font-family: var(--font-display); font-weight: 400; font-size: var(--fs-display); line-height: var(--lh-tight); letter-spacing: -0.03em; }
@@ -80,9 +84,14 @@ main, .site-header, .site-footer { position: relative; z-index: 1; }
 .prose { max-width: var(--measure); }
 em.accent { font-style: normal; color: var(--lavender); }
 
+/* Anchor targets clear the sticky header. */
+section[id], main[id], .site-footer { scroll-margin-top: calc(var(--header-h) + 16px); }
+
 /* Layout */
 .wrap { max-width: var(--max-width); margin: 0 auto; padding: 0 var(--gutter); }
 .chapter { padding: clamp(4.5rem, 8vw, 7.5rem) 0; }
+/* Post-narrative sections: a little less air above and below, same rhythm. */
+.how, .features, .proof, .kiro { padding: clamp(3.5rem, 6vw, 5.5rem) 0; }
 .chapter-head { display: grid; gap: var(--space-4); margin-bottom: var(--space-7); }
 .chapter-num { font-family: var(--font-mono); font-size: var(--fs-eyebrow); letter-spacing: 0.14em; color: var(--lavender); }
 .chapter-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--space-8); align-items: start; }
@@ -123,16 +132,24 @@ html.js .reveal-word { color: var(--dim); }
 .triad dd { color: var(--muted); margin-top: var(--space-2); font-size: var(--fs-small); }
 
 
-/* Footer */
-.site-footer { border-top: 1px solid var(--border); padding: var(--space-8) 0 var(--space-7); background: var(--obsidian); }
-.footer-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--space-8); }
-.footer-grid h2 { font-family: var(--font-mono); font-size: var(--fs-eyebrow); letter-spacing: 0.14em; text-transform: uppercase; color: var(--lavender); margin-bottom: var(--space-4); }
-.footer-grid ul { display: grid; gap: var(--space-3); color: var(--muted); font-size: var(--fs-small); }
-.footer-tag { margin-top: var(--space-4); color: var(--muted); font-size: var(--fs-small); }
-.footer-grid .footer-links { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin-top: var(--space-5); }
-.footer-links a { display: inline-flex; align-items: center; min-height: 44px; }
-.footer-meta { margin-top: var(--space-5); color: var(--muted); font-size: var(--fs-small); }
-
+/* Footer: compact. Brand and tagline, a resources column, then the Data & Privacy details. */
+.site-footer { border-top: 1px solid var(--border); padding: var(--space-6) 0 var(--space-5); background: var(--obsidian); }
+.footer-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-6); align-items: start; }
+.footer-grid h2 { font-family: var(--font-mono); font-size: var(--fs-eyebrow); letter-spacing: 0.14em; text-transform: uppercase; color: var(--lavender); margin-bottom: var(--space-2); }
+.footer-tag { margin-top: var(--space-3); color: var(--muted); font-size: var(--fs-small); }
+.footer-nav { justify-self: end; min-width: 12rem; }
+.footer-links { display: grid; gap: 0; font-size: var(--fs-small); }
+.footer-links a { display: inline-flex; align-items: center; min-height: 36px; color: var(--muted); text-decoration: none; }
+.footer-links a:hover { color: var(--pearl); text-decoration: underline; }
+.footer-privacy { margin-top: var(--space-4); border-top: 1px solid var(--border); padding-top: var(--space-3); }
+.privacy summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-family: var(--font-mono); font-size: var(--fs-eyebrow); letter-spacing: 0.14em; text-transform: uppercase; color: var(--lavender); list-style: none; }
+.privacy summary::-webkit-details-marker { display: none; }
+.privacy summary::after { content: "+"; margin-left: var(--space-3); font-size: 1.1rem; line-height: 1; }
+.privacy[open] summary::after { content: "\2212"; }
+.privacy-list { display: grid; gap: var(--space-3); max-width: 78ch; padding: var(--space-2) 0 var(--space-3); color: var(--muted); font-size: var(--fs-small); line-height: 1.55; }
+.privacy-list strong { color: var(--pearl); font-weight: 600; }
+.privacy-list code { font-family: var(--font-mono); color: var(--pearl); }
+.footer-meta { margin-top: var(--space-2); color: var(--muted); font-size: var(--fs-small); }
 @media (max-width: 900px) {
   .nav { gap: var(--space-3); }
   .nav-links { display: none; }
@@ -144,11 +161,14 @@ html.js .reveal-word { color: var(--dim); }
     background: var(--obsidian); border-bottom: 1px solid var(--border);
   }
   html.js .site-header.menu-open .nav-links a { display: flex; align-items: center; min-height: 52px; font-size: 1.0625rem; border-bottom: 1px solid var(--border); }
-  .chapter-grid, .footer-grid { grid-template-columns: 1fr; gap: var(--space-6); }
+  .chapter-grid { grid-template-columns: 1fr; gap: var(--space-6); }
+  .footer-grid { grid-template-columns: 1fr; gap: var(--space-4); }
+  .footer-nav { justify-self: start; }
   .triad { grid-template-columns: 1fr; }
 }
 @media (max-width: 520px) {
   .link-github { display: none; }
+  html.js .site-header.menu-open .nav-gh-item { display: block; }
   .cta-row .btn { flex: 1 1 100%; }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -1,5 +1,7 @@
 export interface ParticleRenderer {
   readonly kind: "webgl" | "canvas2d";
+  /** True while the rAF loop is scheduled (read-only; for the controller and tests). */
+  readonly running?: boolean;
   /** Global scroll progress 0..1 across the chapter keyframes. */
   setProgress(p: number): void;
   /** Pointer in normalised device coordinates: x right, y up, both -1..1. */

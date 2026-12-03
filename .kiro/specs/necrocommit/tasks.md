@@ -923,13 +923,46 @@ Build NecroCommit incrementally: scaffold → config → ingestion → audio →
   - Inspect the screenshots and video, run refinement passes on layout, typography, contrast and motion, and write an honest design self-review without inflated scores.
   - _Requirements: 86.7, 87.5, 92.1, 92.2, 92.3, 92.4, 92.5, 92.6, 92.7, 92.8, 92.9, 92.10, 92.11, 92.12, 92.13, 93.2, 93.3, 93.4, 93.5_
 
-- [-] 93. Final regression, documentation and local commit
+- [x] 93. Final regression, documentation and local commit
   - Depends on task 92.
   - Run the full `site/` Vitest and Playwright suites and `vite build`, and report the counts and bundle sizes as single-run results.
   - Confirm with `git diff` against `1b17245` that nothing under `frontend/`, `backend/` or `backend/chroma_data/` changed, then run the frontend `npm test` and `npm run build` once and confirm 362 tests in 36 files and a passing build.
   - Finish `site/DEPLOY.md`, the root README "Marketing site" section and the license record; confirm no secret is committed and `backend/.env` stays untracked. Create one local git commit with no push.
   - _Requirements: 85.2, 85.3, 85.10, 85.11, 93.6, 93.7_
+## Phase 16: Marketing site defect correction (targeted, site/ only)
+
+- [x] 94. Particle-stage visibility contract, render pause and lifecycle regressions
+  - Depends on task 93. Edit only `site/`. Add `site/src/scenes/stageVisibility.ts` with the pure `stageVisibility(scrollY, viewport, boxes)`, and replace the callback-held opacity in `fadeAfterScenes()` in `site/src/scenes/driver.ts` with a `syncStage()` called on scroll, refresh, resize, load, hashchange and `pageshow`. Call `field.setActive(false)` while hidden and resume on return. Keep reduced-motion, static and no-JS fallbacks intact.
+  - Add Vitest tests (including properties 58 and 59) and Playwright regressions: fast scroll to the footer, `window.scrollTo` beyond the end, anchors to `#how`, `#features` and `#engineering`, reload at `#features`, reverse scroll into Chapter 05 and Chapter 04, and resize in a post-narrative section. Assert opacity 0 or `visibility: hidden` and a paused render loop after the narrative, and correct Formation progress inside it, for WebGL and Canvas2D.
+  - _Requirements: 94.1, 94.2, 94.3, 94.4, 94.5, 94.6, 94.7, 94.8, 94.9, 99.1, 99.2, 99.3_
+
+- [x] 95. Meet Kin showcase readability, step pacing, frame alignment and screenshot visibility
+  - Depends on task 94. Apply masks only during transitions, give each step a stable rest state and enough scroll distance, align the particle frame with the screenshot, and enlarge screenshots with the aspect ratio kept, no important cropping and fewer dark overlays.
+  - Add a Playwright test asserting each step heading box lies inside its clip container at rest.
+  - _Requirements: 95.1, 95.2, 95.3, 95.4, 95.5, 99.4_
+
+- [x] 96. Evidence connector routing, mobile card gap and anchor navigation
+  - Depends on task 95. Route the connector from the quote-highlight boundary or card edge through negative space to the target node, recomputed on resize and refresh, and reduce the mobile card gap. Set `scroll-margin-top` from the measured header height, add pin-start-aware anchor and fragment-load landing with native scrolling, and check the mobile menu.
+  - Add Playwright tests: connector path box does not intersect claim text rects, and each anchor target heading top is at or below the header height, including a reload at a fragment.
+  - _Requirements: 96.1, 96.2, 96.3, 96.4, 96.5, 96.6, 96.7, 99.4_
+
+- [x] 97. CTA hierarchy, header and footer restructure, and claim-accuracy copy audit
+  - Depends on task 96. Restructure the header, hero, closing and footer per Requirement 97, add the Data & Privacy `<details>` with every disclosure, remove duplicate secondary CTAs, and state the local-install and own-free-keys requirement. Correct the judge-session, 22/22, single-sample, absolute-claim, "now" and test-count wording, checking figures against `backend/tests/eval/results/phase11_judge_sessions*.md` and `phase11_sustained_chain.md`.
+  - Add Playwright copy and link checks for these requirements.
+  - _Requirements: 97.1, 97.2, 97.3, 97.4, 97.5, 97.6, 97.7, 97.8, 97.9, 97.10, 97.11_
+
+- [x] 98. Visual finishing pass across six viewports with screenshots and axe
+  - Depends on task 97. Tone down particle clusters that hurt readability, tighten pinned distances, empty space, spacing and type hierarchy, with no new effects. Capture and visually inspect screenshots at 1920x1080, 1536x864, 1440x900, 1280x720, 768x1024 and 390x844 for every section, every showcase step and the Chapter 05 exit, with zoom checks where practical. Report the software-rendering limitation. Run axe, including intermediate states.
+  - _Requirements: 98.1, 98.2, 98.3, 99.5, 99.6, 99.7_
+
+- [-] 99. Final regression, recording, docs, integrity check and local commit
+  - Depends on task 98. Run the `site/` Vitest and Playwright suites and `vite build`, record one desktop video, and update `site/` docs and the README Marketing site section. Confirm `frontend/` and `backend/` are unchanged against `1b17245`, no secret is committed, and create one local git commit with no push. Report counts as single-run results.
+  - _Requirements: 99.7, 99.8_
+
 ## Notes
+
+- Phase 16 tasks 94-99 are appended after task 93; tasks 1-93 are unchanged. No Phase 16 task has sub-tasks and none is optional. Tasks 94-99 are sequential. The scope is `site/`, docs and spec only; `frontend/` and `backend/` are frozen.
+
 
 - Phase 15 tasks 88-93 are appended after task 87; tasks 1-87 are unchanged. No Phase 15 task has sub-tasks and none is optional. Tasks 88-93 are sequential because each builds on the previous one. The scope is the new `site/` package only; `frontend/` and `backend/` are frozen.
 
@@ -1052,7 +1085,13 @@ Build NecroCommit incrementally: scaffold → config → ingestion → audio →
     { "id": 85, "tasks": ["90"] },
     { "id": 86, "tasks": ["91"] },
     { "id": 87, "tasks": ["92"] },
-    { "id": 88, "tasks": ["93"] }
+    { "id": 88, "tasks": ["93"] },
+    { "id": 89, "tasks": ["94"] },
+    { "id": 90, "tasks": ["95"] },
+    { "id": 91, "tasks": ["96"] },
+    { "id": 92, "tasks": ["97"] },
+    { "id": 93, "tasks": ["98"] },
+    { "id": 94, "tasks": ["99"] }
   ]
 }
 ```

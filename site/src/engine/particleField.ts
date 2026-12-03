@@ -15,6 +15,13 @@ export interface ParticleField {
   setDim(v: number): void;
   /** Scroll-driven yaw of the whole formation, in radians. */
   setOrbit(rad: number): void;
+  /**
+   * Pause (false) or resume (true) the render loop, e.g. while the Stage is hidden. Values set
+   * while paused are kept and applied on resume. Combined with the tab and viewport pauses by AND.
+   */
+  setActive(active: boolean): void;
+  /** True while the rAF loop is scheduled. Read-only, for tests and debugging. */
+  readonly rendering: boolean;
   destroy(): void;
 }
 
@@ -65,6 +72,7 @@ export async function createParticleField(options: FieldOptions): Promise<Partic
   let dim = 0;
   let orbit = 0;
   let destroyed = false;
+  let active = true;
   let canvasUsed = false;
   let activeCanvas: HTMLCanvasElement | null = null;
 
@@ -124,8 +132,8 @@ export async function createParticleField(options: FieldOptions): Promise<Partic
       r.setDim(dim);
       r.setOrbit?.(orbit);
       r.setProgress(progress);
-      if (loop) r.start();
-      else r.renderOnce();
+      if (!loop) r.renderOnce();
+      else if (active) r.start();
       renderer = r;
       mode = loop ? step : "static";
       root.classList.add("engine-ready");
@@ -169,15 +177,34 @@ export async function createParticleField(options: FieldOptions): Promise<Partic
     setProgress(p) {
       progress = Math.min(1, Math.max(0, Number.isFinite(p) ? p : 0));
       // Reduced motion draws one frame and never scrubs.
-      if (loop) renderer?.setProgress(progress);
+      if (loop && active) renderer?.setProgress(progress);
     },
     setDim(v) {
       dim = Math.min(1, Math.max(0, Number.isFinite(v) ? v : 0));
-      if (loop) renderer?.setDim(dim);
+      if (loop && active) renderer?.setDim(dim);
     },
     setOrbit(rad) {
       orbit = Number.isFinite(rad) ? rad : 0;
-      if (loop) renderer?.setOrbit?.(orbit);
+      if (loop && active) renderer?.setOrbit?.(orbit);
+    },
+    get rendering() {
+      return !!renderer?.running;
+    },
+    setActive(next) {
+      if (next === active) return;
+      active = next;
+      const r = renderer;
+      // Reduced motion (single frame) and the SVG fallback have no loop to pause.
+      if (!r || !loop || destroyed) return;
+      if (!active) {
+        r.pause();
+        return;
+      }
+      // Resume: bring the renderer to the current state first, then restart the loop.
+      r.setDim(dim);
+      r.setOrbit?.(orbit);
+      r.setProgress(progress);
+      r.start();
     },
     destroy() {
       destroyed = true;

@@ -159,6 +159,9 @@ export function createCanvasRenderer(opts: RendererOptions): ParticleRenderer {
 
   return {
     kind: "canvas2d",
+    get running() {
+      return loop.running;
+    },
     setProgress(p) {
       target = clamp01(p);
       if (!loop.running) {
