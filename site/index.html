@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GitKin: The Living Memory of Code</title>
+    <meta name="description" content="GitKin lets you question a Git repository's history by voice or text. Every answer cites real commits, and the server verifies the quotes. Your codebase. Your companion." />
+    <meta name="theme-color" content="#0D0B14" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.svg" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="GitKin" />
+    <meta property="og:title" content="GitKin: The Living Memory of Code" />
+    <meta property="og:description" content="Question a Git repository's history by voice or text. Answers cite real commits, verified by the server. Your codebase. Your companion." />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="GitKin: The Living Memory of Code" />
+    <meta name="twitter:description" content="Question a Git repository's history by voice or text. Answers cite real commits, verified by the server." />
+    <script>
+      document.documentElement.classList.add("js");
+    </script>
+    <link rel="stylesheet" href="/src/styles/base.css" />
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <div class="stage" aria-hidden="true" id="stage">
+      <canvas id="particle-canvas"></canvas>
+      <svg class="stage-fallback" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" focusable="false"><g fill="#A18AE2" fill-opacity="0.28"><circle cx="509.9" cy="431.9" r="1"/><circle cx="1138.1" cy="288.3" r="0.9"/><circle cx="735" cy="258.6" r="1"/><circle cx="577.5" cy="354.6" r="1"/><circle cx="621.2" cy="460.1" r="1"/><circle cx="1257" cy="467.4" r="1"/><circle cx="1073.8" cy="536.9" r="1"/><circle cx="1037" cy="481" r="1"/><circle cx="643.4" cy="249" r="1"/><circle cx="844.9" cy="391.5" r="0.9"/><circle cx="806.9" cy="615.1" r="1"/><circle cx="541.3" cy="226.6" r="1"/><circle cx="758" cy="341.9" r="1"/><circle cx="533.9" cy="484.8" r="1.1"/><circle cx="327.4" cy="336.7" r="1.1"/><circle cx="934.1" cy="500.4" r="0.9"/><circle cx="730.3" cy="622.8" r="1"/><circle cx="844.4" cy="323" r="1"/><circle cx="787.8" cy="388.8" r="1"/><circle cx="587.8" cy="289.4" r="1"/><circle cx="1093.9" cy="535" r="1"/><circle cx="1089.2" cy="345.4" r="0.9"/><circle cx="1073.2" cy="401.4" r="1"/><circle cx="581.7" cy="230.2" r="1"/><circle cx="1136.3" cy="262.5" r="1.1"/><circle cx="544.6" cy="407.5" r="0.9"/><circle cx="650.5" cy="245.6" r="1"/><circle cx="630.8" cy="371.4" r="1"/><circle cx="770.7" cy="376.9" r="0.9"/><circle cx="1048.1" cy="456.3" r="1"/><circle cx="561.2" cy="279.5" r="1.1"/><circle cx="1196.9" cy="421.2" r="1.1"/><circle cx="964.7" cy="496" r="0.9"/><circle cx="886.2" cy="407.4" r="0.9"/><circle cx="783.7" cy="474.9" r="0.9"/><circle cx="1298.6" cy="573.4" r="1.1"/><circle cx="836.3" cy="235.4" r="1"/><circle cx="887.4" cy="352.2" r="1"/><circle cx="834.4" cy="271.9" r="1"/><circle cx="541.7" cy="532.2" r="1.1"/><circle cx="1276.9" cy="323.1" r="1.1"/><circle cx="511.5" cy="550.5" r="1.1"/><circle cx="889.9" cy="414.7" r="1"/><circle cx="301.5" cy="619.5" r="1"/><circle cx="426.3" cy="315.4" r="1"/><circle cx="778.8" cy="442.2" r="1"/><circle cx="927.1" cy="346.1" r="1"/><circle cx="1094.7" cy="375.7" r="1"/><circle cx="533.9" cy="274" r="1.1"/><circle cx="576.8" cy="334.7" r="1.1"/><circle cx="382.4" cy="571.1" r="0.9"/><circle cx="584.3" cy="278.8" r="1"/><circle cx="750.8" cy="448.3" r="1"/><circle cx="889.1" cy="376.7" r="1"/><circle cx="815.8" cy="413" r="0.9"/><circle cx="603.3" cy="174.7" r="1"/><circle cx="903.6" cy="552.7" r="1"/><circle cx="944.3" cy="340" r="1"/><circle cx="1221.1" cy="254.2" r="1"/><circle cx="700.3" cy="479.4" r="1"/><circle cx="838.5" cy="581" r="1"/><circle cx="823.2" cy="212.8" r="1"/><circle cx="307.4" cy="361.8" r="1"/><circle cx="1220.5" cy="518.5" r="1"/><circle cx="946.9" cy="569.8" r="1"/><circle cx="996.8" cy="497.1" r="0.9"/><circle cx="615.8" cy="473" r="0.9"/><circle cx="636.6" cy="522.8" r="0.9"/><circle cx="785" cy="568.6" r="1"/><circle cx="816.1" cy="586.6" r="1.1"/><circle cx="712" cy="232" r="1.1"/><circle cx="753.8" cy="413.9" r="1"/><circle cx="771.5" cy="399.2" r="1"/><circle cx="626.9" cy="354.1" r="1"/><circle cx="885.5" cy="320" r="1"/><circle cx="1023.8" cy="437" r="1"/><circle cx="639.3" cy="383.4" r="0.9"/><circle cx="960.7" cy="364.6" r="1"/><circle cx="1088.8" cy="237.9" r="1"/><circle cx="449.4" cy="224.6" r="1"/><circle cx="711.1" cy="315.3" r="1"/><circle cx="926.7" cy="392.3" r="0.9"/><circle cx="317.5" cy="332.4" r="1"/><circle cx="1009.5" cy="573.1" r="0.9"/><circle cx="1023.8" cy="393.3" r="1.1"/><circle cx="757.8" cy="572.9" r="1"/><circle cx="925.5" cy="631.9" r="1"/><circle cx="981.8" cy="188.1" r="1"/><circle cx="987.2" cy="370.8" r="1"/><circle cx="958.2" cy="157.4" r="1"/><circle cx="923.5" cy="461.6" r="0.9"/><circle cx="959.3" cy="135.4" r="1"/><circle cx="1251.1" cy="603.1" r="1"/><circle cx="555.6" cy="289.9" r="1"/><circle cx="1100.7" cy="433.4" r="1"/><circle cx="994.7" cy="583.9" r="1"/><circle cx="274.4" cy="431.6" r="1.1"/><circle cx="823.9" cy="435.2" r="1.1"/><circle cx="908" cy="498.2" r="1.1"/><circle cx="1072.6" cy="406.9" r="0.9"/><circle cx="806.2" cy="345.5" r="1"/><circle cx="429.8" cy="557.4" r="1.1"/><circle cx="728.3" cy="246.7" r="1.1"/><circle cx="445.1" cy="560" r="0.9"/><circle cx="319.3" cy="334.3" r="1"/><circle cx="889.5" cy="532.3" r="1"/><circle cx="678.7" cy="449" r="1"/><circle cx="306.1" cy="325" r="1"/><circle cx="1102" cy="394.1" r="1"/><circle cx="912.9" cy="412.8" r="1"/><circle cx="865.1" cy="536.2" r="1"/><circle cx="738.1" cy="591.9" r="1.1"/><circle cx="820" cy="630" r="1.1"/><circle cx="853.9" cy="507.7" r="1.1"/><circle cx="643.9" cy="396.3" r="0.9"/><circle cx="1202.9" cy="588.5" r="1"/><circle cx="835.4" cy="198.2" r="1"/><circle cx="1069.3" cy="266.6" r="1.1"/><circle cx="1007.8" cy="475.9" r="1"/><circle cx="1008.1" cy="486.6" r="1"/><circle cx="586.9" cy="490.2" r="1"/><circle cx="760.4" cy="411.9" r="1"/><circle cx="1008.2" cy="336.1" r="0.9"/><circle cx="855.1" cy="411.9" r="0.9"/><circle cx="611.1" cy="343.5" r="0.9"/><circle cx="600" cy="501.9" r="1.1"/><circle cx="285.4" cy="236.7" r="1"/><circle cx="339.7" cy="214.7" r="0.9"/><circle cx="697.5" cy="477.2" r="0.9"/><circle cx="976.7" cy="349.9" r="1"/><circle cx="348.2" cy="655.5" r="1"/><circle cx="843.6" cy="413.6" r="0.9"/><circle cx="418.5" cy="440.4" r="1.1"/><circle cx="766.8" cy="487" r="1"/><circle cx="856.9" cy="360.8" r="1"/><circle cx="656.6" cy="516.4" r="0.9"/><circle cx="592.9" cy="405.2" r="1.1"/><circle cx="408.8" cy="395" r="0.9"/><circle cx="657.9" cy="294.6" r="0.9"/><circle cx="854.3" cy="467.3" r="1"/><circle cx="351.8" cy="379.2" r="1"/><circle cx="988.2" cy="279.9" r="1.1"/><circle cx="841" cy="315.1" r="1"/><circle cx="352.1" cy="323.5" r="1"/><circle cx="1219.9" cy="352.8" r="1"/><circle cx="286.8" cy="577.8" r="1"/><circle cx="915.6" cy="379.6" r="1"/><circle cx="760.9" cy="398.1" r="1"/><circle cx="850.5" cy="336.2" r="1.1"/><circle cx="1007.2" cy="226.5" r="1"/><circle cx="500.8" cy="562.1" r="1"/><circle cx="855.4" cy="520.8" r="1"/><circle cx="731.5" cy="279.1" r="1"/><circle cx="642.9" cy="403.6" r="1"/><circle cx="1052.8" cy="561" r="1"/><circle cx="719.9" cy="430.2" r="1"/><circle cx="520.9" cy="395.1" r="1"/><circle cx="1003.1" cy="243.2" r="1"/><circle cx="614.1" cy="437.4" r="1"/><circle cx="707.6" cy="536.2" r="1.1"/><circle cx="893.8" cy="558" r="1"/><circle cx="635.3" cy="252.1" r="1"/><circle cx="932.7" cy="418.3" r="1"/><circle cx="766.6" cy="469.8" r="1"/><circle cx="808.3" cy="424.5" r="1"/><circle cx="763" cy="398.8" r="1"/><circle cx="1188.5" cy="297.6" r="1"/><circle cx="892.1" cy="425.8" r="1"/><circle cx="484" cy="364.2" r="1"/><circle cx="875.3" cy="306.2" r="1"/><circle cx="776.4" cy="174" r="1"/><circle cx="608.4" cy="286.5" r="1.1"/><circle cx="862.3" cy="455.9" r="1"/><circle cx="951.1" cy="445.7" r="1.1"/><circle cx="911.8" cy="257.8" r="1"/><circle cx="756.9" cy="206.3" r="1"/><circle cx="893.4" cy="504.6" r="1"/><circle cx="1260.8" cy="242.2" r="1.1"/><circle cx="558.3" cy="172.1" r="1"/><circle cx="940.9" cy="360.9" r="1"/><circle cx="968.4" cy="448.2" r="1"/><circle cx="402.1" cy="511.7" r="1"/><circle cx="1014.2" cy="228.7" r="1"/><circle cx="487.1" cy="313.8" r="1"/><circle cx="1029" cy="528.9" r="1"/><circle cx="546.1" cy="363.4" r="1.1"/><circle cx="529.1" cy="522.2" r="1.1"/><circle cx="982" cy="295.1" r="0.9"/><circle cx="773.2" cy="385.5" r="1"/><circle cx="974.4" cy="481.3" r="1"/><circle cx="577.4" cy="579.4" r="1.1"/><circle cx="730.3" cy="603.4" r="1"/><circle cx="898.7" cy="363" r="1"/><circle cx="578.5" cy="168.4" r="1.1"/><circle cx="959" cy="410.4" r="1"/><circle cx="779.7" cy="450.3" r="1"/><circle cx="720.7" cy="600.5" r="1"/><circle cx="979.8" cy="512.5" r="1"/></g><g fill="#A18AE2" fill-opacity="0.6"><circle cx="964.7" cy="483.2" r="1.3"/><circle cx="1037" cy="406.3" r="1.3"/><circle cx="673" cy="243.3" r="1.4"/><circle cx="914.4" cy="251.6" r="1.3"/><circle cx="507" cy="304" r="1.4"/><circle cx="604.9" cy="372.9" r="1.3"/><circle cx="741.4" cy="123.3" r="1.4"/><circle cx="747.4" cy="132.4" r="1.4"/><circle cx="1076.3" cy="406.9" r="1.2"/><circle cx="862.4" cy="388.7" r="1.3"/><circle cx="974.1" cy="403.5" r="1.3"/><circle cx="1004.5" cy="539.3" r="1.3"/><circle cx="935.3" cy="233" r="1.3"/><circle cx="955.4" cy="399.6" r="1.3"/><circle cx="670.7" cy="229.7" r="1.4"/><circle cx="637.7" cy="270.8" r="1.4"/><circle cx="1000" cy="526.9" r="1.3"/><circle cx="589" cy="299.6" r="1.4"/><circle cx="760.3" cy="524.9" r="1.3"/><circle cx="486.6" cy="311.2" r="1.4"/><circle cx="934.7" cy="234" r="1.3"/><circle cx="698.6" cy="479.8" r="1.3"/><circle cx="609.6" cy="178.5" r="1.4"/><circle cx="601.2" cy="353.3" r="1.3"/><circle cx="898.5" cy="392.1" r="1.3"/><circle cx="1012.1" cy="408" r="1.3"/><circle cx="857.1" cy="518.3" r="1.3"/><circle cx="1071" cy="279.9" r="1.2"/><circle cx="427.9" cy="301.5" r="1.4"/><circle cx="986.6" cy="237.1" r="1.2"/><circle cx="517.8" cy="172.8" r="1.4"/><circle cx="805.8" cy="370.8" r="1.3"/><circle cx="935.5" cy="454.2" r="1.3"/><circle cx="682.3" cy="246.1" r="1.4"/><circle cx="740" cy="339.9" r="1.3"/><circle cx="915.5" cy="416.5" r="1.3"/><circle cx="993.8" cy="558.1" r="1.3"/><circle cx="621.4" cy="398.4" r="1.3"/><circle cx="934.6" cy="235" r="1.3"/><circle cx="994.8" cy="408.7" r="1.3"/><circle cx="614.6" cy="306.9" r="1.4"/><circle cx="462.3" cy="237.7" r="1.4"/><circle cx="1022.9" cy="410" r="1.3"/><circle cx="882.2" cy="391.2" r="1.3"/><circle cx="712.4" cy="502.7" r="1.3"/><circle cx="510.1" cy="307.9" r="1.4"/><circle cx="996.3" cy="407.1" r="1.3"/><circle cx="333.2" cy="384" r="1.4"/><circle cx="792.6" cy="529.7" r="1.3"/><circle cx="836.6" cy="375.4" r="1.3"/><circle cx="992.1" cy="567.7" r="1.3"/><circle cx="689.1" cy="241.5" r="1.4"/><circle cx="794.8" cy="357.9" r="1.3"/><circle cx="734.7" cy="169.4" r="1.4"/><circle cx="429.2" cy="326.4" r="1.4"/><circle cx="1094.4" cy="401.2" r="1.2"/><circle cx="1109.5" cy="363" r="1.2"/><circle cx="1047.5" cy="409.1" r="1.3"/><circle cx="659.5" cy="258.7" r="1.4"/><circle cx="800.6" cy="537" r="1.3"/><circle cx="612.8" cy="180.8" r="1.4"/><circle cx="940.1" cy="708.9" r="1.4"/><circle cx="1039.3" cy="400.2" r="1.3"/><circle cx="758.9" cy="515.5" r="1.3"/><circle cx="922.7" cy="397.1" r="1.3"/><circle cx="849" cy="383.6" r="1.3"/><circle cx="875.8" cy="293.1" r="1.3"/><circle cx="675.3" cy="244.2" r="1.4"/><circle cx="714" cy="194" r="1.4"/><circle cx="339.5" cy="375.6" r="1.4"/><circle cx="720.8" cy="179.8" r="1.4"/><circle cx="880.3" cy="277.8" r="1.3"/><circle cx="1078.5" cy="403.2" r="1.3"/><circle cx="705" cy="296.2" r="1.4"/><circle cx="586.2" cy="338.5" r="1.4"/><circle cx="638.2" cy="268" r="1.4"/><circle cx="1092.6" cy="312" r="1.2"/><circle cx="735.8" cy="131.3" r="1.4"/><circle cx="873.6" cy="384.7" r="1.3"/><circle cx="732.8" cy="175.5" r="1.4"/><circle cx="819.4" cy="349" r="1.3"/><circle cx="602.1" cy="174.7" r="1.4"/><circle cx="466.5" cy="314.1" r="1.4"/><circle cx="360.5" cy="357.9" r="1.4"/><circle cx="575.8" cy="323.2" r="1.4"/><circle cx="579.2" cy="169.6" r="1.4"/><circle cx="594.8" cy="179" r="1.4"/><circle cx="566.3" cy="297.2" r="1.4"/><circle cx="539.1" cy="305.9" r="1.4"/><circle cx="993.2" cy="402.7" r="1.3"/><circle cx="553.3" cy="305.8" r="1.4"/><circle cx="914.4" cy="396.2" r="1.3"/><circle cx="996.4" cy="544.1" r="1.3"/><circle cx="1179.7" cy="406.7" r="1.2"/><circle cx="610.4" cy="181.8" r="1.4"/><circle cx="463.1" cy="315.3" r="1.4"/><circle cx="831.2" cy="340.3" r="1.3"/><circle cx="567.9" cy="304.8" r="1.4"/><circle cx="958.4" cy="227.5" r="1.2"/><circle cx="1112.6" cy="406.3" r="1.2"/><circle cx="486.8" cy="209.6" r="1.4"/><circle cx="1097.7" cy="330.4" r="1.2"/><circle cx="359" cy="357.9" r="1.4"/><circle cx="877.7" cy="286.7" r="1.3"/><circle cx="1036.5" cy="405.4" r="1.3"/><circle cx="733.2" cy="339.6" r="1.3"/><circle cx="731.6" cy="342.1" r="1.3"/><circle cx="938.4" cy="707.4" r="1.4"/><circle cx="1015.1" cy="405.6" r="1.3"/><circle cx="932.3" cy="392.9" r="1.3"/><circle cx="955.2" cy="405.4" r="1.3"/><circle cx="987.6" cy="639.5" r="1.3"/><circle cx="367.5" cy="360.2" r="1.4"/><circle cx="423.9" cy="288.3" r="1.4"/><circle cx="908.4" cy="399.5" r="1.3"/><circle cx="651.3" cy="231" r="1.4"/><circle cx="715.4" cy="205.1" r="1.4"/><circle cx="1091.3" cy="334.6" r="1.2"/><circle cx="1142.9" cy="409.7" r="1.2"/><circle cx="670.8" cy="261.2" r="1.4"/><circle cx="463.6" cy="236.6" r="1.4"/><circle cx="675.9" cy="243.7" r="1.4"/><circle cx="474.5" cy="226.4" r="1.4"/><circle cx="721.9" cy="182.3" r="1.4"/><circle cx="644.7" cy="315.8" r="1.4"/><circle cx="700.6" cy="271.3" r="1.4"/><circle cx="685.8" cy="232.5" r="1.4"/><circle cx="867.9" cy="295.2" r="1.3"/><circle cx="1009.4" cy="235.1" r="1.2"/><circle cx="556.7" cy="172.6" r="1.4"/><circle cx="924.9" cy="251.3" r="1.3"/><circle cx="1053.1" cy="270.1" r="1.2"/><circle cx="853.5" cy="520" r="1.3"/><circle cx="715.9" cy="337.4" r="1.3"/><circle cx="616.3" cy="312" r="1.4"/><circle cx="898.2" cy="271.6" r="1.3"/><circle cx="1068.7" cy="285.9" r="1.2"/><circle cx="669.9" cy="229.4" r="1.4"/><circle cx="530.7" cy="313.7" r="1.4"/><circle cx="526.2" cy="306.5" r="1.4"/><circle cx="1005.6" cy="229.5" r="1.2"/><circle cx="787.6" cy="359.4" r="1.3"/><circle cx="670" cy="227" r="1.4"/><circle cx="861.8" cy="381.9" r="1.3"/><circle cx="504.3" cy="186" r="1.4"/><circle cx="603.1" cy="304.2" r="1.4"/><circle cx="981.3" cy="486.2" r="1.3"/><circle cx="1158.7" cy="410.6" r="1.2"/><circle cx="1002.6" cy="406" r="1.3"/><circle cx="1000.9" cy="586.7" r="1.3"/><circle cx="615.2" cy="380.8" r="1.3"/><circle cx="880.4" cy="508.3" r="1.3"/><circle cx="599.5" cy="180.4" r="1.4"/><circle cx="410.5" cy="347.3" r="1.4"/><circle cx="957.3" cy="400.2" r="1.3"/><circle cx="669.3" cy="318.4" r="1.3"/><circle cx="844.1" cy="526.3" r="1.3"/><circle cx="953" cy="460.8" r="1.3"/><circle cx="822.4" cy="369.8" r="1.3"/><circle cx="831.8" cy="522.5" r="1.3"/><circle cx="465.7" cy="239.8" r="1.4"/><circle cx="1155.5" cy="411.7" r="1.2"/><circle cx="1052.7" cy="404.2" r="1.3"/><circle cx="1111.7" cy="406.9" r="1.2"/><circle cx="640.8" cy="318.9" r="1.4"/><circle cx="1143.7" cy="411.1" r="1.2"/><circle cx="945.2" cy="444.2" r="1.3"/><circle cx="1053.8" cy="406.6" r="1.3"/><circle cx="1180.8" cy="418.2" r="1.2"/><circle cx="945.4" cy="394.7" r="1.3"/><circle cx="1112.5" cy="403.9" r="1.2"/><circle cx="757.4" cy="349.5" r="1.3"/><circle cx="828.1" cy="375.3" r="1.3"/><circle cx="852" cy="308.1" r="1.3"/><circle cx="990.6" cy="606.9" r="1.3"/><circle cx="465.3" cy="216.8" r="1.4"/><circle cx="848.8" cy="525.1" r="1.3"/><circle cx="896.8" cy="397.4" r="1.3"/><circle cx="483.7" cy="310.1" r="1.4"/><circle cx="536.6" cy="307.1" r="1.4"/><circle cx="937.5" cy="397.1" r="1.3"/><circle cx="964.8" cy="402.2" r="1.3"/><circle cx="661.1" cy="321.6" r="1.3"/><circle cx="720.1" cy="206.5" r="1.4"/><circle cx="698.3" cy="230.2" r="1.4"/><circle cx="470.1" cy="313.1" r="1.4"/><circle cx="888.7" cy="282.1" r="1.3"/><circle cx="992.6" cy="544" r="1.3"/><circle cx="1004.3" cy="580" r="1.3"/><circle cx="728.4" cy="191.7" r="1.4"/><circle cx="1118.3" cy="408.2" r="1.2"/><circle cx="472.1" cy="227" r="1.4"/><circle cx="859.3" cy="302.8" r="1.3"/><circle cx="859.6" cy="384" r="1.3"/><circle cx="1090.9" cy="409.5" r="1.2"/><circle cx="799.2" cy="370.2" r="1.3"/><circle cx="702.5" cy="215.4" r="1.4"/><circle cx="863.2" cy="387.3" r="1.3"/><circle cx="999.4" cy="597.6" r="1.3"/><circle cx="625" cy="191" r="1.4"/><circle cx="816.6" cy="533" r="1.3"/><circle cx="659.7" cy="235.1" r="1.4"/><circle cx="947.1" cy="229.9" r="1.3"/><circle cx="447" cy="325" r="1.4"/><circle cx="1062.8" cy="405.7" r="1.3"/><circle cx="660" cy="265.4" r="1.4"/><circle cx="593.8" cy="282.6" r="1.4"/><circle cx="436" cy="333.2" r="1.4"/><circle cx="656" cy="324.1" r="1.3"/><circle cx="486.3" cy="211.8" r="1.4"/><circle cx="579.1" cy="300" r="1.4"/><circle cx="1071.1" cy="285.3" r="1.2"/><circle cx="1039.6" cy="404.9" r="1.3"/><circle cx="413.5" cy="296.6" r="1.4"/><circle cx="647.7" cy="262.3" r="1.4"/><circle cx="950.2" cy="238.4" r="1.2"/><circle cx="558.9" cy="301.1" r="1.4"/><circle cx="1057.8" cy="403" r="1.3"/><circle cx="417.4" cy="332.3" r="1.4"/><circle cx="1050.3" cy="407.1" r="1.3"/><circle cx="953.9" cy="233.3" r="1.2"/><circle cx="613.1" cy="277" r="1.4"/><circle cx="573.2" cy="305.4" r="1.4"/><circle cx="786.9" cy="361.4" r="1.3"/><circle cx="842.4" cy="317" r="1.3"/><circle cx="559.9" cy="293.5" r="1.4"/><circle cx="647.1" cy="205.3" r="1.4"/><circle cx="589.2" cy="307.4" r="1.4"/><circle cx="573.6" cy="290.6" r="1.4"/><circle cx="935.8" cy="448.7" r="1.3"/><circle cx="589.1" cy="313.5" r="1.4"/><circle cx="501.9" cy="305.3" r="1.4"/><circle cx="676.5" cy="238.6" r="1.4"/><circle cx="997.9" cy="534" r="1.3"/><circle cx="971.6" cy="224.6" r="1.2"/><circle cx="848.7" cy="385.1" r="1.3"/><circle cx="516.2" cy="307" r="1.4"/><circle cx="878.4" cy="384.6" r="1.3"/><circle cx="994.2" cy="513.8" r="1.3"/><circle cx="1002.1" cy="513.5" r="1.3"/><circle cx="1113.4" cy="365.4" r="1.2"/><circle cx="438.8" cy="320.6" r="1.4"/><circle cx="1106.7" cy="360.2" r="1.2"/><circle cx="953.9" cy="400.4" r="1.3"/><circle cx="898.8" cy="266.3" r="1.3"/><circle cx="364.4" cy="361.2" r="1.4"/><circle cx="598.5" cy="307.5" r="1.4"/><circle cx="936.1" cy="244.2" r="1.3"/><circle cx="662.8" cy="253.7" r="1.4"/><circle cx="936" cy="393.5" r="1.3"/><circle cx="636.2" cy="196.9" r="1.4"/><circle cx="853.3" cy="378.6" r="1.3"/><circle cx="1013" cy="586.3" r="1.3"/><circle cx="690.2" cy="487.9" r="1.3"/><circle cx="801.9" cy="362.2" r="1.3"/><circle cx="980.3" cy="655.6" r="1.3"/><circle cx="469.9" cy="225.9" r="1.4"/><circle cx="1085.4" cy="406.3" r="1.2"/><circle cx="1132.1" cy="388.7" r="1.2"/><circle cx="683.3" cy="329" r="1.3"/></g><g fill="#F5F5F7" fill-opacity="0.9"><circle cx="344.1" cy="368.2" r="2.3"/><circle cx="403.9" cy="338.1" r="2.3"/><circle cx="415.9" cy="342.6" r="2.3"/><circle cx="472.4" cy="305.7" r="2.3"/><circle cx="574.8" cy="309.1" r="2.3"/><circle cx="563.1" cy="311.7" r="2.3"/><circle cx="624.2" cy="300.9" r="2.3"/><circle cx="714" cy="332.2" r="2.3"/><circle cx="704" cy="316.9" r="2.3"/><circle cx="771.1" cy="348.3" r="2.2"/><circle cx="845.9" cy="378.7" r="2.2"/><circle cx="860.2" cy="357.2" r="2.2"/><circle cx="899.4" cy="395.8" r="2.2"/><circle cx="952.6" cy="394.7" r="2.1"/><circle cx="961.9" cy="400.3" r="2.2"/><circle cx="1023" cy="399.8" r="2.1"/><circle cx="1096.7" cy="400.5" r="2.1"/><circle cx="1084.5" cy="410.5" r="2.1"/><circle cx="1151.1" cy="406.9" r="2.1"/><circle cx="511.4" cy="188.8" r="2.4"/><circle cx="508.1" cy="182.9" r="2.4"/><circle cx="618" cy="208.9" r="2.4"/><circle cx="727.5" cy="345.6" r="2.3"/><circle cx="744.9" cy="342.3" r="2.3"/><circle cx="750.2" cy="362.3" r="2.3"/><circle cx="718.5" cy="337.5" r="2.3"/><circle cx="739.9" cy="336.4" r="2.3"/><circle cx="361.8" cy="342.6" r="2.3"/><circle cx="401.2" cy="339.9" r="2.3"/><circle cx="678.9" cy="468.9" r="2.2"/><circle cx="683.7" cy="449.6" r="2.2"/><circle cx="791.2" cy="529.8" r="2.1"/><circle cx="875.4" cy="506.3" r="2.1"/><circle cx="901.3" cy="504.2" r="2.1"/><circle cx="976.1" cy="391.2" r="2.2"/><circle cx="953.8" cy="411.2" r="2.1"/><circle cx="965.4" cy="404.8" r="2.2"/><circle cx="1000.5" cy="397.3" r="2.1"/><circle cx="962.4" cy="416.4" r="2.2"/><circle cx="572.8" cy="309.4" r="2.3"/><circle cx="595.8" cy="298.3" r="2.3"/><circle cx="953.6" cy="240.2" r="2.1"/><circle cx="977.3" cy="220.9" r="2.1"/><circle cx="1038.6" cy="262.1" r="2.1"/><circle cx="1139.8" cy="389" r="2.1"/><circle cx="1156.1" cy="410" r="2.1"/><circle cx="1134.7" cy="423" r="2.1"/><circle cx="1131.5" cy="408.6" r="2.1"/><circle cx="1118.4" cy="432" r="2.1"/><circle cx="814.2" cy="374.7" r="2.2"/><circle cx="805.9" cy="355.4" r="2.2"/><circle cx="664.3" cy="238.1" r="2.4"/><circle cx="657.6" cy="239.2" r="2.4"/><circle cx="744.6" cy="121.8" r="2.3"/><circle cx="484" cy="295.3" r="2.3"/><circle cx="493.1" cy="303" r="2.3"/><circle cx="505.9" cy="317.7" r="2.3"/><circle cx="1017.6" cy="542.2" r="2.2"/><circle cx="949.4" cy="697.2" r="2.3"/><circle cx="942.1" cy="703.3" r="2.3"/><circle cx="889.3" cy="390.1" r="2.2"/><circle cx="860" cy="393.1" r="2.2"/></g></svg>
+    </div>
+
+    <header class="site-header">
+      <nav class="nav" aria-label="Primary">
+        <a class="nav-logo" href="#top" aria-label="GitKin, back to top"><img src="./gitkin-wordmark.svg" width="115" height="28" alt="GitKin" /></a>
+        <ul class="nav-links" id="nav-links">
+          <li><a href="#memory">Story</a></li>
+          <li><a href="#how">How it works</a></li>
+          <li><a href="#features">Features</a></li>
+          <li><a href="#proof">Engineering</a></li>
+          <li><a href="#kiro">Built with Kiro</a></li>
+        </ul>
+        <div class="nav-actions">
+          <a class="link-github" href="https://github.com/Tuxhar01/gitkin" rel="noopener">GitHub</a>
+          <a class="btn btn-primary" data-app-link href="http://localhost:5173">Launch GitKin</a>
+          <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Menu"><span aria-hidden="true"></span></button>
+        </div>
+      </nav>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <section class="hero" id="top" aria-labelledby="hero-title">
+        <div class="wrap">
+          <p class="eyebrow">GitKin</p>
+          <h1 class="display" id="hero-title">
+            <span class="line"><span class="line-in" style="--i:0">The Living</span></span>
+            <span class="line"><span class="line-in" style="--i:1">Memory</span></span>
+            <span class="line"><span class="line-in" style="--i:2">of Code</span></span>
+          </h1>
+          <p class="hero-tagline">Your codebase. Your companion.</p>
+          <p class="hero-sub">Ask a Git repository about its own history, by voice or by typing. Every answer points back to the commits that support it.</p>
+          <div class="cta-row">
+            <a class="btn btn-primary" data-app-link href="http://localhost:5173">Launch GitKin</a>
+            <a class="btn btn-ghost" href="https://github.com/Tuxhar01/gitkin" rel="noopener">View on GitHub</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="chapter" id="memory" aria-labelledby="memory-title" data-chapter="01" data-formation="constellation" tabindex="-1">
+        <div class="scene">
+          <div class="wrap">
+            <header class="chapter-head">
+              <span class="ghost-num" aria-hidden="true">01</span>
+              <p class="chapter-num">01</p>
+              <h2 class="h1" id="memory-title" data-reveal>The Memory</h2>
+            </header>
+            <div class="chapter-grid">
+              <div class="prose">
+                <p class="lead">A repository is a memory that nobody reads in full. Each commit records what changed, who changed it and what they said about it at the time.</p>
+                <ol class="captions" aria-label="What each commit records">
+                  <li>What changed.</li>
+                  <li>Who changed it.</li>
+                  <li>What they said at the time.</li>
+                </ol>
+                <p>GitKin treats that record as the source of truth. It indexes the history of a repository on your machine, with one separate ChromaDB collection per repository, so a question about one project never sees another.</p>
+                <p class="muted">Embeddings run locally with MiniLM. Nothing is sent to an embedding service.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="chapter" id="forgotten" aria-labelledby="forgotten-title" data-chapter="02" data-formation="constellation-dim" tabindex="-1">
+        <div class="scene">
+          <div class="wrap">
+            <header class="chapter-head">
+              <span class="ghost-num" aria-hidden="true">02</span>
+              <p class="chapter-num">02</p>
+              <h2 class="h1" id="forgotten-title" data-reveal>The Forgotten Context</h2>
+            </header>
+            <p class="statement">Every codebase carries <em class="kw">years</em> of <em class="kw">decisions.</em> The code shows what it does. Only the history remembers <em class="kw">why.</em></p>
+          </div>
+        </div>
+        <div class="wrap chapter-after">
+          <div class="prose">
+            <p class="lead">Why was this changed? Who decided that, and when? The answer is usually written down somewhere in the history, and almost nobody goes looking.</p>
+            <p>Some reasons are stated outright in a commit message. Some can only be inferred from what changed around them. Some were never written down at all. GitKin keeps those three apart and says which one it is giving you.</p>
+          </div>
+          <dl class="triad">
+            <div><dt>Documented</dt><dd>The commit says so in its own words.</dd></div>
+            <div><dt>Inferred</dt><dd>Reasoned from the evidence, and marked as inference.</dd></div>
+            <div><dt>Unknown</dt><dd>The history does not say, so GitKin does not guess.</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="chapter" id="conversation" aria-labelledby="conversation-title" data-chapter="03" data-formation="waveform" tabindex="-1">
+        <div class="wrap">
+          <header class="chapter-head">
+            <span class="ghost-num" aria-hidden="true">03</span>
+            <p class="chapter-num">03</p>
+            <h2 class="h1" id="conversation-title" data-reveal>The Conversation</h2>
+          </header>
+          <div class="chapter-grid conv-grid">
+            <div class="conv-copy">
+              <div class="prose">
+                <p class="lead">Ask out loud or type. GitKin answers in plain language, and can read the answer back to you.</p>
+                <p>Speech is transcribed with Whisper through Groq, and replies are spoken with an edge-tts voice. The Voice replies toggle turns spoken answers on or off, and Copy answer takes the text with you.</p>
+                <p>Each conversation is kept per repository in this browser's localStorage. It does not sync across devices.</p>
+              </div>
+              <div class="ask-block">
+                <p class="eyebrow">For example</p>
+                <p class="ask">Why did the retry logic change?<span class="caret" aria-hidden="true"></span></p>
+              </div>
+            </div>
+            <div class="voice-visual" id="voice-visual">
+              <div class="vv" data-state="ready" aria-hidden="true">
+                <svg class="vv-svg" viewBox="0 0 400 400" focusable="false">
+                  <g class="vv-bars"><g transform="rotate(0 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.38;--d:0"/></g><g transform="rotate(6.43 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.81;--d:0.14"/></g><g transform="rotate(12.86 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.52;--d:0.27"/></g><g transform="rotate(19.29 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.51;--d:0.41"/></g><g transform="rotate(25.71 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.55;--d:0.55"/></g><g transform="rotate(32.14 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.78;--d:0.69"/></g><g transform="rotate(38.57 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.79;--d:0.82"/></g><g transform="rotate(45 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.49;--d:0.96"/></g><g transform="rotate(51.43 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.38;--d:0.1"/></g><g transform="rotate(57.86 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.5;--d:0.23"/></g><g transform="rotate(64.29 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.93;--d:0.37"/></g><g transform="rotate(70.71 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.39;--d:0.51"/></g><g transform="rotate(77.14 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.76;--d:0.64"/></g><g transform="rotate(83.57 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.39;--d:0.78"/></g><g transform="rotate(90 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.68;--d:0.92"/></g><g transform="rotate(96.43 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.67;--d:0.06"/></g><g transform="rotate(102.86 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.89;--d:0.19"/></g><g transform="rotate(109.29 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.67;--d:0.33"/></g><g transform="rotate(115.71 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.47;--d:0.47"/></g><g transform="rotate(122.14 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.66;--d:0.6"/></g><g transform="rotate(128.57 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.62;--d:0.74"/></g><g transform="rotate(135 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:1;--d:0.88"/></g><g transform="rotate(141.43 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.53;--d:0.01"/></g><g transform="rotate(147.86 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.5;--d:0.15"/></g><g transform="rotate(154.29 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.46;--d:0.29"/></g><g transform="rotate(160.71 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.98;--d:0.43"/></g><g transform="rotate(167.14 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.55;--d:0.56"/></g><g transform="rotate(173.57 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.89;--d:0.7"/></g><g transform="rotate(180 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.39;--d:0.84"/></g><g transform="rotate(186.43 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.56;--d:0.97"/></g><g transform="rotate(192.86 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.82;--d:0.11"/></g><g transform="rotate(199.29 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.86;--d:0.25"/></g><g transform="rotate(205.71 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.79;--d:0.38"/></g><g transform="rotate(212.14 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.54;--d:0.52"/></g><g transform="rotate(218.57 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.65;--d:0.66"/></g><g transform="rotate(225 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.49;--d:0.79"/></g><g transform="rotate(231.43 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:1;--d:0.93"/></g><g transform="rotate(237.86 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.43;--d:0.07"/></g><g transform="rotate(244.29 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.58;--d:0.21"/></g><g transform="rotate(250.71 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.48;--d:0.34"/></g><g transform="rotate(257.14 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.89;--d:0.48"/></g><g transform="rotate(263.57 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.67;--d:0.62"/></g><g transform="rotate(270 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.83;--d:0.75"/></g><g transform="rotate(276.43 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.5;--d:0.89"/></g><g transform="rotate(282.86 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.49;--d:0.03"/></g><g transform="rotate(289.29 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.78;--d:0.17"/></g><g transform="rotate(295.71 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.67;--d:0.3"/></g><g transform="rotate(302.14 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.87;--d:0.44"/></g><g transform="rotate(308.57 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.41;--d:0.58"/></g><g transform="rotate(315 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.49;--d:0.71"/></g><g transform="rotate(321.43 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.4;--d:0.85"/></g><g transform="rotate(327.86 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.93;--d:0.99"/></g><g transform="rotate(334.29 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.56;--d:0.12"/></g><g transform="rotate(340.71 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.61;--d:0.26"/></g><g transform="rotate(347.14 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.43;--d:0.4"/></g><g transform="rotate(353.57 200 200)"><rect class="b" x="197" y="78" width="6" height="40" rx="3" style="--h:0.66;--d:0.54"/></g></g>
+                  <circle class="vv-ring vv-ring-1" cx="200" cy="200" r="140"/>
+                  <circle class="vv-ring vv-ring-2" cx="200" cy="200" r="162"/>
+                  <circle class="vv-ring vv-ring-3" cx="200" cy="200" r="184"/>
+                  <circle class="vv-pulse vv-pulse-1" cx="200" cy="200" r="70"/>
+                  <circle class="vv-pulse vv-pulse-2" cx="200" cy="200" r="70"/>
+                  <circle class="vv-arc" cx="200" cy="200" r="140" pathLength="100"/>
+                  <circle class="vv-orb" cx="200" cy="200" r="64"/>
+                  <circle class="vv-orb-edge" cx="200" cy="200" r="64"/>
+                  <g class="vv-mic"><rect x="191" y="170" width="18" height="34" rx="9"/><path d="M180 198a20 20 0 0 0 40 0M200 218v14M190 232h20"/></g>
+                </svg>
+                <ol class="vv-states">
+                  <li data-s="ready">Ready</li>
+                  <li data-s="listening">Listening</li>
+                  <li data-s="investigating">Investigating</li>
+                  <li data-s="speaking">Speaking</li>
+                </ol>
+              </div>
+              <p class="sr-only">Decorative illustration of the four voice states in the GitKin app: ready, listening, investigating and speaking. It does not use your microphone or play any sound.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="chapter" id="evidence" aria-labelledby="evidence-title" data-chapter="04" data-formation="branches" tabindex="-1">
+        <div class="scene">
+          <div class="wrap">
+            <header class="chapter-head">
+              <span class="ghost-num" aria-hidden="true">04</span>
+              <p class="chapter-num">04</p>
+              <h2 class="h1" id="evidence-title" data-reveal>The Evidence</h2>
+            </header>
+            <div class="evidence-col">
+              <p class="lead">An answer is only as good as the commits behind it. GitKin cites them, with a verbatim quote for each claim.</p>
+              <article class="answer-card" aria-label="Illustrative example of a verified answer">
+                <p class="ac-label">Illustrative example</p>
+                <p class="ac-q">Why did the retry logic change?</p>
+                <p class="ac-claim">Retries now back off instead of firing at once, because <mark class="ac-quote"><span class="ac-hl" aria-hidden="true"></span>&ldquo;burst retries overloaded the queue&rdquo;</mark>.</p>
+                <ul class="ac-chain" aria-label="Verification of the claim">
+                  <li class="c-quote">Quote</li>
+                  <li class="c-sha">SHA <code>a41f9c2</code></li>
+                  <li class="c-ok">Verified <svg class="tick" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M2.5 8.5 6.5 12.5 13.5 3.5" pathLength="100" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg></li>
+                  <li class="c-badge">Documented</li>
+                </ul>
+                <p class="ac-drop"><del class="ac-drop-text">It also fixed a memory leak in the worker pool.<span class="strike" aria-hidden="true"></span></del> <span class="ac-drop-tag">Unverified claims are dropped.</span></p>
+              </article>
+            </div>
+          </div>
+        </div>
+        <div class="wrap chapter-after">
+          <div class="prose">
+            <p>The server then checks the work. It verifies every SHA, quote and number, drops any claim that fails, and refuses to answer when nothing survives. Order in the history is never presented as causation.</p>
+            <ul class="chain" aria-label="Verification chain">
+              <li>Quote</li><li class="sep" aria-hidden="true">&rarr;</li><li>SHA</li><li class="sep" aria-hidden="true">&rarr;</li><li class="ok">Verified</li>
+            </ul>
+            <p class="muted ac-note">The commit, quote and SHA above are sample data for illustration.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="chapter kin" id="kin" aria-labelledby="kin-title" data-chapter="05" data-formation="frame" tabindex="-1">
+        <div class="scene kin-scene">
+          <div class="kin-intro wrap">
+            <header class="chapter-head">
+              <span class="ghost-num" aria-hidden="true">05</span>
+              <p class="chapter-num">05</p>
+              <h2 class="h1" id="kin-title" data-reveal>Meet Kin</h2>
+            </header>
+            <p class="lead kin-lead">Kin is the voice of GitKin. It answers in the first person, from the repository's own history.</p>
+          </div>
+          <ol class="kin-steps" aria-label="A tour of the product">
+            <li class="kin-step">
+              <div class="kin-cap">
+                <p class="kin-n">01 / 04 <span>Historical reasoning</span></p>
+                <h3 class="kin-h"><span class="ln"><span>Ask why.</span></span><span class="ln"><span>Get the history behind it.</span></span></h3>
+                <p class="kin-p">Each answer comes with a timeline of the commits it relies on, in date order with stage badges. What the history does not say is listed as unknown.</p>
+              </div>
+              <figure class="kin-shot">
+                <img src="./shots/after-active-conversation.jpg" srcset="./shots/after-active-conversation-640.jpg 640w, ./shots/after-active-conversation-960.jpg 960w, ./shots/after-active-conversation.jpg 1280w" sizes="(min-width: 901px) 46vw, calc(100vw - 3rem)" width="1280" height="800" loading="lazy" decoding="async" alt="GitKin answering &ldquo;Why did the retry logic change over time?&rdquo; for a sample repository: five cited commits in a date-ordered timeline with stage badges, and an Unknowns note." />
+              </figure>
+            </li>
+            <li class="kin-step">
+              <div class="kin-cap">
+                <p class="kin-n">02 / 04 <span>Commit Forensics</span></p>
+                <h3 class="kin-h"><span class="ln"><span>Open any commit.</span></span><span class="ln"><span>Read the diff yourself.</span></span></h3>
+                <p class="kin-p">The Commit Forensics drawer shows the full commit and its diff, with the lines quoted in the answer highlighted.</p>
+              </div>
+              <figure class="kin-shot">
+                <img src="./shots/after-commit-drawer.jpg" srcset="./shots/after-commit-drawer-640.jpg 640w, ./shots/after-commit-drawer-960.jpg 960w, ./shots/after-commit-drawer.jpg 1280w" sizes="(min-width: 901px) 46vw, calc(100vw - 3rem)" width="1280" height="800" loading="lazy" decoding="async" alt="The Commit Forensics drawer open over a conversation: the evidence used in the answer, the full commit message, and a diff of scheduler/retry.py with two highlighted lines." />
+              </figure>
+            </li>
+            <li class="kin-step">
+              <div class="kin-cap">
+                <p class="kin-n">03 / 04 <span>Repository history</span></p>
+                <h3 class="kin-h"><span class="ln"><span>Pick up where</span></span><span class="ln"><span>you left off.</span></span></h3>
+                <p class="kin-p">Conversations are saved per repository in this browser's localStorage. They do not sync across devices.</p>
+              </div>
+              <figure class="kin-shot">
+                <img src="./shots/after-history-panel.jpg" srcset="./shots/after-history-panel-640.jpg 640w, ./shots/after-history-panel-960.jpg 960w, ./shots/after-history-panel.jpg 1280w" sizes="(min-width: 901px) 46vw, calc(100vw - 3rem)" width="1280" height="800" loading="lazy" decoding="async" alt="The Saved conversations panel listing two earlier conversations about a sample repository, with Rename and Delete buttons and a note that they are saved in this browser only." />
+              </figure>
+            </li>
+            <li class="kin-step">
+              <div class="kin-cap">
+                <p class="kin-n">04 / 04 <span>Voice companion</span></p>
+                <h3 class="kin-h"><span class="ln"><span>Speak your question.</span></span><span class="ln"><span>Hear it answered.</span></span></h3>
+                <p class="kin-p">Speech is transcribed with Whisper through Groq, and replies are spoken with an edge-tts voice. The Voice replies toggle turns spoken answers on or off.</p>
+              </div>
+              <figure class="kin-shot">
+                <img src="./shots/after-voice-speaking.jpg" srcset="./shots/after-voice-speaking-640.jpg 640w, ./shots/after-voice-speaking-960.jpg 960w, ./shots/after-voice-speaking.jpg 1440w" sizes="(min-width: 901px) 46vw, calc(100vw - 3rem)" width="1440" height="900" loading="lazy" decoding="async" alt="The Voice companion card showing &ldquo;Kin is speaking&rdquo; with the Voice replies toggle on, beside the transcript of an answer with cited commits." />
+              </figure>
+            </li>
+          </ol>
+          <div class="kin-rail" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        </div>
+      </section>
+
+      <section class="chapter how" id="how" aria-labelledby="how-title">
+        <div class="wrap">
+          <header class="sect-head">
+            <p class="eyebrow">How it works</p>
+            <h2 class="h2" id="how-title">Four steps from repository to evidence</h2>
+          </header>
+          <div class="rail-wrap">
+            <svg class="rail rail-h" viewBox="0 0 1000 2" preserveAspectRatio="none" aria-hidden="true" focusable="false"><line class="rail-base" x1="0" y1="1" x2="1000" y2="1" pathLength="100"/><line class="rail-fill" x1="0" y1="1" x2="1000" y2="1" pathLength="100"/></svg>
+            <svg class="rail rail-v" viewBox="0 0 2 1000" preserveAspectRatio="none" aria-hidden="true" focusable="false"><line class="rail-base" x1="1" y1="0" x2="1" y2="1000" pathLength="100"/><line class="rail-fill" x1="1" y1="0" x2="1" y2="1000" pathLength="100"/></svg>
+            <ol class="steps">
+              <li>
+                <span class="step-num" aria-hidden="true">01</span><span class="step-dot" aria-hidden="true"></span>
+                <h3 class="h3">Ingest a local repository</h3>
+                <p>Point GitKin at a repository on your machine. Its commits and diffs are indexed locally, with MiniLM embeddings, into that repository's own collection.</p>
+              </li>
+              <li>
+                <span class="step-num" aria-hidden="true">02</span><span class="step-dot" aria-hidden="true"></span>
+                <h3 class="h3">Ask by voice or text</h3>
+                <p>Speak or type a question about why something changed.</p>
+              </li>
+              <li>
+                <span class="step-num" aria-hidden="true">03</span><span class="step-dot" aria-hidden="true"></span>
+                <h3 class="h3">Get a verified answer</h3>
+                <p>Claims cite commits. The server checks the quotes, SHAs and numbers, and drops any claim it cannot verify.</p>
+              </li>
+              <li>
+                <span class="step-num" aria-hidden="true">04</span><span class="step-dot" aria-hidden="true"></span>
+                <h3 class="h3">Inspect the evidence</h3>
+                <p>Open the timeline and the Commit Forensics drawer to read the commits yourself.</p>
+              </li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <section class="chapter features" id="features" aria-labelledby="features-title">
+        <div class="wrap">
+          <header class="sect-head">
+            <p class="eyebrow">Features</p>
+            <h2 class="h2" id="features-title">What GitKin does</h2>
+          </header>
+          <ol class="feat-list" data-features>
+            <li class="feat">
+              <h3><button type="button" class="feat-btn" id="fb-voice" aria-expanded="true" aria-controls="fp-voice"><span class="idx">01</span><span class="feat-name">Voice and text</span></button></h3>
+              <div class="feat-panel" id="fp-voice">
+                <div class="feat-media" style="--z:2.5;--ox:18%;--oy:62%"><img src="./shots/after-voice-speaking.jpg" srcset="./shots/after-voice-speaking-640.jpg 640w, ./shots/after-voice-speaking-960.jpg 960w, ./shots/after-voice-speaking.jpg 1440w" sizes="(min-width: 901px) 40vw, calc(100vw - 3rem)" width="1440" height="900" loading="lazy" decoding="async" alt="Close-up of the Voice companion card: the microphone orb, &ldquo;Kin is speaking&rdquo; and the Voice replies toggle." /></div>
+                <p>Ask by speaking or typing. Speech-to-text is Whisper through Groq, and Kin's replies are spoken with an edge-tts voice.</p>
+                <p>The Voice replies toggle turns spoken answers on or off, and Copy answer takes the text with you.</p>
+              </div>
+            </li>
+            <li class="feat">
+              <h3><button type="button" class="feat-btn" id="fb-contract" aria-expanded="true" aria-controls="fp-contract"><span class="idx">02</span><span class="feat-name">Evidence contract</span></button></h3>
+              <div class="feat-panel" id="fp-contract">
+                <dl class="feat-triad">
+                  <div><dt>Documented</dt><dd>The commit says so in its own words.</dd></div>
+                  <div><dt>Inferred</dt><dd>Reasoned from the evidence, and marked as inference.</dd></div>
+                  <div><dt>Unknown</dt><dd>The history does not say, so GitKin does not guess.</dd></div>
+                </dl>
+                <p>Every claim cites retrieved commits with a verbatim quote. The server verifies SHAs, quotes and numbers, drops what fails, and refuses to answer when nothing survives. An evidence summary shows what an answer rests on.</p>
+              </div>
+            </li>
+            <li class="feat">
+              <h3><button type="button" class="feat-btn" id="fb-timelines" aria-expanded="true" aria-controls="fp-timelines"><span class="idx">03</span><span class="feat-name">Timelines</span></button></h3>
+              <div class="feat-panel" id="fp-timelines">
+                <div class="feat-media feat-media-flat"><img src="./shots/after-multi-commit-timeline.jpg" width="509" height="185" loading="lazy" decoding="async" alt="A commit timeline in date order: three commits with stage badges introduced, modified and fixed, a note that order does not imply causation, and an Unknowns note." /></div>
+                <p>The commits behind an answer are listed in chronological order, each with a stage badge. Order never implies causation, and the timeline says so.</p>
+              </div>
+            </li>
+            <li class="feat">
+              <h3><button type="button" class="feat-btn" id="fb-forensics" aria-expanded="true" aria-controls="fp-forensics"><span class="idx">04</span><span class="feat-name">Commit Forensics</span></button></h3>
+              <div class="feat-panel" id="fp-forensics">
+                <div class="feat-media" style="--z:2.2;--ox:100%;--oy:76%"><img src="./shots/after-commit-drawer.jpg" srcset="./shots/after-commit-drawer-640.jpg 640w, ./shots/after-commit-drawer-960.jpg 960w, ./shots/after-commit-drawer.jpg 1280w" sizes="(min-width: 901px) 40vw, calc(100vw - 3rem)" width="1280" height="800" loading="lazy" decoding="async" alt="Close-up of a commit diff in the Commit Forensics drawer with two added lines highlighted." /></div>
+                <p>Open a cited commit to read its full context and diff. The lines quoted in the answer are highlighted.</p>
+              </div>
+            </li>
+            <li class="feat">
+              <h3><button type="button" class="feat-btn" id="fb-history" aria-expanded="true" aria-controls="fp-history"><span class="idx">05</span><span class="feat-name">Repository history</span></button></h3>
+              <div class="feat-panel" id="fp-history">
+                <div class="feat-media" style="--z:1.9;--ox:60%;--oy:22%"><img src="./shots/after-history-panel.jpg" srcset="./shots/after-history-panel-640.jpg 640w, ./shots/after-history-panel-960.jpg 960w, ./shots/after-history-panel.jpg 1280w" sizes="(min-width: 901px) 40vw, calc(100vw - 3rem)" width="1280" height="800" loading="lazy" decoding="async" alt="Close-up of the Saved conversations panel with two saved conversations and a filter box." /></div>
+                <p>Conversations are saved per repository in this browser's localStorage. They do not sync across devices and are never sent to a provider. Deleting one removes only the browser copy.</p>
+              </div>
+            </li>
+            <li class="feat">
+              <h3><button type="button" class="feat-btn" id="fb-chain" aria-expanded="true" aria-controls="fp-chain"><span class="idx">06</span><span class="feat-name">Free provider chain</span></button></h3>
+              <div class="feat-panel" id="fp-chain">
+                <ol class="feat-chain" aria-label="Provider order">
+                  <li>Groq <b>gpt-oss-120b</b></li>
+                  <li class="sep" aria-hidden="true">&rarr;</li>
+                  <li>Cloudflare Workers AI <b>gpt-oss-120b</b></li>
+                  <li class="sep" aria-hidden="true">&rarr;</li>
+                  <li>Groq <b>gpt-oss-20b</b></li>
+                </ol>
+                <p>Cooldowns are quota-aware, so a throttled provider is skipped. When every provider fails, GitKin returns a clean 429 or 503 instead of a made-up answer. Free tiers only, and their limits can change.</p>
+              </div>
+            </li>
+            <li class="feat">
+              <h3><button type="button" class="feat-btn" id="fb-privacy" aria-expanded="true" aria-controls="fp-privacy"><span class="idx">07</span><span class="feat-name">Privacy</span></button></h3>
+              <div class="feat-panel" id="fp-privacy">
+                <ul class="feat-local" aria-label="What stays local">
+                  <li>Per-repository ChromaDB collection</li>
+                  <li>MiniLM embeddings, computed locally</li>
+                  <li>History in your browser</li>
+                </ul>
+                <p>Each repository has its own collection, so a question about one project never sees another. Nothing is sent to an embedding service. The footer lists exactly what leaves your machine.</p>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="chapter proof" id="proof" aria-labelledby="proof-title">
+        <div class="wrap">
+          <header class="sect-head">
+            <p class="eyebrow">Engineering</p>
+            <h2 class="h2" id="proof-title">Measured, not promised</h2>
+          </header>
+          <dl class="proof-grid">
+            <div><dt>backend tests</dt><dd><span class="num" aria-hidden="true" data-count="565">565</span><span class="sr-only">565</span></dd></div>
+            <div><dt>frontend tests</dt><dd><span class="num" aria-hidden="true" data-count="362">362</span><span class="sr-only">362</span></dd></div>
+            <div><dt>Chromium audio tests</dt><dd><span class="num" aria-hidden="true" data-count="6">6</span><span class="sr-only">6</span></dd></div>
+            <div><dt>Chromium UI checks</dt><dd><span class="num" aria-hidden="true" data-count="110">110</span><span class="sr-only">110</span></dd></div>
+          </dl>
+          <dl class="proof-live">
+            <div><dt>sustained live run</dt><dd><span class="num" aria-hidden="true" data-count="22" data-suffix="/22">22/22</span><span class="sr-only">22/22</span></dd></div>
+            <div><dt>judge sessions</dt><dd><span class="num" aria-hidden="true" data-count="16" data-suffix="/18">16/18</span><span class="sr-only">16/18</span></dd></div>
+          </dl>
+          <p class="note">Single samples on one machine and day. Not guarantees.</p>
+          <p class="note"><a href="https://github.com/Tuxhar01/gitkin/blob/main/README.md" rel="noopener">Read the full results in the README</a></p>
+        </div>
+      </section>
+
+      <section class="chapter kiro" id="kiro" aria-labelledby="kiro-title">
+        <div class="wrap kiro-grid">
+          <header class="sect-head">
+            <p class="eyebrow">Built with Kiro</p>
+            <h2 class="h2" id="kiro-title">Built with Kiro</h2>
+            <p class="lead">GitKin was built with <a href="https://kiro.dev" rel="noopener">Kiro</a>, the spec-driven IDE and agent.</p>
+          </header>
+          <ul class="kiro-list">
+            <li><strong>Spec-driven development.</strong> Requirements, design and tasks written before the code, across 15 phases.</li>
+            <li><strong>Steering files.</strong> Standing project rules that keep each session consistent.</li>
+            <li><strong>Hooks.</strong> Automations that run on events, such as a secret scan on save.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="final-cta" id="launch" aria-labelledby="launch-title">
+        <div class="wrap">
+          <p class="eyebrow">GitKin</p>
+          <h2 class="cta-title" id="launch-title"><span class="line-block">Your codebase.</span> <span class="line-block">Your companion.</span></h2>
+          <div class="cta-row">
+            <a class="btn btn-primary" data-app-link href="http://localhost:5173">Launch GitKin</a>
+            <a class="btn btn-ghost" href="https://github.com/Tuxhar01/gitkin" rel="noopener">View on GitHub</a>
+          </div>
+          <p class="cta-note">GitKin runs locally, with your own free API keys. <a href="https://github.com/Tuxhar01/gitkin#local-setup" rel="noopener">Local setup in the README</a>.</p>
+        </div>
+      </section>
+    <svg class="evidence-overlay" id="evidence-overlay" aria-hidden="true" focusable="false"></svg>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap footer-grid">
+        <div>
+          <img src="./gitkin-wordmark.svg" width="115" height="28" alt="GitKin" />
+          <p class="footer-tag">Your codebase. Your companion.</p>
+          <ul class="footer-links">
+            <li><a href="https://github.com/Tuxhar01/gitkin" rel="noopener">GitHub</a></li>
+            <li><a href="https://github.com/Tuxhar01/gitkin/blob/main/README.md" rel="noopener">README</a></li>
+            <li><a href="https://github.com/Tuxhar01/gitkin/blob/main/LICENSE" rel="noopener">MIT License</a></li>
+          </ul>
+          <p class="footer-meta">Released under the MIT license.</p>
+        </div>
+        <div>
+          <h2>Data disclosure</h2>
+          <ul>
+            <li>Groq and Cloudflare receive the question plus the retrieved commit or diff excerpts. Cloudflare and Groq gpt-oss-20b are used only when an earlier provider is throttled or unavailable.</li>
+            <li>Groq also receives the recorded audio for speech-to-text. No other provider receives audio.</li>
+            <li>edge-tts receives the answer text to produce the voice.</li>
+            <li>Embeddings run locally with MiniLM. Nothing is sent for embeddings.</li>
+            <li>Conversation history stays in this browser's localStorage and is never sent to a provider.</li>
+          </ul>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

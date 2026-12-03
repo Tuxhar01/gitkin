@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 82 40" width="82" height="40" role="img" aria-label="GitKin">
+  <title>GitKin</title>
+  <defs>
+    <linearGradient id="gitkin-k" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="40">
+      <stop offset="0" stop-color="#EEEAF7"/>
+      <stop offset="1" stop-color="#9478D9"/>
+    </linearGradient>
+  </defs>
+  <path fill="#A18AE2" d="M36.38 8.53A20 20 0 1 0 40 20H22V27H30.95A13 13 0 1 1 30.65 12.54Z"/>
+  <path fill="url(#gitkin-k)" transform="translate(44 0)" d="M0 0H7V40H0Z M6 22L28 0H37.9L6 31.9Z M12.55 25.35L17.5 20.4L37.1 40H27.2Z"/>
+</svg>

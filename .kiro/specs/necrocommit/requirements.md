@@ -1356,3 +1356,146 @@ This phase changes `frontend/` only, starting from commit `fe85dd1` (565 backend
 8. THE release tooling SHALL run `npm test`, `npm run build`, `npm run test:e2e`, `npm run test:ui` and the backend `pytest` once, and SHALL report counts against the baselines of 565 backend tests, 244 frontend tests in 25 files, 6 Chromium audio e2e scenarios and 30 Chromium UI checks.
 9. THE release tooling SHALL update the README, `SUBMISSION.md` and the steering files to match the implementation delivered in this phase, and SHALL create one local git commit with no push.
 10. THE release tooling's final report SHALL distinguish mocked tests, real-browser tests and live inference, and SHALL state that no live inference was performed for this phase.
+
+## Phase 15: GitKin marketing site, The Living Memory of Code
+
+This phase adds a new, separate static package `site/` at the repository root, starting from commit `1b17245` (565 backend tests, 362 frontend tests in 36 files, 6 Chromium audio e2e scenarios, 110 Chromium UI checks, passing build). The app is feature-frozen. The phase makes no change to `frontend/`, `backend/`, the provider chain, audio, history, the verifier, `backend/chroma_data/` or credentials, and makes no backend call, no inference call and no use of a paid service. In this phase, Site is the `site/` package and its built `dist/` output; Chapter is one numbered narrative section of the Site (01 The Memory, 02 The Forgotten Context, 03 The Conversation, 04 The Evidence, 05 Meet Kin); Particle_Engine is the single fixed background canvas renderer that draws and morphs the particle field; Formation is a named, deterministic array of particle target positions (constellation, git graph, waveform, branches and nodes, product frame); Morph_Progress is the scroll-derived number from 0 to 1 that interpolates between two Formations; Device_Tier is the particle-count class (high, medium, low, minimal) chosen from `hardwareConcurrency`, `deviceMemory` and viewport size; Reveal is a scroll-progress word-level change of opacity and colour from dim to pearl; Reduced_Motion_Mode is the Site state active while `prefers-reduced-motion: reduce` matches; App_URL is the value of `VITE_APP_URL`, defaulting to `http://localhost:5173`; Showcase is the scroll-linked framing of real product screenshots; Voice_Companion_Visual is the decorative animated visualization of the ready, listening, investigating and speaking states; and Site_Checks is the Vitest unit suite and the Playwright browser suite for the Site. The Site states only capabilities listed in the Phase 15 design fact sheet. Creative references (brik.space, byotone.com, corentinbernadou.com) are for ambition only, and the Site copies none of their assets, code or layouts.
+
+### Requirement 85: Isolation and Deployability
+
+**User Story:** As a maintainer, I want the marketing site to be an independent package, so that it deploys on free static hosting and cannot affect the frozen app.
+
+#### Acceptance Criteria
+
+1. THE Site SHALL live in `site/` at the repository root with its own `package.json`, Vite configuration, `tsconfig`, stylesheets, tests and Playwright configuration.
+2. THE Site SHALL leave every file under `frontend/`, `backend/` and `backend/chroma_data/` unchanged, and SHALL contain no credential.
+3. THE Site SHALL make no network request to the GitKin backend or to any inference provider, and SHALL use no paid service.
+4. WHEN `vite build` runs in `site/`, THE Site SHALL produce a static `dist/` directory that needs no server runtime.
+5. THE Site SHALL use a relative base path by default and SHALL accept a configurable base path for project-page hosting.
+6. THE Site SHALL provide deployment notes for GitHub Pages, Netlify and Vercel.
+7. THE Site SHALL read App_URL from `VITE_APP_URL` and SHALL use `http://localhost:5173` WHERE `VITE_APP_URL` is unset.
+8. THE Site SHALL link to `https://github.com/Tuxhar01/gitkin` from the navigation and the footer.
+9. THE Site SHALL copy the existing logo SVG assets from `frontend/public/` into `site/public/` with no geometry change.
+10. THE root README SHALL contain a "Marketing site" section describing the package, its commands and its deployment.
+11. THE Site SHALL record the license and version of GSAP and three.js in its documentation, and SHALL use only features available without a paid plan.
+
+### Requirement 86: Hero and Commit Constellation
+
+**User Story:** As a visitor, I want a striking, readable first screen, so that I understand GitKin at once and can open the app immediately.
+
+#### Acceptance Criteria
+
+1. THE Site SHALL render a hero that fills the viewport height and shows the tagline "Your codebase. Your companion." and the concept "The Living Memory of Code".
+2. THE Particle_Engine SHALL draw an original commit constellation of thousands of particles using three.js points, or Canvas2D WHERE WebGL is unavailable.
+3. WHILE the hero is visible and Reduced_Motion_Mode is inactive, THE Particle_Engine SHALL apply slow orbital drift, depth and parallax to the particles.
+4. WHEN the pointer moves over the hero, THE Particle_Engine SHALL displace nearby particles in response to the pointer position.
+5. THE constellation SHALL arrange particles into a spatial git graph with branches and merge nodes.
+6. THE hero SHALL use oversized editorial typography and SHALL run a line-and-word entrance on load.
+7. THE hero SHALL keep a contrast ratio of at least 4.5:1 for all text against the particle field.
+8. THE hero SHALL show a "Launch GitKin" link to App_URL and a "View on GitHub" link, both usable before any animation completes.
+9. THE hero SHALL use neither a generic glowing orb nor a card grid as its main visual.
+
+### Requirement 87: Kinetic Typography
+
+**User Story:** As a visitor, I want text that responds to my scrolling, so that reading feels cinematic without hiding the content.
+
+#### Acceptance Criteria
+
+1. WHILE a Chapter heading or statement scrolls through the viewport, THE Site SHALL drive each word's Reveal from the scroll progress, moving opacity and colour from dim to pearl.
+2. WHERE blur-to-focus performs within the frame budget, THE Site SHALL add a blur-to-focus transition to the Reveal.
+3. WHEN a scene leaves the viewport, THE Site SHALL fade its text out as a function of scroll progress.
+4. THE Site SHALL keep every semantic text node in the DOM, readable and in reading order, WHILE animation is inactive or fails.
+5. IF JavaScript is disabled, THEN THE Site SHALL show all text fully visible at pearl colour.
+6. THE Site SHALL split text into words without removing the original text from the accessibility tree.
+
+### Requirement 88: Chapters and Particle Morphing
+
+**User Story:** As a visitor, I want one connected story, so that the page explains GitKin as a single idea.
+
+#### Acceptance Criteria
+
+1. THE Site SHALL present five Chapters in order: 01 The Memory, 02 The Forgotten Context, 03 The Conversation, 04 The Evidence, 05 Meet Kin.
+2. THE Chapter 01 SHALL show the constellation Formation.
+3. THE Chapter 02 SHALL show large editorial type about years of engineering decisions held in a repository's history.
+4. WHEN Chapter 03 scrolls into view, THE Particle_Engine SHALL morph the particles into a voice waveform Formation.
+5. WHEN Chapter 04 scrolls into view, THE Particle_Engine SHALL morph the particles into a branches-and-commit-nodes Formation.
+6. THE Chapter 04 SHALL draw branch lines with SVG path drawing driven by scroll progress.
+7. THE Chapter 04 SHALL show inspectable evidence relationships in the order quote, then SHA, then verified tick.
+8. WHEN Chapter 05 scrolls into view, THE Site SHALL transition from the particle field into the product Showcase.
+9. THE Particle_Engine SHALL use one canvas, fixed in the background, and SHALL interpolate between adjacent Formations by Morph_Progress.
+10. FOR ALL Morph_Progress values from 0 to 1, THE Particle_Engine SHALL produce a particle position array of constant length with finite values.
+
+### Requirement 89: Scroll-Driven Scenes
+
+**User Story:** As a visitor, I want scenes that follow my scroll naturally, so that the page feels directed but stays under my control.
+
+#### Acceptance Criteria
+
+1. THE Site SHALL use GSAP with ScrollTrigger for pinned or sticky sections, scrubbed timelines, controlled parallax, perspective movement, particle morphing and SVG drawing.
+2. THE Site SHALL use only GSAP features that are free of charge under the license current for the installed version, and SHALL record that check.
+3. THE Site SHALL use native browser scrolling and SHALL NOT intercept the wheel, touch or keyboard scroll events.
+4. THE Site SHALL NOT depend on a smooth-scroll library.
+5. WHEN the user presses a navigation link, THE Site SHALL scroll to the target section and SHALL move keyboard focus to that section.
+
+### Requirement 90: Product Showcase
+
+**User Story:** As a visitor, I want to see the real product, so that I trust what GitKin does.
+
+#### Acceptance Criteria
+
+1. THE Showcase SHALL display real product screenshots copied and optimized from `docs/screenshots/phase14/after-*.jpg` and `frontend/e2e/screenshots/phase14-after/*.png` into `site/public/shots/`.
+2. WHILE the Showcase scrolls, THE Site SHALL scale or tilt the device frame in proportion to scroll progress.
+3. THE Showcase SHALL show sequential captions for voice, historical reasoning with the timeline, repository history, and Commit Forensics.
+4. THE Voice_Companion_Visual SHALL animate the ready, listening, investigating and speaking states.
+5. THE Voice_Companion_Visual SHALL be marked decorative and hidden from assistive technology, and SHALL NOT request microphone permission or play sound.
+6. THE Showcase SHALL provide a text alternative for every screenshot.
+
+### Requirement 91: Remaining Sections, Navigation and Footer
+
+**User Story:** As a visitor, I want to learn how GitKin works and who built it, so that I can decide to try it.
+
+#### Acceptance Criteria
+
+1. THE Site SHALL include a How It Works section with the steps ingest, ask, verified answer and inspect evidence.
+2. THE Site SHALL include interactive feature sections, not a card grid, covering voice or typed questions, cited and verified answers, documented, inferred and unknown distinctions, chronological timelines with stage badges, Commit Forensics with highlighted diff lines, per-repository isolation, local MiniLM embeddings, the free provider chain, Whisper speech-to-text with an edge-tts voice, repository-scoped history in browser localStorage, the Voice replies toggle, Copy answer and the evidence summary.
+3. THE Site SHALL describe the free provider chain as Groq gpt-oss-120b, then Cloudflare Workers AI gpt-oss-120b, then Groq gpt-oss-20b, with quota-aware cooldowns and a clean 429 or 503 instead of a fabricated answer.
+4. THE Site SHALL present engineering credibility using only these measured figures: 565 backend tests, 362 frontend tests, 6 Chromium audio tests, 110 Chromium UI checks, a sustained run of 22 of 22 and judge sessions of 16 of 18.
+5. THE Site SHALL label the sustained run and judge-session figures as single-sample results and not guarantees.
+6. THE Site SHALL include a "Built with Kiro" section naming spec-driven development, steering files and hooks.
+7. THE Site SHALL provide a sticky navigation with links to its sections and a "Launch GitKin" link to App_URL.
+8. THE Site SHALL provide a footer with the GitHub link, the MIT license and a data disclosure summary stating that Groq and Cloudflare receive the question plus retrieved excerpts, that edge-tts receives answer text, and that embeddings run locally.
+9. THE Site SHALL state no capability beyond those listed in this requirement and the Phase 15 design fact sheet.
+
+### Requirement 92: Performance and Accessibility
+
+**User Story:** As a visitor on any device, I want the site fast and usable, so that nothing blocks me.
+
+#### Acceptance Criteria
+
+1. THE Site SHALL choose a Device_Tier from `hardwareConcurrency`, `deviceMemory` and viewport size, with 1,500 to 6,000 particles on desktop tiers and about 800 particles on the minimal mobile tier.
+2. THE Particle_Engine SHALL cap the device pixel ratio at 2, and at 1.5 on the low and minimal tiers.
+3. WHILE the canvas is offscreen or the document is hidden, THE Particle_Engine SHALL pause its render loop.
+4. IF WebGL initialisation fails, THEN THE Site SHALL fall back to Canvas2D, and IF Canvas2D fails, THEN THE Site SHALL show a static SVG composition.
+5. WHILE Reduced_Motion_Mode is active, THE Site SHALL show a static composition, run no scrubbed motion and show all text.
+6. THE Site SHALL provide an intentional mobile layout at 390x844.
+7. THE Site SHALL show no splash gate, play no sound and request no microphone permission.
+8. THE Site SHALL load three.js through a dynamic import.
+9. THE Site SHALL keep the initial JavaScript at or below about 250 kB gzip including three.js, and SHALL report the measured size.
+10. THE Site SHALL provide semantic landmarks, a skip link, visible focus indicators and a contrast ratio of at least 4.5:1 for secondary text.
+11. AN automated accessibility scan of the Site SHALL report no serious or critical issue.
+12. THE Site SHALL provide a valid title, description, Open Graph tags and favicon.
+13. THE logo SHALL use G `#A18AE2`, K gradient `#EEEAF7` to `#9478D9`, "Git" `#F5F5F7` and "Kin" `#A18AE2`, with no glow, neon, drop shadow or filter applied to it.
+
+### Requirement 93: Verification
+
+**User Story:** As a maintainer, I want evidence that the site works, looks right and leaves the app untouched, so that I can publish it with confidence.
+
+#### Acceptance Criteria
+
+1. THE Site_Checks SHALL include Vitest tests for the Formation generators, the Device_Tier selector and the Reduced_Motion_Mode handling, using property-based tests where the logic is pure.
+2. THE Site_Checks SHALL include Playwright runs at 1440x900, 1920x1080 and 390x844.
+3. THE Playwright suite SHALL assert no console error, a canvas with non-blank pixels, visible text with JavaScript disabled and with reduced motion, a Launch link equal to App_URL, no horizontal overflow and an accessibility scan with no serious or critical issue.
+4. THE Playwright suite SHALL capture full-page screenshots, per-Chapter screenshots and a video recording of a scripted scroll through the whole page on desktop.
+5. THE release tooling SHALL inspect the captured screenshots and video, refine the design from the findings and record an honest self-review without inflated scores.
+6. THE release tooling SHALL run the frontend `npm test` and `npm run build` once and SHALL confirm that the results match the baselines of 362 frontend tests in 36 files and a passing build.
+7. THE release tooling SHALL create one local git commit with no push.

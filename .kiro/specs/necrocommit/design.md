@@ -1985,3 +1985,200 @@ Acceptance criteria in Requirements 78 (History_Store logic), 79 (Voice_Replies_
 - **Delete announcement.** The panel carries a persistent polite live region. The delete prompt is `role="alert"` and a confirmed delete announces "Deleted conversation: <title>".
 - **Copy confirmation placement.** The "Copied" text is positioned out of flow beside the action buttons so it causes no layout shift.
 - **Measured results (single run, one machine and day):** backend 565 passed, frontend 362 in 36 files, 6 Chromium audio e2e scenarios, 110 Chromium UI checks, JS bundle 211.48 kB against 190.5 kB (+11.0%).
+
+## Phase 15: GitKin marketing site, The Living Memory of Code
+
+### Overview
+
+Phase 15 adds `site/`, a standalone static marketing site for GitKin. It is one long scroll-driven page in five Chapters. A single fixed canvas draws thousands of particles that morph between Formations as the visitor scrolls, and GSAP ScrollTrigger drives word-level text reveals, SVG path drawing and the product Showcase. The Site shares no code, build or runtime with `frontend/` and `backend/`, which stay frozen at commit `1b17245`. It makes no backend call and no inference call, and it deploys from a static `dist/` on GitHub Pages, Netlify or Vercel.
+
+Design decisions:
+
+- **Vanilla TypeScript, no framework.** The page is one document with scroll scenes, not an application with state. Vanilla TypeScript plus Vite is the lightest option and keeps the JavaScript budget for three.js. Semantic HTML is authored statically in `index.html`, so it is complete without JavaScript.
+- **three.js points with custom shaders, loaded by dynamic import.** One `THREE.Points` draw call renders thousands of particles. Morphing happens in the vertex shader from two position attributes and a `uMorph` uniform, so the CPU does not rewrite buffers on each frame. A Canvas2D renderer implements the same interface as the fallback.
+- **GSAP 3.13+ with ScrollTrigger.** GSAP became free for all uses, including former Club plugins such as SplitText, from 3.13 under its standard "no charge" license. Task 88 verified this: `gsap@3.15.1` ships under the GSAP Standard "no charge" license (effective 30 April 2025), which allows commercial use of all plugins, and `three@0.187.0` is MIT. Sources are recorded in `site/LICENSES.md`. The Site uses ScrollTrigger and, where it helps, SplitText; a hand-written word splitter is the fallback and is the version unit-tested.
+- **Native scroll only.** No Lenis and no wheel interception. Pinning uses ScrollTrigger `pin` or CSS `position: sticky`.
+- **Progressive enhancement.** All copy is in the HTML. A `js` class on `<html>`, set by an inline script, enables the dim initial state. Without JavaScript the text keeps its pearl colour.
+
+#### Phase 15 fact sheet (the only capabilities the Site may state)
+
+- Voice or typed questions about a git repository's history.
+- Answers cite commits; the server verifies SHAs, quotes and numbers, drops unverified claims and refuses when nothing survives.
+- Documented, inferred and unknown distinctions; chronological timelines with stage badges; the Commit Forensics drawer with highlighted diff lines.
+- Per-repository isolation with a separate ChromaDB collection per repository; local MiniLM embeddings.
+- Free provider chain: Groq gpt-oss-120b, then Cloudflare Workers AI gpt-oss-120b, then Groq gpt-oss-20b; quota-aware cooldowns; a clean 429 or 503 instead of a fabricated answer.
+- Whisper speech-to-text via Groq; edge-tts voice.
+- Repository-scoped conversation history in browser localStorage; the Voice replies toggle; Copy answer; the evidence summary.
+- Measured figures from the README: 565 backend tests, 362 frontend tests, 6 Chromium audio tests, 110 Chromium UI checks, a sustained run of 22/22 and judge sessions of 16/18, all single samples on one machine and day.
+- Built with Kiro: spec-driven development, steering files and hooks.
+- Data disclosure: Groq and Cloudflare receive the question plus retrieved excerpts, edge-tts receives answer text, embeddings run locally.
+
+### Architecture
+
+```mermaid
+flowchart TD
+    HTML[index.html: semantic chapters, nav, footer] --> Boot[main.ts bootstrap]
+    Boot --> Motion{Reduced_Motion_Mode?}
+    Motion -- yes --> Static[Static composition, all text visible]
+    Motion -- no --> Tier[tier.ts selects Device_Tier]
+    Tier --> Engine[engine/index.ts dynamic import of three]
+    Engine -- WebGL fails --> C2D[Canvas2D renderer]
+    C2D -- fails --> SVG[Static SVG composition]
+    Boot --> Scenes[scenes/*.ts: GSAP ScrollTrigger]
+    Scenes -- Morph_Progress --> Engine
+    Scenes --> Words[words.ts: word Reveal]
+    Scenes --> Draw[SVG path drawing]
+    Scenes --> Show[Showcase frame and captions]
+```
+
+Directory layout (all under `site/`):
+
+- `package.json`, `vite.config.ts`, `tsconfig.json`, `vitest.config.ts`, `playwright.config.ts`, `.env.example`, `DEPLOY.md`, `LICENSES.md`
+- `index.html`: semantic landmarks, skip link, five Chapters, How It Works, features, credibility, Kiro, footer
+- `public/`: logo SVGs copied from `frontend/public/`, `favicon`, `og.png`, `shots/` optimized screenshots
+- `src/styles/`: `tokens.css`, `base.css`, `chapters.css`, `showcase.css`
+- `src/lib/`: `tier.ts`, `motion.ts`, `words.ts`, `appUrl.ts`, `progress.ts`
+- `src/engine/`: `formations.ts`, `morph.ts`, `renderer-three.ts`, `renderer-canvas2d.ts`, `renderer-static.ts`, `index.ts`
+- `src/scenes/`: `hero.ts`, `memory.ts`, `forgotten.ts`, `conversation.ts`, `evidence.ts`, `kin.ts`, `showcase.ts`, `voiceVisual.ts`
+- `tests/unit/` (Vitest) and `tests/e2e/` (Playwright)
+
+Chapter-to-Formation map:
+
+| Chapter | Formation | Scroll behaviour |
+|---|---|---|
+| Hero and 01 The Memory | `constellation` | orbital drift, parallax, cursor field |
+| 02 The Forgotten Context | `constellation` dimmed | pinned editorial type, word Reveal |
+| 03 The Conversation | `waveform` | morph from constellation by Morph_Progress |
+| 04 The Evidence | `branches` | morph to branches and nodes, SVG drawing, evidence chain |
+| 05 Meet Kin | `frame` | morph to the product frame, then Showcase |
+
+### Components and Interfaces
+
+```ts
+// engine/formations.ts
+export type FormationName = "constellation" | "waveform" | "branches" | "frame";
+export interface Formation { name: FormationName; positions: Float32Array; } // length = 3 * count
+export function generateFormation(name: FormationName, count: number, seed: number): Formation;
+
+// engine/morph.ts
+export function morph(a: Float32Array, b: Float32Array, t: number): Float32Array; // t clamped to [0, 1]
+export function morphProgress(scrollY: number, start: number, end: number): number;
+
+// lib/tier.ts
+export type DeviceTier = "high" | "medium" | "low" | "minimal";
+export interface DeviceSignals { cores?: number; memoryGb?: number; width: number; height: number; dpr: number; }
+export interface TierConfig { tier: DeviceTier; particles: number; dprCap: number; }
+export function selectTier(s: DeviceSignals): TierConfig;
+
+// lib/motion.ts
+export interface MotionPlan { scrub: boolean; drift: boolean; pointerField: boolean; words: "animated" | "static"; }
+export function planMotion(reduced: boolean): MotionPlan;
+
+// lib/words.ts
+export function splitWords(text: string): string[];
+export function wordOpacity(progress: number, index: number, total: number): number; // monotonic, clamped to [0, 1]
+
+// lib/appUrl.ts
+export function resolveAppUrl(env: string | undefined): string; // blank or invalid gives http://localhost:5173
+
+// engine/index.ts
+export interface ParticleRenderer {
+  setFormations(from: FormationName, to: FormationName): void;
+  setMorph(t: number): void;
+  setPointer(x: number, y: number): void;
+  start(): void; pause(): void; resize(w: number, h: number, dpr: number): void; dispose(): void;
+}
+export async function createRenderer(canvas: HTMLCanvasElement, cfg: TierConfig): Promise<ParticleRenderer>;
+```
+
+Behavioural notes:
+
+- `createRenderer` tries three.js (dynamic import), then Canvas2D, then returns a static renderer that draws a precomputed SVG composition. An `IntersectionObserver` and `visibilitychange` call `pause()` and `start()`.
+- Formations are deterministic for a given `(name, count, seed)`, generated with a seeded PRNG, so tests and screenshots are repeatable. The `constellation` and `branches` generators place clustered nodes joined by sampled edge points to form branch and merge shapes.
+- `selectTier` gives desktop tiers between 1,500 and 6,000 particles, about 800 on `minimal`, and caps DPR at 2 (`high`, `medium`) or 1.5 (`low`, `minimal`).
+- Scenes create ScrollTriggers with `scrub`, and each trigger calls `renderer.setMorph`. When `planMotion(true)` is in effect no ScrollTrigger is created, the renderer draws one frame of the constellation and the page shows all text.
+- Navigation links use anchors. The click handler calls `scrollIntoView` for native smooth behaviour only when motion is allowed, then focuses the target section with `tabindex="-1"`.
+- Voice_Companion_Visual is a small canvas or SVG with `aria-hidden="true"`, animated by CSS and a timer loop across the four states, with no audio and no `getUserMedia` call.
+- Brand: tokens `--obsidian: #0D0B14`, `--lavender: #A18AE2`, `--pearl: #F5F5F7`. The logo SVGs are used unchanged and no `filter`, glow or shadow is applied to them. Atmospheric lighting exists only inside the particle shader and background gradients.
+
+### Data Models
+
+- `DeviceSignals` and `TierConfig` as above.
+- `Formation`: `positions` is a `Float32Array` of `3 * count` values in a normalised scene space of roughly -1 to 1 per axis. A second per-particle attribute holds node weight, used by the shader for size.
+- `MotionPlan` as above.
+- Chapter content is static HTML. Showcase captions are a typed array `{ id, title, body, shot, alt }` in `src/scenes/showcase.ts`.
+- Environment: `VITE_APP_URL` (string, optional) and `VITE_BASE` (string, optional, default `./`).
+
+### Implementation notes and deviations
+
+- No blur on the Ch02 words: they use opacity and transform only.
+- Ch02 words rest at opacity 0.55 and brighten as the scroll reaches them.
+- GSAP and ScrollTrigger are not loaded under reduced motion; the page shows static content and one static particle frame.
+- The fixed particle stage fades out after Ch05 so the later sections read on a plain background.
+- System fonts only; no web font is downloaded.
+
+### Correctness Properties
+
+*A property is a characteristic or behavior that should hold true across all valid executions of a system-essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
+
+Property-based testing applies to the pure logic only: formation generation, morphing, tier selection, motion planning, word splitting and URL resolution. It does not apply to rendering, layout, GSAP scenes or the Playwright checks, which use example-based and browser tests.
+
+### Property 51: Formations are deterministic, fixed-length and finite
+
+*For any* formation name, particle count from 1 to 6,000 and integer seed, `generateFormation` SHALL return a `positions` array of exactly `3 * count` finite numbers within the scene bounds, and calling it twice with the same arguments SHALL return equal arrays.
+
+**Validates: Requirements 86.5, 88.10**
+
+### Property 52: Morph interpolation is bounded and keeps length
+
+*For any* two formation arrays of equal length and any `t`, including values outside 0 to 1, `morph(a, b, t)` SHALL return an array of the same length with finite values, SHALL equal `a` at `t <= 0` and `b` at `t >= 1`, and SHALL place each coordinate between the corresponding coordinates of `a` and `b`.
+
+**Validates: Requirements 88.9, 88.10**
+
+### Property 53: Scroll progress is clamped and monotonic
+
+*For any* `scrollY`, `start` and `end` with `start < end`, `morphProgress` SHALL return a value in 0 to 1, and for any `y1 <= y2` SHALL return a value for `y1` less than or equal to the value for `y2`.
+
+**Validates: Requirements 88.4, 88.5, 89.1**
+
+### Property 54: Device tier respects particle and DPR bounds
+
+*For any* combination of `hardwareConcurrency`, `deviceMemory` (including absent values), viewport size and device pixel ratio, `selectTier` SHALL return a tier whose particle count is within that tier's range (1,500 to 6,000 for desktop tiers, about 800 for `minimal`), whose `dprCap` is at most 2 (at most 1.5 for `low` and `minimal`), and a viewport narrower than 768 px SHALL never select a desktop tier. Reducing cores or memory while holding other signals fixed SHALL never raise the particle count.
+
+**Validates: Requirements 92.1, 92.2**
+
+### Property 55: Reduced motion disables all scrubbed motion
+
+*For any* reduced-motion flag, `planMotion(true)` SHALL return `scrub`, `drift` and `pointerField` all false and `words` equal to `"static"`, and `planMotion(false)` SHALL enable all of them.
+
+**Validates: Requirements 87.4, 92.5**
+
+### Property 56: Word splitting preserves the text
+
+*For any* string, joining the output of `splitWords` with single spaces SHALL equal the input after whitespace normalisation, and `wordOpacity` SHALL return a value in 0 to 1 that does not decrease as progress increases and does not increase as word index increases.
+
+**Validates: Requirements 87.1, 87.6**
+
+### Property 57: App URL resolution
+
+*For any* string or undefined value of `VITE_APP_URL`, `resolveAppUrl` SHALL return the trimmed value WHEN it is a non-empty valid http or https URL, and SHALL return `http://localhost:5173` otherwise.
+
+**Validates: Requirements 85.7**
+
+### Error Handling
+
+- WebGL context creation or shader compile failure: caught in `createRenderer`, logged at debug level only, then Canvas2D is used; a Canvas2D failure leaves the static SVG composition. No visible error is shown and no console error is emitted.
+- WebGL context loss: the renderer pauses and switches to Canvas2D.
+- Dynamic import of three.js fails (offline or blocked): the static composition is shown and all text remains visible.
+- GSAP or ScrollTrigger throws during setup: the bootstrap catches it, removes the `js` class so text returns to full visibility, and the page stays readable.
+- `VITE_APP_URL` blank or invalid: `resolveAppUrl` returns the default.
+- A missing screenshot file fails the build check in the Playwright suite, since each `<img>` has fixed dimensions and a text alternative.
+
+### Testing Strategy
+
+- **Property-based tests** (Vitest with fast-check, matching the frontend convention; at least 100 runs each): Properties 51 to 57, each tagged `// Feature: necrocommit, Property <N>: <text>`, each implemented as one test, in `site/tests/unit/`.
+- **Unit tests**: tier selection examples (a 16-core desktop, an 8 GB tablet, a 4-core phone), `planMotion`, `splitWords` on punctuation and Unicode, and renderer fallback order using mocked WebGL and Canvas2D failure.
+- **Playwright** (`site/tests/e2e/`, Chromium, projects at 1440x900, 1920x1080 and 390x844): no console error, canvas non-blank pixels, text visible with JavaScript disabled and with `reducedMotion: reduce`, the Launch link equals `VITE_APP_URL`, no horizontal overflow, an axe scan with 0 serious or critical issues, full-page and per-Chapter screenshots, and a scripted scroll video on desktop.
+- **Isolation check**: `git diff --stat` against `1b17245` for `frontend/` and `backend/` shows no change, then the frontend `npm test` and `npm run build` run once against the baselines of 362 tests in 36 files and a passing build.
+- **Bundle budget**: initial JavaScript at or below about 250 kB gzip including three.js, measured from `dist/` and reported; lazy chunks are reported separately.
+- All results are single runs on one machine and day, and are not guarantees. No live inference is performed in this phase.

@@ -777,7 +777,7 @@ Build NecroCommit incrementally: scaffold → config → ingestion → audio →
   - Add vitest tests for the cards (labels, group name, click, no fetch before click), keep the contrast test passing, and keep every asserted aria-label.
   - _Requirements: 71.1, 71.2, 71.3, 71.4, 71.5, 72.1, 72.2, 72.3, 72.4, 72.5, 72.6, 72.7_
 
-- [-] 81. Responsive and accessibility verification, AFTER screenshots, Chromium interaction checks, full regression, docs note and local commit
+- [x] 81. Responsive and accessibility verification, AFTER screenshots, Chromium interaction checks, full regression, docs note and local commit
   - Depends on task 80.
   - Check about 1440×900 and about 390×844 for horizontal overflow and covered controls, and check keyboard navigation, focus visibility, accessible names, the skip link and reduced motion.
   - Capture AFTER screenshots for the same states into `frontend/e2e/screenshots/after/`. Commit the screenshots only if they are small, otherwise git-ignore them and report their paths.
@@ -786,8 +786,154 @@ Build NecroCommit incrementally: scaffold → config → ingestion → audio →
   - Add a short README note only if needed. Create one local commit with no push and leave `backend/.env` untracked.
   - _Requirements: 73.1, 73.2, 73.3, 74.1, 74.2, 74.3, 74.4, 74.5, 74.6, 74.7_
 
+## Phase 14: Premium Product Experience, Repository-Scoped History and Release Polish (final before feature freeze)
+
+- [x] 82. BEFORE screenshots, design tokens, motion tokens and surgical layout cleanup
+  - Capture BEFORE screenshots into `frontend/e2e/screenshots/before/` (or the Phase 14 equivalent path) for the eight states in Requirement 84.6, before any Phase 14 UI change, using the existing Screenshot_Harness.
+  - Add the Design_Tokens for spacing, type scale, surface, border, radius and focus to `src/style.css`, and the Motion_System duration and easing tokens from Requirement 76.1, without wiring any animation yet.
+  - Add the thin themed scrollbar styling to the transcript scroll region, the workspace sidebar, the (not-yet-built) History_Panel container and the Timeline; reduce desktop sidebar overflow; keep the voice controls visible when repository Details expands; remove the "02" badge when connected; remove the idle microphone icon from StatusIndicator while keeping its listening, processing, speaking and error indicators; make the empty state fit 1440x900 and 1280x720 with no page scroll; rename "Ask out loud" to "Voice companion"; fix any horizontal overflow or clipping found.
+  - Add vitest and Testing Library tests for the badge removal, the idle-icon removal, the renamed label, and the no-horizontal-overflow checks that can be asserted without a real browser; keep the existing 244 frontend tests passing.
+  - _Requirements: 75.1, 75.2, 75.3, 75.4, 75.5, 75.6, 75.7, 75.8, 75.9, 75.10, 76.1, 84.6_
+
+- [x] 83. History_Store: versioned model, bounds, quota handling, migration, titles and active-conversation persistence
+  - Create `src/lib/history.ts` implementing the `HistoryIndex`/`RepoHistory`/`Conversation` model under the key `gitkin.history.v1`, importing (not duplicating) the `StoredTurn` shape and validation helpers from `src/lib/storage.ts`.
+  - Implement `loadIndex`, `saveIndex`, `createConversation`, `renameConversation`, `deleteConversation`, `appendTurn`, `setActiveConversationId`, `getActiveConversationId`, `listConversations`, `evictIfNeeded`, `generateTitle` and `migrateLegacyTurns`, with the 30-conversation and 50-turn bounds, the quota-exceeded evict-and-retry-once behavior, and malformed-record discarding.
+  - _Requirements: 78.1, 78.2, 78.3, 78.4, 78.5, 78.6, 78.7, 78.8, 78.9, 78.26, 78.28_
+  - [x]* 83.1 Write property test for conversation bound enforcement
+    - **Property 40: Conversation bound enforcement**
+    - **Validates: Requirements 78.3**
+  - [x]* 83.2 Write property test for turn bound enforcement
+    - **Property 41: Turn bound enforcement**
+    - **Validates: Requirements 78.4**
+  - [x]* 83.3 Write property test for per-repository isolation
+    - **Property 42: Per-repository isolation**
+    - **Validates: Requirements 78.1, 78.25**
+  - [x]* 83.4 Write property test for malformed-data discarding
+    - **Property 43: Malformed data is discarded without data loss to valid records**
+    - **Validates: Requirements 78.6**
+  - [x]* 83.5 Write property test for quota-failure degradation
+    - **Property 44: Quota failure degrades without throwing**
+    - **Validates: Requirements 78.5**
+  - [x]* 83.6 Write property test for title generation
+    - **Property 45: Title generation is deterministic and bounded**
+    - **Validates: Requirements 78.9**
+  - [x]* 83.7 Write property test for legacy migration
+    - **Property 46: Legacy turn migration is a lossless, idempotent round trip**
+    - **Validates: Requirements 78.7**
+  - [x]* 83.8 Write unit tests for active-conversation persistence and credential-free storage
+    - _Requirements: 78.8, 78.28_
+
+- [x] 84. History_Panel, conversation lifecycle, restore, and concurrency/isolation wiring
+  - Depends on task 83.
+  - Create `src/hooks/useConversationHistory.ts` wrapping `history.ts` for the active `repo_id`, and `src/components/HistoryPanel.tsx` (desktop slide-over within the transcript area, drawer below 899px) with a discoverable open control, Today/Yesterday/Earlier grouping, timestamps, active highlighting, an empty state, New Chat, inline rename, delete with confirmation, an optional local title filter, keyboard navigation, focus trap/return and Escape-to-close.
+  - Wire `App.tsx` and `useVoiceChat` (adding an `onTurnComplete` callback and capturing the active conversation id at turn start) so: reload restores the active Conversation; opening a past Conversation renders stored turns with zero inference and a "Saved answer · <date>" marker; a citation in a restored turn opens the Commit Drawer via the existing `getCommit`, showing "Evidence unavailable" on a missing commit; a `repoRevision` mismatch against the current commit count shows "Repository has changed since this answer"; switching repository or Conversation stops playback, aborts in-flight requests for the previous Conversation, and discards stale responses; a completed answer is appended to the Conversation that was active when its request started; rapid switching produces no duplicate turn and no cross-repository leakage.
+  - Implement the onboarding/conversation state set from Requirement 81 (no repository, checking, ingesting, connected-with-no-conversation, New Chat with Starter_Cards, restored historical conversation, active investigation, recoverable error) on top of the existing Phase 13 `repoView` value.
+  - _Requirements: 78.10, 78.11, 78.12, 78.13, 78.14, 78.15, 78.16, 78.17, 78.18, 78.19, 78.20, 78.21, 78.22, 78.23, 78.24, 78.25, 78.27, 81.1, 81.2, 81.3_
+  - [x]* 84.1 Write property test for active-turn capture across a conversation switch
+    - **Property 47: Active-turn capture survives a conversation switch**
+    - **Validates: Requirements 78.23, 78.24**
+  - [x]* 84.2 Write unit and Testing Library tests for the History_Panel
+    - Cover grouping, empty state, New Chat, inline rename, delete confirmation, the optional filter, keyboard navigation, focus trap and return, and Escape-to-close.
+    - _Requirements: 78.10, 78.11, 78.12, 78.13, 78.14, 78.15, 78.16_
+  - [x]* 84.3 Write unit tests for restore, revision-mismatch and reload-partial-turn behaviour
+    - Cover zero-inference restore, the saved-answer marker, the evidence-unavailable drawer message, the repository-changed notice, and that a reload during an in-flight request saves no partial turn.
+    - _Requirements: 78.18, 78.19, 78.20, 78.21, 78.27_
+  - [x]* 84.4 Write unit tests for rapid switching and cross-repository isolation in the UI layer
+    - _Requirements: 78.22, 78.23, 78.25_
+
+- [x] 85. Voice Replies toggle, Copy Answer, Evidence_Summary, and conversation presentation hierarchy
+  - Depends on task 84.
+  - Add the Voice_Replies_Toggle (switch role, `aria-checked`, default on, persisted at `gitkin.prefs.voiceReplies`) near the existing Replay control, add the `autoSpeak` option to `useVoiceChat`, suppress the automatic `/tts/stream` call while off, keep manual Replay and the microphone fully usable, and stop playback when the toggle is turned off during playback.
+  - Create `src/lib/answerFormat.ts` with the Copy Answer plain-text formatter and the Evidence_Summary unique-citation counter; wire a Copy Answer button next to Replay with an `aria-live` confirmation, and render the Evidence_Summary with no confidence score; refine the visual hierarchy of question, answer, citations, Timeline, unknowns and actions.
+  - Fix the Timeline accessibility gap so commit subjects are available to assistive technology via `aria-describedby` or the accessible name, keeping every currently-asserted aria-label or updating the assertion deliberately.
+  - _Requirements: 79.1, 79.2, 79.3, 79.4, 79.5, 79.6, 80.1, 80.2, 80.3, 80.4, 80.5, 80.6_
+  - [x]* 85.1 Write property test for Voice Replies preference round-trip
+    - **Property 48: Voice Replies preference round-trips**
+    - **Validates: Requirements 79.1**
+  - [x]* 85.2 Write property test for Copy Answer content completeness
+    - **Property 49: Copy Answer text contains every evidence element**
+    - **Validates: Requirements 80.2**
+  - [x]* 85.3 Write property test for Evidence_Summary uniqueness
+    - **Property 50: Evidence summary count matches unique verified citations**
+    - **Validates: Requirements 80.4**
+  - [x]* 85.4 Write unit tests for toggle-off suppressing autoplay and stopping active playback, and for the Timeline accessible-name fix
+    - _Requirements: 79.2, 79.3, 79.4, 80.6_
+
+- [x] 86. Motion system and Kin's voice presence
+  - Depends on task 85.
+  - Implement the one-time staggered workspace entrance (header, headline, repository card, Voice_Card, Conversation_Panel) gated by an in-memory `useEntranceOnce` flag so it never re-fires on a rerender of the same mount, and the one-time new-message reveal gated by a `data-turn-origin="new"` attribute that is never set for restored or rehydrated turns.
+  - Implement the scroll-linked edge fade on the Conversation_Panel, Timeline and History_Panel; the starter-card hover/focus, button-press, citation-reveal, Details expand/collapse, History_Panel open/close, conversation-selection, toggle-change, copy-confirmation and drawer enter/exit micro-interactions; using `transform` and `opacity` only, with every animation disabled under `prefers-reduced-motion: reduce` and no continuous animation running in a hidden or unmounted component.
+  - Implement the refined Voice_Card states (calm ready, restrained listening visualization, subtle transcribing, concentric-ring or rotating investigating, state-driven non-audio-reactive speaking waveform, concise error), deriving every state from the existing status value only, with no change to `useVoiceChat.ts` state logic or `AudioPlayer.tsx` internals.
+  - _Requirements: 76.2, 76.3, 76.4, 76.5, 76.6, 76.7, 76.8, 76.9, 77.1, 77.2, 77.3, 77.4, 77.5, 77.6, 77.7, 77.8_
+  - [x]* 86.1 Write unit tests for entrance-once behaviour
+    - Assert the workspace entrance animation class/attribute is applied on first mount and not reapplied on a rerender of the same mount.
+    - _Requirements: 76.2_
+  - [x]* 86.2 Write unit tests for new-message-only reveal
+    - Assert `data-turn-origin="new"` drives the reveal for a freshly appended turn and is absent for a restored or rehydrated turn.
+    - _Requirements: 76.3, 76.4_
+  - [x]* 86.3 Write unit tests for reduced-motion disabling every animation
+    - Mock `prefers-reduced-motion: reduce` and assert no animation class/keyframe is active.
+    - _Requirements: 76.8_
+  - [x]* 86.4 Write unit tests for the Voice_Card state set
+    - Assert each `data-status` value maps to its specified presentation and that no state is derived from a timer.
+    - _Requirements: 77.1, 77.2, 77.3, 77.4, 77.5, 77.6, 77.7_
+
+- [x] 87. Responsive and accessibility verification, AFTER screenshots, motion recording, full regression, docs and local commit
+  - Depends on task 86.
+  - Verify the five viewports (1920x1080, 1440x900, 1280x720, 768x1024, 390x844) for horizontal overflow, clipping, competing fixed elements and motion-caused layout shift; verify keyboard navigation, focus visibility, History_Panel keyboard navigation, drawer focus trap and return, and accessible confirmation messages; run an automated accessibility scan and resolve every serious or critical finding.
+  - Capture AFTER screenshots for the eight states in Requirement 84.6 and, where practical, a short recording of the Motion_System, keeping it out of version control unless small.
+  - Run the full `npm test`, `npm run build`, `npm run test:e2e`, `npm run test:ui` and the backend `pytest` once, report counts against the baselines of 565 backend tests, 244 frontend tests in 25 files, 6 Chromium audio e2e scenarios and 30 Chromium UI checks, report the production bundle size before and after this phase against the about-15%-growth target, and fix any regression found.
+  - Update the README, `SUBMISSION.md` and the steering files to match the implementation delivered in this phase, including the history/localStorage privacy disclosure (no credentials stored, data stays in this browser, no sync across devices) and a final report distinguishing mocked tests, real-browser tests and live inference (none performed). Create one local git commit with no push and leave `backend/.env` untracked.
+  - _Requirements: 75.9, 82.1, 82.2, 82.3, 82.4, 82.5, 82.6, 83.1, 83.2, 83.3, 83.4, 84.5, 84.6, 84.7, 84.8, 84.9, 84.10_
+
+## Phase 15: GitKin marketing site, The Living Memory of Code
+
+- [x] 88. Scaffold `site/`, brand tokens, semantic content, deploy config and license check
+  - Create `site/` at the repository root as a separate package with its own `package.json`, `vite.config.ts` (relative base by default, `VITE_BASE` override), `tsconfig.json`, `vitest.config.ts`, `playwright.config.ts`, `.env.example` and style files. Use vanilla TypeScript with Vite; add no React or Preact unless a concrete need is recorded. Touch nothing under `frontend/`, `backend/` or `backend/chroma_data/`.
+  - Add the brand tokens (obsidian `#0D0B14`, lavender `#A18AE2`, pearl `#F5F5F7`), copy the logo SVGs from `frontend/public/` into `site/public/` without geometry change, and add a favicon, title, description and Open Graph tags.
+  - Write the complete semantic `index.html`: landmarks, skip link, sticky navigation with section links, Launch GitKin and GitHub links, the five Chapters, How It Works, feature sections, engineering credibility, Kiro attribution, CTA and footer with the MIT license and data disclosure summary, using only the Phase 15 fact sheet. Add `src/lib/appUrl.ts` reading `VITE_APP_URL` (default `http://localhost:5173`). Make all text fully visible without JavaScript.
+  - Install GSAP (3.13 or later) and three.js, verify their versions and license terms, and record them in `site/LICENSES.md`; add `site/DEPLOY.md` with GitHub Pages, Netlify and Vercel notes and a "Marketing site" section in the root README.
+  - _Requirements: 85.1, 85.2, 85.3, 85.4, 85.5, 85.6, 85.7, 85.8, 85.9, 85.10, 85.11, 87.4, 87.5, 89.2, 91.1, 91.2, 91.3, 91.4, 91.5, 91.6, 91.7, 91.8, 91.9, 92.10, 92.12, 92.13_
+
+- [x] 89. Generative particle engine: formations, morphing, device tiers, renderers and unit tests
+  - Depends on task 88.
+  - Implement `src/engine/formations.ts` (seeded, deterministic `constellation`, `waveform`, `branches` and `frame` generators), `src/engine/morph.ts`, `src/lib/tier.ts`, `src/lib/motion.ts`, `src/lib/words.ts` and `src/lib/appUrl.ts` as pure functions.
+  - Implement the three.js `Points` renderer with custom vertex and fragment shaders (morph uniform, orbital drift, depth and parallax, cursor field), the Canvas2D fallback renderer, the static SVG fallback, device-pixel-ratio caps, offscreen and hidden-tab pause, WebGL context-loss handling, and `createRenderer` with a dynamic import of three.js.
+  - Write Vitest tests, including fast-check property tests with at least 100 runs, for Property 51 (formations), Property 52 (morph), Property 53 (scroll progress), Property 54 (device tier), Property 55 (reduced-motion plan), Property 56 (word splitting) and Property 57 (App URL), tagged `// Feature: necrocommit, Property <N>: <text>`, plus unit tests for the renderer fallback order.
+  - _Requirements: 85.7, 86.2, 86.3, 86.4, 86.5, 87.1, 87.6, 88.9, 88.10, 89.1, 92.1, 92.2, 92.3, 92.4, 92.5, 92.8, 93.1_
+
+- [x] 90. Hero, kinetic typography and Chapters 01 to 04 wired to particle morphing
+  - Depends on task 89.
+  - Build the full-viewport hero with oversized editorial type, a cinematic line-and-word entrance, usable Launch GitKin and View on GitHub links, and the constellation canvas fixed in the background; keep text contrast at least 4.5:1.
+  - Implement GSAP ScrollTrigger word-level Reveal (dim to pearl, optional blur-to-focus where it performs) and scroll-out fades, preserving the original text in the accessibility tree and removing the `js` class on any setup failure.
+  - Build Chapter 01 The Memory, 02 The Forgotten Context (pinned editorial type), 03 The Conversation (morph to the waveform Formation) and 04 The Evidence (morph to branches and nodes, scrubbed SVG path drawing of branch lines, and the quote, SHA and verified-tick evidence chain), with scrubbed timelines, controlled parallax and perspective movement. Use native scrolling only, with no wheel interception and no smooth-scroll library, and anchor navigation that moves focus to the target section.
+  - _Requirements: 86.1, 86.6, 86.7, 86.8, 86.9, 87.1, 87.2, 87.3, 87.4, 87.6, 88.1, 88.2, 88.3, 88.4, 88.5, 88.6, 88.7, 88.9, 89.1, 89.3, 89.4, 89.5_
+
+- [x] 91. Chapter 05 showcase, voice companion visual, remaining sections and mobile layout
+  - Depends on task 90.
+  - Copy and optimize the real screenshots from `docs/screenshots/phase14/after-*.jpg` and `frontend/e2e/screenshots/phase14-after/*.png` into `site/public/shots/` with fixed dimensions and text alternatives.
+  - Build Chapter 05 Meet Kin with the cinematic transition from the particle field into the Showcase: a device frame that scales or tilts with scroll and sequential captions for voice, historical reasoning with the timeline, repository history and Commit Forensics.
+  - Build the decorative, `aria-hidden` Voice_Companion_Visual with ready, listening, investigating and speaking states (no sound, no microphone request), interactive How It Works and feature sections, engineering credibility with the measured figures labelled as single samples, the Kiro attribution, the CTA and the footer styling; add the intentional 390x844 mobile layout.
+  - _Requirements: 88.8, 90.1, 90.2, 90.3, 90.4, 90.5, 90.6, 91.1, 91.2, 91.3, 91.4, 91.5, 91.6, 91.7, 91.8, 92.6, 92.7_
+
+- [x] 92. Reduced motion, performance budget, accessibility and the Playwright suite with visual refinement
+  - Depends on task 91.
+  - Implement the Reduced_Motion_Mode static composition, verify the initial JavaScript budget (about 250 kB gzip or less including three.js, lazy chunks reported separately) and tune particle counts and shaders to it.
+  - Write the Playwright suite at 1440x900, 1920x1080 and 390x844: no console error, canvas non-blank pixels, text visible with JavaScript disabled and with reduced motion, the Launch link equal to `VITE_APP_URL`, no horizontal overflow, and an axe scan with 0 serious or critical issues; capture full-page and per-Chapter screenshots and a video of a scripted scroll through the whole page on desktop (mobile optional), keeping large media out of version control.
+  - Inspect the screenshots and video, run refinement passes on layout, typography, contrast and motion, and write an honest design self-review without inflated scores.
+  - _Requirements: 86.7, 87.5, 92.1, 92.2, 92.3, 92.4, 92.5, 92.6, 92.7, 92.8, 92.9, 92.10, 92.11, 92.12, 92.13, 93.2, 93.3, 93.4, 93.5_
+
+- [-] 93. Final regression, documentation and local commit
+  - Depends on task 92.
+  - Run the full `site/` Vitest and Playwright suites and `vite build`, and report the counts and bundle sizes as single-run results.
+  - Confirm with `git diff` against `1b17245` that nothing under `frontend/`, `backend/` or `backend/chroma_data/` changed, then run the frontend `npm test` and `npm run build` once and confirm 362 tests in 36 files and a passing build.
+  - Finish `site/DEPLOY.md`, the root README "Marketing site" section and the license record; confirm no secret is committed and `backend/.env` stays untracked. Create one local git commit with no push.
+  - _Requirements: 85.2, 85.3, 85.10, 85.11, 93.6, 93.7_
 ## Notes
 
+- Phase 15 tasks 88-93 are appended after task 87; tasks 1-87 are unchanged. No Phase 15 task has sub-tasks and none is optional. Tasks 88-93 are sequential because each builds on the previous one. The scope is the new `site/` package only; `frontend/` and `backend/` are frozen.
+
+- Phase 14 tasks 82-87 are appended after task 81; tasks 1-81 are unchanged. No Phase 14 top-level task is marked optional; property and unit test sub-tasks are marked optional with `*` per the established convention. Tasks 82-87 are kept sequential because they all touch `App.tsx`, `style.css` and the new `history.ts`/`HistoryPanel.tsx` files. Task 84's rename, delete and local-filter conveniences may be completed by documented deferral if they conflict with a higher-priority fix elsewhere in the task; History_Panel listing, New Chat, restore and safe switching are not deferrable.
 - Phase 13 tasks 78-81 are appended after task 77; tasks 1-77 are unchanged. No Phase 13 task is marked optional and none adds a property test. Tasks 78-81 all edit `App.tsx` and the stylesheet and stay sequential. The scope is frontend only.
 
 - Phase 12 tasks 75-77 are appended after task 74; tasks 1-74 are unchanged. No Phase 12 task is marked optional and none adds a property test. The scope is frontend audio playback only. Task 77 may run the browser check only if it is feasible.
@@ -894,7 +1040,19 @@ Build NecroCommit incrementally: scaffold → config → ingestion → audio →
     { "id": 73, "tasks": ["78"] },
     { "id": 74, "tasks": ["79"] },
     { "id": 75, "tasks": ["80"] },
-    { "id": 76, "tasks": ["81"] }
+    { "id": 76, "tasks": ["81"] },
+    { "id": 77, "tasks": ["82"] },
+    { "id": 78, "tasks": ["83.1", "83.2", "83.3", "83.4", "83.5", "83.6", "83.7", "83.8"] },
+    { "id": 79, "tasks": ["84.1", "84.2", "84.3", "84.4"] },
+    { "id": 80, "tasks": ["85.1", "85.2", "85.3", "85.4"] },
+    { "id": 81, "tasks": ["86.1", "86.2", "86.3", "86.4"] },
+    { "id": 82, "tasks": ["87"] },
+    { "id": 83, "tasks": ["88"] },
+    { "id": 84, "tasks": ["89"] },
+    { "id": 85, "tasks": ["90"] },
+    { "id": 86, "tasks": ["91"] },
+    { "id": 87, "tasks": ["92"] },
+    { "id": 88, "tasks": ["93"] }
   ]
 }
 ```

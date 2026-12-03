@@ -1,0 +1,69 @@
+/* GitKin brand tokens. No glow, filter or shadow on brand elements. */
+:root {
+  /* Colour */
+  --obsidian: #0d0b14;
+  --lavender: #a18ae2;
+  --lavender-deep: #9478d9;
+  --lavender-pale: #eeeaf7;
+  --pearl: #f5f5f7;
+  --surface-1: #14111e;
+  --surface-2: #1b1729;
+  --surface-3: #251f38;
+  --border: #2e2745;
+  --border-strong: #463c6b;
+  /* Muted text: about 7.6:1 on obsidian, above the 4.5:1 minimum. */
+  --muted: #b3aec6;
+  /* Dim state for word Reveal (decorative, never the resting colour). */
+  --dim: #5a5472;
+
+  /* Type: system stacks only, nothing is downloaded. */
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Times New Roman", serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+
+  /* Editorial scale */
+  --fs-display: clamp(3.25rem, 11.5vw, 12.5rem);
+  --fs-h1: clamp(2.5rem, 7vw, 6.5rem);
+  --fs-h2: clamp(2rem, 4.6vw, 4.25rem);
+  --fs-h3: clamp(1.25rem, 2vw, 1.75rem);
+  --fs-lead: clamp(1.125rem, 1.6vw, 1.5rem);
+  --fs-body: clamp(1rem, 1.1vw, 1.125rem);
+  --fs-small: 0.875rem;
+  --fs-eyebrow: 0.8125rem;
+  --lh-tight: 0.95;
+  --lh-heading: 1.08;
+  --lh-body: 1.6;
+
+  /* Spacing */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4.5rem;
+  --space-9: 7rem;
+  --space-10: clamp(6rem, 14vw, 12rem);
+  --gutter: clamp(1.25rem, 5vw, 5rem);
+  --measure: 62ch;
+  --max-width: 1440px;
+
+  /* Radii */
+  --radius-s: 6px;
+  --radius-m: 12px;
+  --radius-l: 20px;
+  --radius-pill: 999px;
+
+  /* Motion */
+  --dur-fast: 150ms;
+  --dur-base: 300ms;
+  --dur-slow: 700ms;
+  --dur-cinematic: 1200ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+
+  --nav-height: 64px;
+  color-scheme: dark;
+}

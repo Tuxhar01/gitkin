@@ -1,0 +1,109 @@
+/* Scroll scenes (task 90). Hidden states come from GSAP at runtime, never from CSS,
+   so without JavaScript, or under reduced motion, every word is visible.
+   Layout rules for scenes hang off html.scenes-on and html.pin-on, both set by JS. */
+
+main { overflow-x: clip; }
+[tabindex="-1"]:focus { outline: none; }
+html.motion.scenes-on { scroll-behavior: auto; }
+
+/* ---- Hero entrance: pure CSS, plays at once, no JS needed, never gates the CTAs ---- */
+.hero .display .line { display: block; overflow: hidden; padding: 0.05em 0 0.15em; margin: -0.05em 0 -0.15em; }
+.hero .display .line-in { display: block; }
+@keyframes rise { from { transform: translateY(108%); } }
+@keyframes fade-up { from { opacity: 0; transform: translateY(18px); } }
+@keyframes stage-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .hero .display .line-in { animation: rise 0.95s var(--ease-out) backwards; animation-delay: calc(0.08s + var(--i, 0) * 0.1s); }
+  .hero .eyebrow { animation: fade-up 0.8s var(--ease-out) 0.02s backwards; }
+  .hero-tagline { animation: fade-up 0.8s var(--ease-out) 0.5s backwards; }
+  .hero-sub { animation: fade-up 0.8s var(--ease-out) 0.6s backwards; }
+  .cta-row { animation: fade-up 0.8s var(--ease-out) 0.7s backwards; }
+  .stage { animation: stage-in 1.8s var(--ease-out) 0.5s backwards; }
+}
+
+/* ---- Chapter heads: ghost numeral and masked title ---- */
+.chapter-head { position: relative; isolation: isolate; }
+.chapter-head .h1 { font-size: clamp(2.5rem, 6vw, 5.75rem); }
+.ghost-num {
+  position: absolute; right: 0; top: 0.28em; z-index: -1;
+  font-family: var(--font-display); font-size: clamp(6rem, 15vw, 14rem); line-height: 1;
+  color: transparent; -webkit-text-stroke: 1.5px rgba(161, 138, 226, 0.18);
+  pointer-events: none; user-select: none; white-space: nowrap;
+}
+.mask { display: inline-block; overflow: hidden; vertical-align: top; padding: 0.06em 0 0.16em; margin: -0.06em 0 -0.16em; }
+.mask .w { display: inline-block; }
+
+/* ---- Pinned scenes (desktop, motion allowed) ---- */
+.wrap.chapter-after { padding-top: var(--space-8); padding-bottom: var(--space-9); }
+html.pin-on :is(#memory, #forgotten, #evidence, #kin) { padding-top: 0; padding-bottom: 0; }
+html.pin-on .scene { min-height: calc(100svh - var(--nav-height)); display: flex; align-items: center; }
+html.pin-on .scene > .wrap { width: 100%; padding-top: var(--space-5); padding-bottom: var(--space-5); }
+html.pin-on .scene .chapter-head { margin-bottom: var(--space-6); }
+
+/* Chapter 01 captions: a short list; stacked into one cell while pinned. */
+.captions { display: grid; gap: var(--space-2); margin: var(--space-5) 0; }
+.captions li { font-family: var(--font-display); font-size: clamp(1.5rem, 3vw, 2.75rem); line-height: 1.1; letter-spacing: -0.015em; color: var(--lavender); }
+html.pin-on .captions li { grid-area: 1 / 1; }
+
+/* Chapter 02 statement */
+.statement { font-family: var(--font-display); font-size: clamp(2rem, 5.4vw, 6rem); line-height: 1.08; letter-spacing: -0.02em; max-width: 22em; }
+.statement .w { display: inline-block; }
+.statement .kw { font-style: normal; color: var(--lavender); }
+
+/* Chapter 03 question line and screenshot */
+.ask-block { margin-top: var(--space-8); }
+.ask { margin-top: var(--space-3); font-family: var(--font-display); font-size: clamp(2rem, 5.4vw, 6rem); line-height: 1.08; letter-spacing: -0.02em; max-width: 14em; }
+.ask .w { display: inline-block; }
+.caret { display: none; }
+html.scenes-on .caret { display: inline-block; width: 0.05em; height: 0.85em; margin-left: 0.12em; background: var(--lavender); vertical-align: -0.06em; animation: blink 1.1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* Chapter 04 answer card */
+.evidence-col { max-width: min(36vw, 34rem); }
+.evidence-col .lead { font-size: clamp(1.05rem, 1.35vw, 1.3rem); max-width: 36ch; }
+.answer-card { margin-top: var(--space-5); padding: var(--space-5); background: rgba(20, 17, 30, 0.88); border: 1px solid var(--border-strong); border-radius: var(--radius-l); }
+.ac-label { font-family: var(--font-mono); font-size: var(--fs-eyebrow); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.ac-q { margin-top: var(--space-2); font-weight: 600; font-size: 1.0625rem; }
+.ac-claim { margin-top: var(--space-3); font-size: 1.125rem; line-height: 1.55; }
+mark.ac-quote { display: inline-block; position: relative; isolation: isolate; background: rgba(161, 138, 226, 0.24); color: var(--pearl); padding: 0 0.2em; border-radius: 3px; }
+.ac-hl { display: none; }
+html.scenes-on mark.ac-quote { background: transparent; }
+html.scenes-on .ac-hl { display: block; position: absolute; inset: 0; background: rgba(161, 138, 226, 0.26); border-radius: 3px; z-index: -1; transform-origin: left center; }
+.ac-chain { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-4); font-family: var(--font-mono); font-size: var(--fs-eyebrow); }
+.ac-chain li { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.8rem; border: 1px solid var(--border-strong); border-radius: var(--radius-pill); }
+.ac-chain code { color: var(--pearl); }
+.ac-chain .c-ok { border-color: var(--lavender); color: var(--lavender); }
+.ac-chain .c-badge { background: var(--lavender); border-color: var(--lavender); color: var(--obsidian); font-weight: 600; }
+.tick path { stroke-dasharray: 100 101; }
+.ac-drop { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem var(--space-4); margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px dashed var(--border-strong); }
+.ac-drop-text { position: relative; display: inline-block; color: var(--muted); text-decoration: line-through; }
+html.scenes-on .ac-drop-text { text-decoration: none; }
+.strike { display: none; }
+html.scenes-on .strike { display: block; position: absolute; left: 0; right: 0; top: 56%; height: 1.5px; background: var(--pearl); transform-origin: left center; }
+.ac-drop-tag { font-family: var(--font-mono); font-size: var(--fs-eyebrow); color: var(--lavender); }
+.ac-note { margin-top: var(--space-5); font-size: var(--fs-small); }
+
+/* Chapter 04 overlay: lanes and nodes drawn over the particle formation, aligned in JS. */
+.evidence-overlay { display: none; position: fixed; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; opacity: 0; }
+html.pin-on .evidence-overlay { display: block; }
+.eo-lane, .eo-merge, .eo-link { fill: none; stroke-dasharray: 100 101; stroke-dashoffset: 100; }
+.eo-lane { stroke: var(--lavender); stroke-width: 1.25; stroke-opacity: 0.6; }
+.eo-merge { stroke: var(--lavender); stroke-width: 1.25; stroke-opacity: 0.42; }
+.eo-link { stroke: var(--pearl); stroke-width: 1.5; }
+.eo-node { fill: var(--obsidian); stroke: var(--lavender); stroke-width: 1.5; transform-box: fill-box; transform-origin: center; }
+.eo-ring { fill: none; stroke: var(--lavender); stroke-width: 1.5; transform-box: fill-box; transform-origin: center; }
+.eo-target { fill: var(--lavender); transform-box: fill-box; transform-origin: center; }
+.eo-label { font-family: var(--font-mono); font-size: 12px; fill: var(--pearl); }
+
+@media (max-width: 900px) {
+  .evidence-col { max-width: none; }
+  .statement { font-size: clamp(2rem, 8.4vw, 3.4rem); }
+  .ask { font-size: clamp(2rem, 8.4vw, 3.4rem); }
+  .ghost-num { font-size: clamp(5rem, 30vw, 9rem); top: 0.1em; }
+  .chapter-head .h1 { font-size: clamp(2.25rem, 10vw, 3.5rem); }
+  .wrap.chapter-after { padding-top: var(--space-6); padding-bottom: var(--space-7); }
+  .ask-block { margin-top: var(--space-5); }
+}
+
+.hero .display { font-size: clamp(3.4rem, 10vw, 11rem); }
+.hero-sub { max-width: 60ch; }

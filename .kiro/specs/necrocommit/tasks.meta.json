@@ -47,6 +47,10 @@
     "64. Fix rate-limit hint selection, quota classification and the runner stop rule": {
       "status": "passed",
       "lastRunTimestamp": 1796188219478
+    },
+    "84.1 Write property test for active-turn capture across a conversation switch": {
+      "status": "passed",
+      "lastRunTimestamp": 1796239812519
     }
   },
   "executionHistory": {
@@ -1791,6 +1795,305 @@
         "executionId": "8e8793e9-0e20-47f3-9f40-3783f99434d4",
         "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
         "timestamp": 1796235818494
+      },
+      {
+        "executionId": "8e8793e9-0e20-47f3-9f40-3783f99434d4",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796237035331
+      }
+    ],
+    "82. BEFORE screenshots, design tokens, motion tokens and surgical layout cleanup": [
+      {
+        "executionId": "2b81cb5d-40a6-41f1-ae25-eddec5aa5d6f",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796238187727
+      },
+      {
+        "executionId": "2b81cb5d-40a6-41f1-ae25-eddec5aa5d6f",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796238221854
+      },
+      {
+        "executionId": "2b81cb5d-40a6-41f1-ae25-eddec5aa5d6f",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796238929766
+      }
+    ],
+    "87. Responsive and accessibility verification, AFTER screenshots, motion recording, full regression, docs and local commit": [
+      {
+        "executionId": "2b81cb5d-40a6-41f1-ae25-eddec5aa5d6f",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796238187928
+      },
+      {
+        "executionId": "2b81cb5d-40a6-41f1-ae25-eddec5aa5d6f",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796242071115
+      },
+      {
+        "executionId": "2b81cb5d-40a6-41f1-ae25-eddec5aa5d6f",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796244828972
+      }
+    ],
+    "83.1 Write property test for conversation bound enforcement": [
+      {
+        "executionId": "2b81cb5d-40a6-41f1-ae25-eddec5aa5d6f",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796238940835
+      },
+      {
+        "executionId": "2b81cb5d-40a6-41f1-ae25-eddec5aa5d6f",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796239193930
+      }
+    ],
+    "83. History_Store: versioned model, bounds, quota handling, migration, titles and active-conversation persistence": [
+      {
+        "executionId": "2b81cb5d-40a6-41f1-ae25-eddec5aa5d6f",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796239194116
+      }
+    ],
+    "83.2 Write property test for turn bound enforcement": [
+      {
+        "executionId": "2b81cb5d-40a6-41f1-ae25-eddec5aa5d6f",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796239194429
+      }
+    ],
+    "83.3 Write property test for per-repository isolation": [
+      {
+        "executionId": "2b81cb5d-40a6-41f1-ae25-eddec5aa5d6f",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796239195876
+      }
+    ],
+    "83.4 Write property test for malformed-data discarding": [
+      {
+        "executionId": "2b81cb5d-40a6-41f1-ae25-eddec5aa5d6f",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796239196362
+      }
+    ],
+    "83.5 Write property test for quota-failure degradation": [
+      {
+        "executionId": "2b81cb5d-40a6-41f1-ae25-eddec5aa5d6f",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796239197875
+      }
+    ],
+    "83.6 Write property test for title generation": [
+      {
+        "executionId": "2b81cb5d-40a6-41f1-ae25-eddec5aa5d6f",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796239198366
+      }
+    ],
+    "83.7 Write property test for legacy migration": [
+      {
+        "executionId": "2b81cb5d-40a6-41f1-ae25-eddec5aa5d6f",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796239199859
+      }
+    ],
+    "83.8 Write unit tests for active-conversation persistence and credential-free storage": [
+      {
+        "executionId": "2b81cb5d-40a6-41f1-ae25-eddec5aa5d6f",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796239200376
+      }
+    ],
+    "84.1 Write property test for active-turn capture across a conversation switch": [
+      {
+        "executionId": "2b81cb5d-40a6-41f1-ae25-eddec5aa5d6f",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796239201144
+      },
+      {
+        "executionId": "2b81cb5d-40a6-41f1-ae25-eddec5aa5d6f",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796240413631
+      }
+    ],
+    "84.2 Write unit and Testing Library tests for the History_Panel": [
+      {
+        "executionId": "2b81cb5d-40a6-41f1-ae25-eddec5aa5d6f",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796240410131
+      }
+    ],
+    "84. History_Panel, conversation lifecycle, restore, and concurrency/isolation wiring": [
+      {
+        "executionId": "2b81cb5d-40a6-41f1-ae25-eddec5aa5d6f",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796240410268
+      }
+    ],
+    "84.3 Write unit tests for restore, revision-mismatch and reload-partial-turn behaviour": [
+      {
+        "executionId": "2b81cb5d-40a6-41f1-ae25-eddec5aa5d6f",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796240411627
+      }
+    ],
+    "84.4 Write unit tests for rapid switching and cross-repository isolation in the UI layer": [
+      {
+        "executionId": "2b81cb5d-40a6-41f1-ae25-eddec5aa5d6f",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796240412642
+      }
+    ],
+    "85.1 Write property test for Voice Replies preference round-trip": [
+      {
+        "executionId": "2b81cb5d-40a6-41f1-ae25-eddec5aa5d6f",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796240413959
+      },
+      {
+        "executionId": "2b81cb5d-40a6-41f1-ae25-eddec5aa5d6f",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796241025395
+      }
+    ],
+    "85. Voice Replies toggle, Copy Answer, Evidence_Summary, and conversation presentation hierarchy": [
+      {
+        "executionId": "2b81cb5d-40a6-41f1-ae25-eddec5aa5d6f",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796241025566
+      }
+    ],
+    "85.3 Write property test for Evidence_Summary uniqueness": [
+      {
+        "executionId": "2b81cb5d-40a6-41f1-ae25-eddec5aa5d6f",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796241026440
+      }
+    ],
+    "86.1 Write unit tests for entrance-once behaviour": [
+      {
+        "executionId": "2b81cb5d-40a6-41f1-ae25-eddec5aa5d6f",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796241027413
+      },
+      {
+        "executionId": "2b81cb5d-40a6-41f1-ae25-eddec5aa5d6f",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796242068225
+      }
+    ],
+    "85.2 Write property test for Copy Answer content completeness": [
+      {
+        "executionId": "2b81cb5d-40a6-41f1-ae25-eddec5aa5d6f",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796241028403
+      }
+    ],
+    "85.4 Write unit tests for toggle-off suppressing autoplay and stopping active playback, and for the Timeline accessible-name fix": [
+      {
+        "executionId": "2b81cb5d-40a6-41f1-ae25-eddec5aa5d6f",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796241029672
+      }
+    ],
+    "86.4 Write unit tests for the Voice_Card state set": [
+      {
+        "executionId": "2b81cb5d-40a6-41f1-ae25-eddec5aa5d6f",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796242067241
+      }
+    ],
+    "86. Motion system and Kin's voice presence": [
+      {
+        "executionId": "2b81cb5d-40a6-41f1-ae25-eddec5aa5d6f",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796242067411
+      }
+    ],
+    "86.2 Write unit tests for new-message-only reveal": [
+      {
+        "executionId": "2b81cb5d-40a6-41f1-ae25-eddec5aa5d6f",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796242069245
+      }
+    ],
+    "86.3 Write unit tests for reduced-motion disabling every animation": [
+      {
+        "executionId": "2b81cb5d-40a6-41f1-ae25-eddec5aa5d6f",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796242070268
+      }
+    ],
+    "88. Scaffold `site/`, brand tokens, semantic content, deploy config and license check": [
+      {
+        "executionId": "9d2ad653-860e-4a53-bd4b-af9fcb8b5459",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796246852957
+      },
+      {
+        "executionId": "9d2ad653-860e-4a53-bd4b-af9fcb8b5459",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796247388275
+      }
+    ],
+    "89. Generative particle engine: formations, morphing, device tiers, renderers and unit tests": [
+      {
+        "executionId": "9d2ad653-860e-4a53-bd4b-af9fcb8b5459",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796247395917
+      },
+      {
+        "executionId": "9d2ad653-860e-4a53-bd4b-af9fcb8b5459",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796248168929
+      }
+    ],
+    "90. Hero, kinetic typography and Chapters 01 to 04 wired to particle morphing": [
+      {
+        "executionId": "9d2ad653-860e-4a53-bd4b-af9fcb8b5459",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796248175762
+      },
+      {
+        "executionId": "9d2ad653-860e-4a53-bd4b-af9fcb8b5459",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796249867772
+      }
+    ],
+    "91. Chapter 05 showcase, voice companion visual, remaining sections and mobile layout": [
+      {
+        "executionId": "9d2ad653-860e-4a53-bd4b-af9fcb8b5459",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796249879247
+      },
+      {
+        "executionId": "cc6a57ff-b39b-4e63-ae9b-66ed142c2633",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796282505764
+      },
+      {
+        "executionId": "cc6a57ff-b39b-4e63-ae9b-66ed142c2633",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796283452439
+      }
+    ],
+    "92. Reduced motion, performance budget, accessibility and the Playwright suite with visual refinement": [
+      {
+        "executionId": "cc6a57ff-b39b-4e63-ae9b-66ed142c2633",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796283462704
+      },
+      {
+        "executionId": "cc6a57ff-b39b-4e63-ae9b-66ed142c2633",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796285474560
+      }
+    ],
+    "93. Final regression, documentation and local commit": [
+      {
+        "executionId": "cc6a57ff-b39b-4e63-ae9b-66ed142c2633",
+        "chatSessionId": "sess_19a3341c-3c9d-4ee6-9942-35f973896232",
+        "timestamp": 1796285485524
       }
     ]
   }

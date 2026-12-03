@@ -537,6 +537,22 @@ Get-ChildItem -Recurse -Include *.py,*.ts,*.tsx,*.js -File backend,frontend\src,
   ForEach-Object { python .kiro\hooks\secret_scan.py $_.FullName }
 ```
 
+## Marketing site
+
+`site/` is a separate static package: the GitKin marketing page, "The Living Memory of Code". It uses vanilla TypeScript, Vite, GSAP and three.js, shares no code with `frontend/` or `backend/`, and makes no backend or inference call.
+
+```powershell
+cd site
+npm ci
+npm run dev       # opens on http://localhost:4300
+npm run build     # static dist/
+npm test          # Vitest
+```
+
+"Launch GitKin" links go to `VITE_APP_URL` (default `http://localhost:5173`). Deploy `site/dist/` to GitHub Pages, Netlify or Vercel; see `site/DEPLOY.md`. GSAP and three.js licence notes are in `site/LICENSES.md`.
+
+Screenshots: [hero](docs/screenshots/site/hero.jpg), [memory chapter](docs/screenshots/site/ch02-memory.jpg), [evidence chapter](docs/screenshots/site/ch04-evidence.jpg), [product showcase](docs/screenshots/site/ch05-showcase.jpg), [features](docs/screenshots/site/features.jpg), [mobile hero](docs/screenshots/site/mobile-hero.jpg). Recordings stay local and git-ignored.
+
 ## License
 
 [MIT](LICENSE)
