@@ -39,7 +39,7 @@ Playwright needs a Chromium build. If browsers are already installed for `fronte
 
 `VITE_APP_HOSTED=true` is the only switch for the "Launch opens a local GitKin" note; leave it unset for the local-install default.
 
-**Stage visibility contract.** The particle Stage is visible only while a narrative chapter is on screen. The pure `stageVisibility(scrollY, viewport, boxes)` in `src/scenes/stageVisibility.ts` decides it, and the driver calls it on scroll, refresh, resize, load, hashchange and pageshow. Past the narrative the Stage is hidden and its render loop is paused; it resumes on return, with reduced motion too.
+**Stage visibility contract.** The particle Stage is visible only while a narrative chapter is on screen. The pure `stageVisibility(boxes)` in `src/scenes/stage.ts` decides it, and `bindStage` calls it on scroll, refresh, resize, load, hashchange and pageshow. Past the narrative the Stage is hidden and its render loop is paused; it resumes on return, with reduced motion too.
 
 Copy `.env.example` to `.env` to set them. All are build-time values and contain no secrets.
 
