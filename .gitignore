@@ -30,3 +30,6 @@ Thumbs.db
 # Playwright outputs
 test-results/
 playwright-report/
+
+# Gallery screenshots (site/tests/e2e/gallery.capture.ts writes outside the repo by default)
+gitkin-gallery/

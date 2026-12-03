@@ -33,7 +33,11 @@ Know what leaves your machine before you ingest a private repository.
 
 ## Hosted demo (Render)
 
-The local setup below stays the primary way to run GitKin. Phase 17 adds an optional, opt-in **demo mode** (`DEMO_MODE=1`) for a single hosted instance. **Nothing has been deployed yet.** The Docker image has never been built, because Docker is not installed on the development machine, so the first Render build is its first test. With `DEMO_MODE` off, the app behaves as before.
+The local setup below stays the primary way to run GitKin, and it is the only way to question your own repositories. Phase 17 adds an optional, opt-in **demo mode** (`DEMO_MODE=1`) for a single hosted instance. With `DEMO_MODE` off, the app behaves as before.
+
+- **Deployed:** https://gitkin-demo.onrender.com (Render Free, built from commit `002e48c`). It is protected by a password that is shared privately with the judges and is not in this repository. Marketing site: https://tuxhar01.github.io/gitkin/ (the update that launches the hosted demo is committed locally and not yet pushed or deployed at the time of writing).
+- **Cold start:** the Free instance spins down after 15 minutes without traffic, so the first visit can take about a minute, and the app shows "Waking up the demo…" until it is ready.
+- **Repository:** the preloaded pallets/itsdangerous at the pinned commit below. Visitors cannot ingest their own.
 
 - **What it is.** One Render Free Docker service serves the UI and the API from one origin, behind one shared password, over one preloaded repository: [pallets/itsdangerous](https://github.com/pallets/itsdangerous) at the pinned commit `672971d66a2ef9f85151e53283113f33d642dabd` (BSD-3-Clause; the license text ships in the store). Visitors cannot ingest or delete repositories.
 - **Security controls.** Signed, expiring session cookie (`HttpOnly`, `Secure`, `SameSite=Strict`); constant-time password check with a login throttle; `Origin` check on state-changing requests; the demo repository is the only `repo_id` that resolves; turns belong to the session that created them; request body and text caps; a fixed CSP; the service fails closed (503) when its configuration is invalid; no secret is baked into the image.
@@ -41,7 +45,17 @@ The local setup below stays the primary way to run GitKin. Phase 17 adds an opti
 - **Counters reset.** All counters are in memory. A restart, redeploy or Free-tier spin-down resets them. The first visit after idle can take a minute or more (cold start).
 - **Data.** The hosted demo sends the same data to providers as the local edition (see the table above). Conversation history stays in the visitor's browser.
 - **Access.** The URL and password are never kept in this repository. See [DEPLOY_RENDER.md](DEPLOY_RENDER.md) for the steps, environment names, the Gate D checklist and `tools/verify_hosted.py`.
-- **Evidence so far.** Gates A to C (security checks against a native process, regression, native memory peak 337 MB with no CPU cap) are in [phase17_gates.md](backend/tests/eval/results/phase17_gates.md). They are single runs on one machine and day. Gate D (hosted) is pending.
+- **What was verified.** All results are single runs on one machine and day, not guarantees.
+  - *Automated, native (Gates A to C):* security checks, regression and a memory peak of 337 MB without a CPU cap, in [phase17_gates.md](backend/tests/eval/results/phase17_gates.md).
+  - *Automated, hosted, unauthenticated (Gate D):* 16 of 16 checks against the deployed service (healthz, status, 401 on protected routes, wrong-password 401, mismatched-Origin 403, security headers except HSTS, HTTPS redirect, no key material in the shipped bundle). No password or inference was used. See [phase17_gate_d.md](backend/tests/eval/results/phase17_gate_d.md).
+  - *Manual, hosted (reported by the maintainer, not re-run by a script):* login, auto-selection of the 677-commit repository, typed and voice questions with live inference and speech, a fallback-signer answer citing 4 commits with evidence inspected in Forensics, citations, timelines, Stop and Replay.
+  - *Pending:* the authenticated `tools/verify_hosted.py` run, and the Render dashboard checks (memory peak against 512 MB, secret-free logs, restarts, measured cold start). HSTS is not sent by the app (optional hardening).
+
+### Known limitations
+
+- **Semantic grounding.** The evidence contract checks SHAs, verbatim quotes and numbers. It does not check that an answer fits the question's concept. In one hosted test, a question about hosting was answered by naming Azure Pipelines as the CI system, without separating CI from application hosting. The citations were real and the engine was not changed.
+- Hosted demo: one fixed repository, in-memory limits that reset on restart, a cold start after idle, and a Free instance whose container memory is not yet measured.
+- The Gemini fallback has never produced a live verified answer and stays off. All live results are single samples.
 
 ## Brand
 
@@ -287,7 +301,9 @@ One final Groq-only session (fallback disabled) on two fixture repos, run throug
 
 | Suite | Count |
 |---|---|
-| Backend (`pytest` in `backend/`) | 455 passed at the Phase 9 checkpoint; 565 passed at Phase 11 (see "Free provider chain (Phase 11)"); 698 passed at Phase 17 |
+| Backend (`pytest` in `backend/`) | 455 passed at the Phase 9 checkpoint; 565 passed at Phase 11 (see "Free provider chain (Phase 11)"); 699 passed at Phase 17 release (698 before the `--unauthenticated-only` test) |
+| Marketing site (`site/`) | 59 unit tests and 111 Playwright tests, build OK |
+| Browser audio e2e (`frontend/`) | 6 passed |
 | Frontend (`npm test`) | 372 passed in 37 files (Phase 17; 362 in 36 files at Phase 14; 179 in 18 files at Phase 11) |
 | `npm run build` | passes (JS 211.48 kB, 66.88 kB gzip at Phase 14; 186.26 kB at Phase 11) |
 

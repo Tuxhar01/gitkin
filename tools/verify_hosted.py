@@ -4,6 +4,7 @@
     set GITKIN_DEMO_PASSWORD=...        (PowerShell: $env:GITKIN_DEMO_PASSWORD = "...")
     python tools/verify_hosted.py https://<name>.onrender.com [--real-questions N] [--skip-quota-burst]
                                   [--json out.json]
+    python tools/verify_hosted.py https://<name>.onrender.com --unauthenticated-only   (no password needed)
 
 Runs security probes (every one must be refused), functional checks, and optionally N real questions.
 Exits 0 only when every check passed. The password and cookies are never printed or written.
@@ -177,6 +178,38 @@ def functional(site: Site, password: str, rep: Report) -> None:
     rep.check("status authenticated with a demo repo summary", st.get("authenticated") is True and bool(repo.get("repo_id")))
 
 
+def run_unauthenticated(site: Site, rep: Report) -> None:
+    """Probes that need no password and spend no quota. Sends exactly one wrong-password login."""
+    o = {"Origin": site.origin}
+    anon = site.client()
+    r = anon.get("/api/healthz")
+    rep.check("healthz ready", r.status_code == 200 and _json(r).get("ready") is True, f"got {r.status_code}")
+    r = anon.get("/api/demo/status")
+    st = _json(r)
+    rep.check("status demo:true, authenticated:false, ready:true, no repo details",
+              r.status_code == 200 and st.get("demo") is True and st.get("authenticated") is False
+              and st.get("ready") is True and not st.get("repo"), f"got {r.status_code}")
+    protected = [
+        ("GET", "/api/repos", None), ("POST", "/api/rag/answer", {"question": "x"}),
+        ("POST", "/api/audio/stt", None), ("POST", "/api/audio/transcribe", None),
+        ("GET", "/api/tts/stream?text=hi", None), ("POST", "/api/tts/stream", {"text": "hi"}),
+        ("GET", "/api/turns/0123456789abcdef", None), ("GET", f"/api/repos/{REPO_FOREIGN}/commits/{SHA_FOREIGN}", None),
+        ("POST", "/api/ingest", {"repo_path": "C:\\x"}), ("DELETE", f"/api/repos/{REPO_FOREIGN}", None),
+        ("GET", "/api/nope", None),
+    ]
+    for method, path, body in protected:
+        r = anon.request(method, path, headers=o, json=body) if body is not None else anon.request(method, path, headers=o)
+        rep.check(f"no cookie: {method} {path.split('?')[0]} -> 401", r.status_code == 401, f"got {r.status_code}")
+    r = site.login(anon, "definitely-not-the-password-" + str(int(time.time())))
+    rep.check("wrong password -> 401 (single attempt)", r.status_code == 401 and "set-cookie" not in r.headers,
+              f"got {r.status_code}")
+    r = anon.post("/api/rag/answer", json={"question": "x"}, headers={"Origin": "https://evil.example"})
+    rep.check("Origin mismatch on POST -> 403", r.status_code == 403, f"got {r.status_code}")
+    r = anon.get("/")
+    rep.check("SPA root returns HTML", r.status_code == 200 and "text/html" in r.headers.get("content-type", "").lower(),
+              f"got {r.status_code}")
+
+
 def real_questions(site: Site, password: str, rep: Report, n_questions: int,
                    questions: list[str]) -> tuple[list[dict], tuple | None]:
     """Ask N real questions in one session. Returns (results, (turn_id, client) of the first answered turn)."""
@@ -213,11 +246,26 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("url", help="base URL, for example https://gitkin-demo.onrender.com")
     ap.add_argument("--real-questions", type=int, default=0, metavar="N", help="ask N real questions (spends quota)")
     ap.add_argument("--skip-quota-burst", action="store_true", help="skip the 6-question burst (use on a real deployment)")
+    ap.add_argument("--unauthenticated-only", action="store_true",
+                    help="run only the checks that need no password and no quota (no env variable needed)")
     ap.add_argument("--timeout", type=float, default=60.0)
     ap.add_argument("--json", metavar="PATH", help="write the check list (no secrets) to this file")
     args = ap.parse_args(argv)
 
     password = os.environ.get(ENV_PASSWORD, "")
+    if args.unauthenticated_only:
+        site = Site(args.url, args.timeout)
+        rep = Report()
+        print(f"Verifying {site.origin} (unauthenticated checks only)")
+        try:
+            run_unauthenticated(site, rep)
+        except httpx.HTTPError as exc:
+            rep.check("network", False, type(exc).__name__)
+        print(f"\n{len(rep.rows) - rep.failed}/{len(rep.rows)} checks passed")
+        if args.json:
+            with open(args.json, "w", encoding="utf-8") as fh:
+                json.dump({"url_origin": site.origin, "checks": rep.rows, "questions": []}, fh, indent=1)
+        return 1 if rep.failed else 0
     if not password:
         print(f"{ENV_PASSWORD} is not set.", file=sys.stderr)
         return 2

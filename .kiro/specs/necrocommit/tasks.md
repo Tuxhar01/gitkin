@@ -985,9 +985,23 @@ Build NecroCommit incrementally: scaffold → config → ingestion → audio →
   - Depends on task 104. Run Gate A tests, the full backend and frontend suites with build and local ingest and delete, and the native Gate C measurements with a labelled mock provider and no CPU cap. Then run at most 4 real questions and 1 real voice round trip. Add `tools/verify_hosted.py <url>` and mark Gate D pending.
   - _Requirements: 108.1, 108.2, 108.3, 108.4, 108.5, 108.6, 108.7_
 
-- [-] 106. Docs, integrity check and local commit
+- [x] 106. Docs, integrity check and local commit
   - Depends on task 105. Update the README and docs for demo mode, data disclosure and limits. Confirm no secret is committed, `backend/chroma_data/` is untouched and the local workflow still works. Create one local git commit with no push. Report counts as single-run results.
   - _Requirements: 102.12, 107.2, 108.7, 108.8_
+### Release integration
+
+- [x] 107. Hosted Gate D verification
+  - Depends on task 106. Run the unauthenticated probes of `tools/verify_hosted.py` against https://gitkin-demo.onrender.com: healthz ready, `/demo/status` with `authenticated:false`, 401 on every protected route, one wrong-password login returning 401, a mismatched Origin returning 403, a JSON 404 on `/api/nope`, security headers, and cold and warm latency from healthz. If the script cannot run unauthenticated-only, add an `--unauthenticated-only` flag with a test. Print the exact maintainer command for the authenticated run (`--skip-quota-burst --real-questions 0` or 1) using `Read-Host -AsSecureString` and a process-scoped `GITKIN_DEMO_PASSWORD`. Write `backend/tests/eval/results/phase17_gate_d.md` with hosted probes, native Gate C results and the maintainer's manual checks in separate sections, plus the pending Render dashboard checks (memory metric, logs free of secrets, restart count).
+  - _Requirements: 109.1, 109.2, 109.3_
+
+- [x] 108. Marketing site integration
+  - Depends on task 107. Set `VITE_APP_URL: 'https://gitkin-demo.onrender.com'` and `VITE_APP_HOSTED: 'true'` in the build env of `.github/workflows/deploy-site.yml`. Replace "local install only" copy with the protected hosted demo, the preloaded pallets/itsdangerous repository, judge password access, a possible cold start and the local edition for own repositories. Keep design, motion and accessibility unchanged. Run the site tests and build with those env values, confirm every Launch link resolves to the hosted URL, and commit locally with no push.
+  - _Requirements: 109.4, 109.5, 109.6_
+
+- [-] 109. Final release documentation and gallery preparation
+  - Depends on task 108. Update `README.md`, `SUBMISSION.md`, `DEPLOY_RENDER.md`, the Phase 17 spec notes and the steering files with deployed URLs, verified state, test counts and limitations, including the semantic grounding note. Add a maintainer-run Playwright gallery script that reads the password from env and saves 7 PNGs (3:2, each under 5 MB) to a gitignored folder outside the source tree, and write a manual capture checklist. Do not run the script until the site update is pushed and deployed. Run a staged secret scan and commit locally with no push.
+  - _Requirements: 109.7, 109.8, 109.9, 109.10_
+
 ## Notes
 
 - Phase 17 tasks 100-106 are appended after task 99; tasks 1-99 are unchanged. No Phase 17 task has sub-tasks and none is optional. Tasks 100-106 are sequential. Gate D runs only after the maintainer deploys to Render, and site integration is not part of this phase.
@@ -1129,7 +1143,10 @@ Build NecroCommit incrementally: scaffold → config → ingestion → audio →
     { "id": 98, "tasks": ["103"] },
     { "id": 99, "tasks": ["104"] },
     { "id": 100, "tasks": ["105"] },
-    { "id": 101, "tasks": ["106"] }
+    { "id": 101, "tasks": ["106"] },
+    { "id": 102, "tasks": ["107"] },
+    { "id": 103, "tasks": ["108"] },
+    { "id": 104, "tasks": ["109"] }
   ]
 }
 ```

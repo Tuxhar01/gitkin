@@ -4,8 +4,27 @@ Nothing here has been pushed for you. The remote `origin` is `https://github.com
 
 ## Pre-push checklist
 
-- [x] Phase 17 (tasks 100 to 106): secure hosted demo mode (judge password, session cookie, quotas, session-isolated turns, pinned preloaded `pallets/itsdangerous` store, same-origin serve, Render Docker config in `Dockerfile`, `render.yaml`, `DEPLOY_RENDER.md`). Backend 698 passed, frontend 372 passed in 37 files, e2e 6 passed. Gates A, B and C recorded in `backend/tests/eval/results/phase17_gates.md` (single runs, native process, no CPU cap). **Not deployed. The Docker image has never been built. Gate D (hosted) is pending.**
-- [ ] **Judge access (placeholder, maintainer to fill in).** After deploying, put the demo URL and the password in the private Testing instructions field of the Devpost submission only. Never put them in this repository, the README or the public Devpost description. Rotate the password after judging (see `DEPLOY_RENDER.md`).
+- [x] Phase 17 (tasks 100 to 106): secure hosted demo mode (judge password, session cookie, quotas, session-isolated turns, pinned preloaded `pallets/itsdangerous` store, same-origin serve, Render Docker config in `Dockerfile`, `render.yaml`, `DEPLOY_RENDER.md`). Backend 698 passed, frontend 372 passed in 37 files, e2e 6 passed. Gates A, B and C recorded in `backend/tests/eval/results/phase17_gates.md` (single runs, native process, no CPU cap). (Deployed afterwards at commit `002e48c`; see the release item below.)
+- [x] Phase 17 release (tasks 107 to 109): hosted Gate D (unauthenticated 16/16 plus maintainer manual checks), release documents, gallery script (`GALLERY.md`). Backend 699 passed, frontend 372 passed in 37 files, e2e audio 6, site 59 unit and 111 Playwright tests. Evidence: `backend/tests/eval/results/phase17_gate_d.md`. Single runs on one machine and day.
+- [ ] **Push and deploy the site update.** Commit `291d81d` (marketing site launching the hosted demo) and the release commit are local only. Push, then confirm the `deploy-site` workflow published https://tuxhar01.github.io/gitkin/ and that its Launch links open the demo URL. Run the gallery capture only after that (`GALLERY.md`).
+- [ ] **Judge access.** Demo URL: https://gitkin-demo.onrender.com (password-protected, Render Free). **Put the password only in the private Testing instructions field of the Devpost submission.** Never put it in this repository, the README or the public Devpost description. Rotate it after judging (see `DEPLOY_RENDER.md`). Tell judges the first load can take about a minute.
+
+### Judge test script (for the private Testing instructions)
+
+1. Open the demo URL, wait for the login screen (up to about a minute after idle), enter the password. The pallets/itsdangerous repository (677 commits) is selected for you.
+2. Click 2 or 3 starter question cards (for example "How has this project changed over time?").
+3. Type "How did the fallback signer evolve over time?" and read the answer. Each claim carries a citation badge, and the timeline lists the cited commits oldest first with Documented or Inferred labels.
+4. Click a citation badge to open Commit Forensics. The lines the answer relied on are highlighted, separate from the full commit.
+5. Use the microphone and ask a short question out loud (allow microphone access). Kin answers in a spoken voice. Stop and Replay work on any answer.
+
+Limits to expect: 5 questions per minute and 30 per day per session, 100 questions per day overall. Questions about topics the repository does not document should be refused.
+
+### Release state and remaining limitations
+
+- **Verified:** automated hosted unauthenticated probes 16/16; maintainer manual hosted checks passed (login, typed and voice questions, a 4-commit answer, Forensics, Stop and Replay).
+- **Pending:** authenticated `tools/verify_hosted.py` run (maintainer: `--skip-quota-burst --real-questions 1`); Render dashboard checks (memory peak against 512 MB, secret-free logs, restarts, cold start); site push and deploy; gallery capture; password rotation after judging. HSTS is not sent (optional hardening).
+- **Limitation, semantic grounding:** the verifier checks SHAs, quotes and numbers, not whether an answer fits the question's concept. One hosting question identified Azure Pipelines as CI without separating CI from application hosting.
+- **Other:** one fixed repository, in-memory limits that reset on restart, cold start after idle, the Gemini fallback never verified live and off.
 - [x] Phase 16 (tasks 94 to 99): marketing site defect corrections in `site/` only (stage lifecycle contract, Meet Kin readability, evidence connector, anchors, CTA and footer, claim accuracy): 57 unit tests, 111 Playwright tests, build OK; app unchanged (frontend 362 passed, no frontend or backend diff against `1b17245`). Before and after screenshots in `docs/screenshots/site/p16/`. Single run on one machine, software rendering.
 - [x] Phase 15 (task 93): GitKin marketing site in `site/` (vanilla TypeScript, Vite, GSAP, three.js; no backend or inference call): 44 unit tests, 33 Playwright tests, build OK; app unchanged (frontend 362 passed in 36 files, no frontend or backend diff). Open it with `cd site; npm ci; npm run dev` then http://localhost:4300 (Launch links go to http://localhost:5173 by default). Screenshots in `docs/screenshots/site/`. Single run on one machine.
 - [x] Phase 14 counts (task 87, single run on one machine): backend 565 passed (unchanged), frontend 362 passed in 36 files, `npm run build` passes (JS 211.48 kB, 66.88 kB gzip, +11.0% over the 190.5 kB Phase 13 baseline), Chromium audio e2e 6 of 6, Chromium UI checks 110 of 110 (all `/api/*` mocked, no live inference). Axe reports 0 serious or critical issues on the empty, connected, conversation, history-open, drawer-open and mobile states.

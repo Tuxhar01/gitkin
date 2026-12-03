@@ -51,3 +51,13 @@ def test_verify_hosted_needs_the_password_variable():
     p = subprocess.run([sys.executable, str(ROOT / "tools" / "verify_hosted.py"), "http://127.0.0.1:9"],
                        env=env, capture_output=True, text=True, timeout=30)
     assert p.returncode == 2 and "GITKIN_DEMO_PASSWORD" in p.stderr
+
+
+def test_verify_hosted_unauthenticated_only_does_not_need_the_password():
+    import os
+    env = {k: v for k, v in os.environ.items() if k != "GITKIN_DEMO_PASSWORD"}
+    p = subprocess.run([sys.executable, str(ROOT / "tools" / "verify_hosted.py"), "http://127.0.0.1:9",
+                        "--unauthenticated-only", "--timeout", "3"],
+                       env=env, capture_output=True, text=True, timeout=30)
+    # unreachable host: the checks run and fail (exit 1); it is not the missing-password exit 2
+    assert p.returncode == 1 and "GITKIN_DEMO_PASSWORD" not in p.stderr and "unauthenticated" in p.stdout

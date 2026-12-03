@@ -2,7 +2,7 @@
 
 One Docker web service serves the UI and the API from one origin, protected by one shared password, over a pre-ingested public repository. This file is for the maintainer. It contains no secret values.
 
-> **Not built or deployed yet.** Docker is not installed on the machine that wrote the `Dockerfile`, so `docker build` has never run. The first Render build is the first real test of the image. Everything below about build time, size and cold start is an estimate.
+> **Deployed.** The service runs at https://gitkin-demo.onrender.com from commit `002e48c`, so the image built on Render (it was never built locally, because Docker is not installed on the development machine). Gate D results are in `backend/tests/eval/results/phase17_gate_d.md`: unauthenticated probes 16/16 and the maintainer's manual checks passed. The authenticated verifier run and the Render dashboard checks are still pending (see "Gate D" below). Build time, image size and cold start figures below remain estimates unless Gate D says otherwise.
 
 ## What gets deployed
 
@@ -95,32 +95,38 @@ Free web services have 512 MB of RAM. The native run measured the build at 436 M
 
 ## Gate D: verify the deployment
 
-Gates A to C ran natively (see `backend/tests/eval/results/phase17_gates.md`). Gate D is the only check of the real image and Render's proxy, and it is **pending**. After the first deploy and the `DEMO_PUBLIC_ORIGIN` fix:
+Gates A to C ran natively (see `backend/tests/eval/results/phase17_gates.md`). Gate D checks the real image and Render's proxy. Its results so far are in `backend/tests/eval/results/phase17_gate_d.md` (single runs on one machine and day).
 
-1. In PowerShell, from the repository root (needs Python and `httpx`, as in `backend/requirements.txt`):
+1. **Unauthenticated probes (done, 16/16).** `python tools/verify_hosted.py https://gitkin-demo.onrender.com --unauthenticated-only` needs no password and makes no inference call.
+2. **Authenticated run (pending, maintainer).** In PowerShell, from the repository root (needs Python and `httpx`, as in `backend/requirements.txt`). The password is read without echo and kept only in this process:
 
    ```powershell
-   $env:GITKIN_DEMO_PASSWORD = "<the demo password>"
-   python tools/verify_hosted.py https://<name>.onrender.com --real-questions 2 --skip-quota-burst
+   $s = Read-Host -AsSecureString "Demo password"
+   $env:GITKIN_DEMO_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s))
+   python tools/verify_hosted.py https://gitkin-demo.onrender.com --skip-quota-burst --real-questions 1 --json gate_d_auth.json
+   Remove-Item Env:GITKIN_DEMO_PASSWORD
    ```
 
-   Use `--skip-quota-burst` on a real deployment. The burst sends 6 quick questions and spends the daily allowance. `--real-questions N` spends real provider quota; `--json out.json` saves the report; `--timeout` raises the per-request limit (default 60 s, raise it for a cold start).
-2. Checklist:
-   - [ ] `docker build` succeeded on Render (first real build of the image).
-   - [ ] `/api/healthz` returns 200 and the login screen appears.
-   - [ ] `verify_hosted.py` exits 0 (all checks pass).
-   - [ ] One typed question returns an answer with verified citations that are all in the demo repository.
-   - [ ] One voice question works end to end (microphone, transcript, spoken answer).
-   - [ ] Metrics tab: memory stays under 512 MB during questions and TTS (native peak was 337 MB with no CPU cap, so this is not yet shown for the container).
+   Use `--real-questions 1`. With `--real-questions 0` the cross-session turn check has no answered turn to test, so it FAILS and the run exits 1. `--skip-quota-burst` is required on a real deployment, because the burst sends 6 quick questions and spends the daily allowance. One real question spends a little provider quota. `--timeout` raises the per-request limit (default 60 s; raise it for a cold start). Do not run it more than a couple of times per 15 minutes, because the login throttle allows 5 failures.
+3. Checklist:
+   - [x] `docker build` succeeded on Render (the first real build of the image).
+   - [x] `/api/healthz` returns 200 and the login screen appears (probes, 2026-12-04).
+   - [ ] `verify_hosted.py` authenticated run exits 0 (command above).
+   - [x] Typed question returns an answer with citations from the demo repository (maintainer, manual).
+   - [x] Voice question works end to end (maintainer, manual).
+   - [ ] Render **Metrics** tab: memory peak stays under 512 MB during questions and TTS (native peak was 337 MB with no CPU cap, so the container is not yet shown).
+   - [ ] **Logs** contain no password, session secret, key or Cloudflare account ID.
+   - [ ] No restart or out-of-memory events.
+   - [ ] Cold start measured: time from a first request after 15 idle minutes to the first `/api/healthz` 200. The probes ran on a warm instance (first request 823 ms).
    - [ ] Client IP: log the `safe_id` of the client key from two networks and confirm they differ (see the proxy note in the security model).
-   - [ ] Cold start measured: time from a first request after 15 idle minutes to a ready page.
-   - [ ] Logs contain no password, session secret, key or Cloudflare account ID.
    - [ ] Password rotated after judging.
-3. Record the result in `backend/tests/eval/results/` and update the README. Do not paste the URL or the password into the repository.
+4. Do not paste the password into the repository.
+
+**Optional hardening: HSTS.** The app does not send `Strict-Transport-Security` (Gate D probe). Render redirects HTTP to HTTPS with a 301, so this is not a blocker. Adding the header is a code change and a redeploy, and a long `max-age` is hard to undo, so start with a short value if you add it.
 
 ## Sharing access with judges
 
-Do not put the password in the README, the repository or the Devpost public description. Put the URL and the password in the private **Testing instructions** field of the Devpost submission, which only organizers and judges can see. Rotate the password afterwards: change `DEMO_PASSWORD` in the dashboard and redeploy. To end all open sessions at once, change `DEMO_SESSION_SECRET` too.
+Do not put the password in the README, the repository or the Devpost public description (the URL is public in the README; the password is not). Put the password and, for convenience, the URL in the private **Testing instructions** field of the Devpost submission, which only organizers and judges can see. Rotate the password afterwards: change `DEMO_PASSWORD` in the dashboard and redeploy. To end all open sessions at once, change `DEMO_SESSION_SECRET` too.
 
 Tell judges: the first load can take up to two minutes, the demo has fixed repositories and daily limits, and the local edition (see the README, `#local-setup`) ingests any repository.
 

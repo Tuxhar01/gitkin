@@ -1747,3 +1747,20 @@ Phase 17 packages GitKin as one password-protected Docker web service on Render 
 6. THE `tools/verify_hosted.py <url>` script SHALL run the security probes and 2 real questions with the password read from an environment variable.
 7. THE Gate_D SHALL stay pending until the maintainer deploys, and site integration SHALL NOT happen in this phase.
 8. THE release tooling SHALL create one local git commit with no push.
+
+### Requirement 109: Phase 17 Release Integration
+
+**User Story:** As a maintainer, I want the deployed demo verified and the site and docs updated, so that judges reach a working, accurately described product.
+
+#### Acceptance Criteria
+
+1. WHEN the unauthenticated Gate_D probes run against https://gitkin-demo.onrender.com, THE verify_hosted script SHALL check healthz, `/demo/status`, 401 on every Protected_Route, one wrong-password 401, a 403 for a mismatched Origin, a JSON 404, security headers, and cold and warm latency.
+2. THE Gate_D report SHALL separate hosted measurements, native Gate_C measurements and the maintainer's manual checks, and SHALL list the pending Render dashboard checks for memory, secret-free logs and restart count.
+3. THE authenticated Gate_D probes SHALL run only in the maintainer's terminal with the password supplied through a process-scoped environment variable.
+4. WHEN the marketing site is built, THE deploy-site workflow SHALL set `VITE_APP_URL` to https://gitkin-demo.onrender.com and `VITE_APP_HOSTED` to true.
+5. THE marketing site copy SHALL describe the protected hosted demo, the preloaded pallets/itsdangerous repository, password access, the possible cold start and the local edition, with no local-install-only claim.
+6. WHEN the site is built with the hosted values, every Launch link SHALL resolve to the hosted URL.
+7. THE release documents SHALL state the deployed URLs, the verified state, the test counts and the limitations, including that a hosting question identified Azure Pipelines as CI without distinguishing CI from application hosting.
+8. THE gallery script SHALL read the password from the environment and SHALL save 7 PNG files at a 3:2 ratio, each under 5 MB, to a git-ignored folder outside the source tree.
+9. THE release documents SHALL include a manual capture checklist as a fallback to the gallery script.
+10. THE release tooling SHALL run a staged secret scan and create local git commits with no push.

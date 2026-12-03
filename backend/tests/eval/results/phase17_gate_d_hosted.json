@@ -1,0 +1,86 @@
+{
+ "url_origin": "https://gitkin-demo.onrender.com",
+ "checks": [
+  {
+   "check": "healthz ready",
+   "ok": true,
+   "detail": "got 200"
+  },
+  {
+   "check": "status demo:true, authenticated:false, ready:true, no repo details",
+   "ok": true,
+   "detail": "got 200"
+  },
+  {
+   "check": "no cookie: GET /api/repos -> 401",
+   "ok": true,
+   "detail": "got 401"
+  },
+  {
+   "check": "no cookie: POST /api/rag/answer -> 401",
+   "ok": true,
+   "detail": "got 401"
+  },
+  {
+   "check": "no cookie: POST /api/audio/stt -> 401",
+   "ok": true,
+   "detail": "got 401"
+  },
+  {
+   "check": "no cookie: POST /api/audio/transcribe -> 401",
+   "ok": true,
+   "detail": "got 401"
+  },
+  {
+   "check": "no cookie: GET /api/tts/stream -> 401",
+   "ok": true,
+   "detail": "got 401"
+  },
+  {
+   "check": "no cookie: POST /api/tts/stream -> 401",
+   "ok": true,
+   "detail": "got 401"
+  },
+  {
+   "check": "no cookie: GET /api/turns/0123456789abcdef -> 401",
+   "ok": true,
+   "detail": "got 401"
+  },
+  {
+   "check": "no cookie: GET /api/repos/0123456789abcdef/commits/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa -> 401",
+   "ok": true,
+   "detail": "got 401"
+  },
+  {
+   "check": "no cookie: POST /api/ingest -> 401",
+   "ok": true,
+   "detail": "got 401"
+  },
+  {
+   "check": "no cookie: DELETE /api/repos/0123456789abcdef -> 401",
+   "ok": true,
+   "detail": "got 401"
+  },
+  {
+   "check": "no cookie: GET /api/nope -> 401",
+   "ok": true,
+   "detail": "got 401"
+  },
+  {
+   "check": "wrong password -> 401 (single attempt)",
+   "ok": true,
+   "detail": "got 401"
+  },
+  {
+   "check": "Origin mismatch on POST -> 403",
+   "ok": true,
+   "detail": "got 403"
+  },
+  {
+   "check": "SPA root returns HTML",
+   "ok": true,
+   "detail": "got 200"
+  }
+ ],
+ "questions": []
+}
