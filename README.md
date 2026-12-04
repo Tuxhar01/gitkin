@@ -11,7 +11,7 @@
 ![FastAPI](https://img.shields.io/badge/FastAPI-backend-009688)
 ![React 18](https://img.shields.io/badge/React%2018-TypeScript-61DAFB)
 
-[Website](https://tuxhar01.github.io/gitkin/) · [Hosted demo](https://gitkin-demo.onrender.com/) · [Devpost](https://devpost.com/software/gitkin)
+[Watch Demo](https://youtu.be/dV5XRQmoYYg) · [Website](https://tuxhar01.github.io/gitkin/) · [Hosted demo](https://gitkin-demo.onrender.com/) · [Devpost](https://devpost.com/software/gitkin)
 
 <img src="docs/screenshots/readme/site-hero.jpg" alt="The GitKin website hero: The Living Memory of Code" width="900">
 
