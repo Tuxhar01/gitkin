@@ -14,6 +14,6 @@ export default defineConfig({
     trace: "off",
     video: "off",
     screenshot: "off",
-    launchOptions: { args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] },
+    launchOptions: { args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--autoplay-policy=no-user-gesture-required"] },
   },
 });

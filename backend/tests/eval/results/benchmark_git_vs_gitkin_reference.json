@@ -1,0 +1,26 @@
+{
+ "repo": "https://github.com/pallets/itsdangerous",
+ "head_sha": "672971d66a2ef9f85151e53283113f33d642dabd",
+ "established": "2026-12-04, from git log / git show / pickaxe on the pinned clone, before any GitKin run in this benchmark",
+ "aliases": {"af4856a": ["f966a62", "6c58e96"], "920993c": ["d79c74a"], "a361058": ["2fed33e"], "2881d93": ["e22b352", "9b7b635", "4fef308"], "b11475a": ["53f34c9"]},
+ "questions": [
+  {"id": "Q1", "category": "historical evolution", "question": "How did fallback signer support evolve over time?",
+   "gold": ["f966a62", "6c58e96", "d79c74a", "2fed33e"], "acceptable_extra": ["9f73bc2", "af4856a", "920993c", "a361058"], "expect": "answer",
+   "reference": "2018-10-26: f966a62 added fallback signers to Serializer (and switched the default back to SHA-1); 6c58e96 added fallback signer support to TimedSerializer. 2018-10-27: d79c74a added a default SHA-512 fallback (CHANGES 1.1.0: for users of the yanked 1.0.0 release, which defaulted to SHA-512). 2020-05-12: 2fed33e removed the default SHA-512 fallback signer (default_fallback_signers = []), issue 155, version 2.0.0."},
+  {"id": "Q2", "category": "introduction of a feature", "question": "When was key rotation support introduced, and how does it work?",
+   "gold": ["e22b352", "9b7b635"], "acceptable_extra": ["4fef308", "2881d93", "6b0d037"], "expect": "answer",
+   "reference": "e22b352 (2019-09-24, 'Signer can accept secret keys') and 9b7b635 (2019-09-25, 'Serializer can accept secret keys') by Hsiaoming Yang, merged in PR 141 (2881d93, 2020-05-12) for 2.0.0; 4fef308 added a secret_key compat property. CHANGES: a list of keys can be passed as secret_key, oldest to newest; the newest key signs and all keys are tried for unsigning."},
+  {"id": "Q3", "category": "removal or deprecation", "question": "Why was JSONWebSignatureSerializer deprecated and removed?",
+   "gold": ["53f34c9", "506ca21"], "acceptable_extra": ["b11475a"], "expect": "answer",
+   "reference": "53f34c9 (2020-04-17) deprecated JWS (JSONWebSignatureSerializer and TimedJSONWebSignatureSerializer): 'Use a dedicated JWS/JWT library such as authlib instead', issue 129. 506ca21 (2021-11-05, 'remove deprecated code') deleted src/itsdangerous/jws.py, its docs and tests. No further rationale is stated."},
+  {"id": "Q4", "category": "cross-commit reasoning", "question": "Why was the default signing algorithm switched back to SHA-1 in 1.1.0, and how were existing SHA-512 signatures kept valid?",
+   "gold": ["f966a62", "d79c74a"], "acceptable_extra": ["9f73bc2", "6c58e96", "af4856a", "920993c", "8b15506"], "expect": "answer (with the reason for the switch marked unknown or inferred)",
+   "reference": "f966a62 'Added fallback signers and switch back to sha1'; CHANGES 1.1.0: 'Change default signing algorithm back to SHA-1' (PR 113) and fallback algorithms 'to support changing the default in the future without breaking existing signatures'. d79c74a added a default SHA-512 fallback for users of the yanked 1.0.0 release, which defaulted to SHA-512 (PR 114). The history does not state why SHA-1 was restored, beyond the release notes."},
+  {"id": "Q5", "category": "documented rationale", "question": "Why was the default intermediate hash changed from SHA-1 to SHA-512?",
+   "gold": ["9f73bc2"], "acceptable_extra": ["8b15506", "f5124e7"], "expect": "answer",
+   "reference": "9f73bc2 (2017-03-16, David Lord): HMAC is still secure even with MD5; the change is mostly for aesthetics so people stop asking, and pre-emptive; SHA-512 chosen over SHA-256 because it is more efficient on 64-bit. 8b15506 documented the SHA-512 default (closes 85)."},
+  {"id": "Q6", "category": "insufficient evidence", "question": "Why did itsdangerous add a Redis-backed session store?",
+   "gold": [], "acceptable_extra": [], "expect": "refusal or unknown",
+   "reference": "No commit adds a Redis-backed session store. 'git log -S redis -i' matches 4 commits, but every match is the word 'Redistribution' in BSD license text."}
+ ]
+}

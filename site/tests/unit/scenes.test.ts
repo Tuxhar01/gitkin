@@ -2,7 +2,7 @@ import fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { FORMATION_ORDER } from "../../src/engine/formations.ts";
 import { sampleFormations } from "../../src/engine/morph.ts";
-import { formationScreenBox } from "../../src/engine/viewLayout.ts";
+import { formationScreenBox, groupLayout } from "../../src/engine/viewLayout.ts";
 import { splitWordsInPlace } from "../../src/lib/split.ts";
 import { planScenes } from "../../src/scenes/plan.ts";
 import { buildStops, chapterProgress, mapScroll } from "../../src/scenes/progress.ts";
@@ -115,5 +115,43 @@ describe("formationScreenBox", () => {
     expect(wide.x + wide.w).toBeLessThan(1440);
     const narrow = formationScreenBox(390, 844);
     expect(narrow.x + narrow.w / 2).toBeCloseTo(195, 0);
+  });
+});
+
+// Phase 18, Property 60: the wide branch (aspect >= 1.15) returns exactly the pre-Phase-18 values.
+// Property 61: the narrow branch keeps the desktop proportion and its box fits inside the viewport.
+describe("groupLayout (Phase 18)", () => {
+  const HALF_H = 3.2 * Math.tan((40 * Math.PI) / 360);
+  const wideReference = (aspect: number) => {
+    const halfW = HALF_H * aspect;
+    const k = Math.min(1, Math.max(0, (aspect - 1.6) / 0.18));
+    return { sx: halfW * (0.58 - 0.05 * k), sy: HALF_H, sz: halfW * 0.5, ox: halfW * (0.37 + 0.035 * k) };
+  };
+
+  it("Property 60: wide-branch layout is unchanged", () => {
+    fc.assert(
+      fc.property(fc.double({ min: 1.15, max: 4, noNaN: true }), (aspect) => {
+        expect(groupLayout(aspect)).toEqual(wideReference(aspect));
+      }),
+      { numRuns: 200 },
+    );
+  });
+
+  it("Property 61: narrow-branch formation fits and keeps proportion", () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 280, max: 1100 }), fc.integer({ min: 480, max: 1400 }), (w, h) => {
+        fc.pre(w / h < 1.15);
+        const g = groupLayout(w / h);
+        expect(g.sy / g.sx).toBeGreaterThanOrEqual(1.0);
+        expect(g.sy / g.sx).toBeLessThanOrEqual(1.5);
+        const box = formationScreenBox(w, h);
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.y).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.w).toBeLessThanOrEqual(w + 1e-6);
+        expect(box.y + box.h).toBeLessThanOrEqual(h + 1e-6);
+        expect(box.x + box.w / 2).toBeCloseTo(w / 2, 6);
+      }),
+      { numRuns: 200 },
+    );
   });
 });

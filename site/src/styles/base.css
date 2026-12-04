@@ -164,6 +164,7 @@ html.js .reveal-word { color: var(--dim); }
   .chapter-grid { grid-template-columns: 1fr; gap: var(--space-6); }
   .footer-grid { grid-template-columns: 1fr; gap: var(--space-4); }
   .footer-nav { justify-self: start; }
+  .footer-links a { min-height: 44px; }
   .triad { grid-template-columns: 1fr; }
 }
 @media (max-width: 520px) {

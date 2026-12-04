@@ -1,4 +1,4 @@
-import { test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { mkdirSync, rmSync, statSync } from "node:fs";
 import { basename, isAbsolute, join, relative, resolve } from "node:path";
 
@@ -23,7 +23,7 @@ const OUT = resolve(process.env.GALLERY_OUT ?? join(REPO_ROOT, "..", "gitkin-gal
 const MAX_BYTES = 5 * 1024 * 1024;
 const MAX_QUESTIONS = 2;
 const QUESTIONS = [
-  "How did the fallback signer evolve over time?",
+  "How did fallback signer support evolve over time?",
   "Which commits changed the default fallback signer, and why?",
 ];
 
@@ -72,28 +72,108 @@ async function scrollTo(page: Page, id: string, frac: number, vh: number): Promi
   await page.evaluate((yy) => window.scrollTo({ top: yy, behavior: "instant" }), y);
 }
 
+/** Short, sanitized reason text: first line only, URL query strings removed, bounded length. */
+function clean(text: string): string {
+  return text.split("\n")[0]!.replace(/(https?:\/\/[^\s?#]+)[?#]\S*/g, "$1").replace(/\?\S*/g, "").slice(0, 160);
+}
+
+function fail(stage: string, message: string): never {
+  throw new Error(`[gallery:${stage}] ${message}`);
+}
+
+async function workspaceVisible(page: Page): Promise<boolean> {
+  return page.locator('section[aria-label="Transcript"]').isVisible().catch(() => false);
+}
+
+/**
+ * Logs in through four separately reported stages. Playwright error text from calls that carry the
+ * password is never forwarded, and the password, request body and cookies are never logged.
+ */
 async function login(page: Page, password: string): Promise<void> {
   const field = page.locator("#demo-password");
-  await field.waitFor({ state: "visible", timeout: 150_000 }); // allows a cold start
+
+  // Stage app-load: allow a cold start (about 180 s) while the app shows "Waking up the demo...".
+  let needLogin = false;
+  const deadline = Date.now() + 180_000;
+  for (;;) {
+    if (await field.isVisible().catch(() => false)) {
+      needLogin = true;
+      break;
+    }
+    if (await workspaceVisible(page)) break; // already signed in
+    if (Date.now() > deadline) fail("app-load", "App did not show the login screen (cold start or service unavailable).");
+    await page.waitForTimeout(1_000);
+  }
+
+  if (needLogin) {
+    // Stage submit
+    const button = page.locator('form.demo-gate__form button[type="submit"]');
+    try {
+      await field.fill(password);
+      await expect(button).toBeEnabled({ timeout: 15_000 });
+    } catch {
+      fail("submit", "Could not fill the password field or the Enter button stayed disabled.");
+    }
+
+    // Stage auth-response: the listener starts before the click.
+    const responsePromise = page
+      .waitForResponse((r) => r.request().method() === "POST" && new URL(r.url()).pathname.endsWith("/api/demo/login"), { timeout: 60_000 })
+      .catch(() => null);
+    try {
+      await button.click({ timeout: 15_000 });
+    } catch {
+      fail("submit", "Could not click the Enter button.");
+    }
+    const response = await responsePromise;
+    if (response === null) fail("auth-response", "No response from /api/demo/login within 60 s.");
+    const status = response.status();
+    if (status === 401) fail("auth-response", "Login rejected: wrong password.");
+    if (status === 429) {
+      const seconds = Number(response.headers()["retry-after"]);
+      const wait = Number.isFinite(seconds) && seconds > 0 ? `${Math.ceil(seconds / 60)} minute(s)` : "a few minutes";
+      fail("auth-response", `Login throttled: wait ${wait}.`);
+    }
+    if (status === 403) fail("auth-response", "Origin rejected.");
+    if (status === 503) fail("auth-response", "Demo not ready.");
+    if (status !== 200) fail("auth-response", `Login failed with status ${status}.`);
+  }
+
+  // Stage workspace
   try {
-    await field.fill(password);
-    await page.getByRole("button", { name: "Enter" }).click();
-    await page.getByRole("heading", { name: "Transcript" }).waitFor({ state: "visible", timeout: 60_000 });
+    await page.locator('section[aria-label="Transcript"]').waitFor({ state: "visible", timeout: 60_000 });
+    await expect(page.locator("#typed-question")).toBeEnabled({ timeout: 60_000 });
   } catch {
-    // Playwright error text can echo call arguments, so never rethrow the original.
-    throw new Error("Login failed (wrong password, throttled, or the page did not reach the workspace).");
+    const note = await page.locator('section[aria-label="Demo repository"]').isVisible().catch(() => false);
+    if (!note) fail("workspace", "Signed in, but the workspace did not appear.");
   }
 }
 
 async function ask(page: Page, question: string): Promise<void> {
-  if (asked >= MAX_QUESTIONS) throw new Error("Question budget (2) exhausted");
+  if (asked >= MAX_QUESTIONS) fail("ask", "Question budget (2) exhausted");
   asked += 1;
-  await page.locator("#typed-question").fill(question);
-  await page.getByRole("button", { name: "Ask Kin this question" }).click();
-  await page.locator(".chat-bubble__bubble--ghost").first().waitFor({ state: "visible", timeout: 120_000 });
-  await page.locator('[data-testid="evidence-summary"]').first().waitFor({ state: "visible", timeout: 120_000 });
+  const input = page.locator("#typed-question");
+  const bubbles = page.locator(".chat-bubble__bubble--ghost");
+  const summaries = page.locator('[data-testid="evidence-summary"]');
+  try {
+    await expect(input).toBeEnabled({ timeout: 60_000 });
+    const bubblesBefore = await bubbles.count();
+    const summariesBefore = await summaries.count();
+    await input.fill(question);
+    await page.getByRole("button", { name: "Ask Kin this question" }).click({ timeout: 15_000 });
+    await expect(bubbles).not.toHaveCount(bubblesBefore, { timeout: 120_000 }); // a NEW Kin bubble
+    try {
+      await expect(summaries).not.toHaveCount(summariesBefore, { timeout: 120_000 });
+    } catch {
+      // A refusal has no evidence summary: accept it when the new bubble has text.
+      const text = ((await bubbles.last().innerText().catch(() => "")) || "").trim();
+      if (text === "") throw new Error("empty");
+      console.warn("[gallery:ask] warning: no evidence summary; continuing with the bubble text (possible refusal).");
+    }
+  } catch (err) {
+    if (err instanceof Error && err.message.startsWith("[gallery:")) throw err;
+    fail("ask", `No answer appeared (${clean(err instanceof Error ? err.message : "unknown")}).`);
+  }
 }
-
 test("gallery capture", async ({ browser }) => {
   test.setTimeout(900_000);
   assertSafeOut();
@@ -138,7 +218,8 @@ test("gallery capture", async ({ browser }) => {
       badges = page.getByRole("button", { name: /^View commit / });
     }
     if ((await badges.count()) < 1) throw new Error("The answer has no citation badge; nothing to open in Forensics.");
-    await page.locator('section[aria-label="Commit timeline"]').last().scrollIntoViewIfNeeded().catch(() => undefined);
+    const timeline = page.locator('section[aria-label="Commit timeline"]');
+    if ((await timeline.count()) > 0) await timeline.last().scrollIntoViewIfNeeded().catch(() => undefined);
     await settle(page, 1500);
     written.push(await shot(page, "04-answer-citations-timeline"));
 
@@ -152,18 +233,29 @@ test("gallery capture", async ({ browser }) => {
     await page.keyboard.press("Escape");
     await drawer.waitFor({ state: "hidden", timeout: 10_000 });
 
-    // 6. Voice companion while speaking (Replay = text-to-speech only, no inference)
-    await page.getByRole("button", { name: "Replay Kin's answer" }).last().click();
-    await page.getByText("Kin is speakingâ€¦").first().waitFor({ state: "visible", timeout: 45_000 });
+    // 6. Voice companion while speaking. Voice replies are on by default, so Kin may already be speaking.
+    const speaking = page.getByText("Kin is speaking…").first();
+    let isSpeaking = await speaking.isVisible().catch(() => false);
+    if (!isSpeaking) {
+      const replay = page.getByRole("button", { name: "Replay Kin's answer" }).last();
+      try {
+        await expect(replay).toBeEnabled({ timeout: 60_000 });
+        await replay.click({ timeout: 15_000 });
+        await speaking.waitFor({ state: "visible", timeout: 45_000 });
+        isSpeaking = true;
+      } catch {
+        console.warn("[gallery:voice] warning: Kin never showed the speaking state; saving 06-voice-companion instead.");
+      }
+    }
     await page.evaluate(() => document.querySelector(".voice-panel__controls")?.scrollIntoView({ block: "center" }));
     await page.waitForTimeout(700);
-    written.push(await shot(page, "06-voice-speaking"));
+    written.push(await shot(page, isSpeaking ? "06-voice-speaking" : "06-voice-companion"));
 
-    // 7. Conversation history panel open
-    await page.getByRole("button", { name: "History", exact: true }).click();
+    // 7. Conversation history panel open (the drawer is closed above)
+    await page.getByRole("button", { name: "History", exact: true }).click({ timeout: 15_000 });
+    await page.getByRole("heading", { name: "Saved conversations" }).waitFor({ state: "visible", timeout: 15_000 });
     await settle(page, 1200);
-    written.push(await shot(page, "07-history-panel"));
-  } finally {
+    written.push(await shot(page, "07-history-panel"));  } finally {
     await context.close(); // in-memory context, nothing persisted
   }
 

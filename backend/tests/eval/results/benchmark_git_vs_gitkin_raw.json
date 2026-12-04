@@ -1,0 +1,375 @@
+{
+ "repo": "https://github.com/pallets/itsdangerous",
+ "head_sha": "672971d66a2ef9f85151e53283113f33d642dabd",
+ "commit_count": 677,
+ "providers": "groq_120b,cf_120b,groq_20b",
+ "answer_cache": false,
+ "request_deadline_s": 45.0,
+ "started": "2026-12-04T17:02:30+0530",
+ "indexing": {
+  "seconds": 476.2,
+  "ingested": 677,
+  "errors": 0,
+  "commit_docs": 677,
+  "chunks": 2004
+ },
+ "questions": [
+  {
+   "id": "Q1",
+   "category": "historical evolution",
+   "question": "How did fallback signer support evolve over time?",
+   "latency_s": 7.05,
+   "status": "answered",
+   "answer": "Fallback signer support was added to the timed serializer [SHA:6c58e969a513646c8e37260417929770a4ab1b67]. As of the commits I was shown, Documentation now says fallback signers can be defined by providing a list [SHA:ef8fd9894efab262761d2dcf24671592a8fc8bbf]. As of the commits I was shown, a default SHA-512 fallback signer was introduced and SignatureExpired is now treated as fatal [SHA:d79c74ac6b56e7802f3e3ead948cd3454f55ab95]. The default SHA-512 fallback signer was later removed in version 2.0 [SHA:2fed33e4b9d5d3275dd9461e26554219b173acc9].",
+   "verified_claims": [
+    {
+     "text": "Fallback signer support was added to the timed serializer.",
+     "basis": "documented",
+     "commits": [
+      "6c58e969a513646c8e37260417929770a4ab1b67"
+     ],
+     "quote": "Added fallback signer support to timed serializer"
+    },
+    {
+     "text": "As of the commits I was shown, Documentation now says fallback signers can be defined by providing a list.",
+     "basis": "inferred",
+     "commits": [
+      "ef8fd9894efab262761d2dcf24671592a8fc8bbf"
+     ],
+     "quote": "Fallback signers can be defined by providing a list"
+    },
+    {
+     "text": "As of the commits I was shown, a default SHA-512 fallback signer was introduced and SignatureExpired is now treated as fatal.",
+     "basis": "inferred",
+     "commits": [
+      "d79c74ac6b56e7802f3e3ead948cd3454f55ab95"
+     ],
+     "quote": "Added support for ``fallback_signers`` and configured a default SHA-512 fallback."
+    },
+    {
+     "text": "The default SHA-512 fallback signer was later removed in version 2.0.",
+     "basis": "documented",
+     "commits": [
+      "2fed33e4b9d5d3275dd9461e26554219b173acc9"
+     ],
+     "quote": "Removed the default SHA-512 fallback signer from ``default_fallback_signers``."
+    }
+   ],
+   "dropped": [
+    {
+     "reason": "identifier_not_in_evidence",
+     "text": "Fallback signers were added and the default algorithm switched back to SHA-1."
+    }
+   ],
+   "unknowns": [],
+   "cited": [
+    {
+     "short": "6c58e96",
+     "exists": true
+    },
+    {
+     "short": "ef8fd98",
+     "exists": true
+    },
+    {
+     "short": "d79c74a",
+     "exists": true
+    },
+    {
+     "short": "2fed33e",
+     "exists": true
+    }
+   ],
+   "gold_covered": [
+    "2fed33e",
+    "6c58e96",
+    "d79c74a"
+   ],
+   "gold_coverage": 0.75,
+   "cited_outside_gold": [
+    "ef8fd98"
+   ],
+   "quote_checks": [
+    {
+     "sha": "6c58e96",
+     "quote_in_commit": true
+    },
+    {
+     "sha": "ef8fd98",
+     "quote_in_commit": true
+    },
+    {
+     "sha": "d79c74a",
+     "quote_in_commit": true
+    },
+    {
+     "sha": "2fed33e",
+     "quote_in_commit": true
+    }
+   ],
+   "provider_log": [
+    "preflight decision=call reason=no_window provider=groq_120b",
+    "llm_call provider=groq_120b model=openai/gpt-oss-120b latency_ms=5125 fallback_reason=none outcome=answered attempt=1",
+    "llm_chain outcome=answered attempts=1 elapsed_ms=5125 providers=groq_120b"
+   ]
+  },
+  {
+   "id": "Q2",
+   "category": "introduction of a feature",
+   "question": "When was key rotation support introduced, and how does it work?",
+   "latency_s": 39.5,
+   "status": "answered",
+   "answer": "A compatibility property secret_key returns the newest key [SHA:4fef308d571f34eab709c52f689c16eb65a402c1].",
+   "verified_claims": [
+    {
+     "text": "A compatibility property secret_key returns the newest key.",
+     "basis": "documented",
+     "commits": [
+      "4fef308d571f34eab709c52f689c16eb65a402c1"
+     ],
+     "quote": "def secret_key(self):...return s"
+    }
+   ],
+   "dropped": [
+    {
+     "reason": "quote_not_in_cited_evidence",
+     "text": "Key rotation support was added in commit 6b0d037 on May 12 2020."
+    },
+    {
+     "reason": "quote_not_in_cited_evidence",
+     "text": "The constructor now stores the keys in a list named self.secret_keys."
+    },
+    {
+     "reason": "quote_not_in_cited_evidence",
+     "text": "The newest key in that list is used for signing and all keys are tried for verification."
+    }
+   ],
+   "unknowns": [],
+   "cited": [
+    {
+     "short": "4fef308",
+     "exists": true
+    }
+   ],
+   "gold_covered": [],
+   "gold_coverage": 0.0,
+   "cited_outside_gold": [],
+   "quote_checks": [
+    {
+     "sha": "4fef308",
+     "quote_in_commit": false
+    }
+   ],
+   "provider_log": [
+    "preflight decision=fallback reason=over_margin_fallback_ready provider=groq_120b",
+    "llm_call provider=groq_120b model=openai/gpt-oss-120b latency_ms=0 fallback_reason=quota_preflight outcome=skipped_quota attempt=0",
+    "preflight decision=call reason=no_window provider=cf_120b",
+    "llm_call provider=cf_120b model=@cf/openai/gpt-oss-120b latency_ms=35140 fallback_reason=timeout outcome=failed attempt=1",
+    "preflight decision=call reason=no_window provider=groq_20b",
+    "llm_call provider=groq_20b model=openai/gpt-oss-20b latency_ms=2312 fallback_reason=timeout outcome=answered attempt=2",
+    "llm_chain outcome=answered attempts=2 elapsed_ms=37452 providers=cf_120b,groq_20b"
+   ]
+  },
+  {
+   "id": "Q3",
+   "category": "removal or deprecation",
+   "question": "Why was JSONWebSignatureSerializer deprecated and removed?",
+   "latency_s": 5.07,
+   "status": "partial",
+   "answer": "The April 2020 commit deprecates JWS support and tells users to use a dedicated JWS/JWT library such as authlib [SHA:53f34c9a8fed28aa0f58502001ed2d75d23d3104]. In November 2021 the JWS implementation file was deleted, removing the deprecated code entirely [SHA:506ca21d8cc1d16313270c37b6990c9e7762f68e]. The commits do not explain the deeper reasons for dropping JWS support beyond recommending a dedicated library.",
+   "verified_claims": [
+    {
+     "text": "The April 2020 commit deprecates JWS support and tells users to use a dedicated JWS/JWT library such as authlib.",
+     "basis": "documented",
+     "commits": [
+      "53f34c9a8fed28aa0f58502001ed2d75d23d3104"
+     ],
+     "quote": "-   JWS support (``JSONWebSignatureSerializer``, ``TimedJSONWebSignatureSerializer``) is deprecated. Use a dedicated JWS/JWT library such as authlib instead."
+    },
+    {
+     "text": "In November 2021 the JWS implementation file was deleted, removing the deprecated code entirely.",
+     "basis": "documented",
+     "commits": [
+      "506ca21d8cc1d16313270c37b6990c9e7762f68e"
+     ],
+     "quote": "File: src/itsdangerous/jws.py (deleted)"
+    }
+   ],
+   "dropped": [
+    {
+     "reason": "quote_not_in_cited_evidence",
+     "text": "The April 2021 update changes the warning to say the feature will be removed in ItsDangerous 2.1 and again recommends authlib."
+    }
+   ],
+   "unknowns": [
+    "the commits do not explain the deeper reasons for dropping JWS support beyond recommending a dedicated library"
+   ],
+   "cited": [
+    {
+     "short": "53f34c9",
+     "exists": true
+    },
+    {
+     "short": "506ca21",
+     "exists": true
+    }
+   ],
+   "gold_covered": [
+    "506ca21",
+    "53f34c9"
+   ],
+   "gold_coverage": 1.0,
+   "cited_outside_gold": [],
+   "quote_checks": [
+    {
+     "sha": "53f34c9",
+     "quote_in_commit": true
+    },
+    {
+     "sha": "506ca21",
+     "quote_in_commit": false
+    }
+   ],
+   "provider_log": [
+    "preflight decision=call reason=no_window provider=groq_120b",
+    "llm_call provider=groq_120b model=openai/gpt-oss-120b latency_ms=3234 fallback_reason=none outcome=answered attempt=1",
+    "llm_chain outcome=answered attempts=1 elapsed_ms=3234 providers=groq_120b"
+   ]
+  },
+  {
+   "id": "Q4",
+   "category": "cross-commit reasoning",
+   "question": "Why was the default signing algorithm switched back to SHA-1 in 1.1.0, and how were existing SHA-512 signatures kept valid?",
+   "latency_s": 4.66,
+   "status": "answered",
+   "answer": "The Signer class was updated to use SHA-1 by default [SHA:be8a66ab961764f653e31703ff005e3c384d88b7]. It looks like Existing SHA-512 signatures stayed valid because a SHA-512 fallback signer is configured by default [SHA:920993c48a41a322ae85ecfaa6fa43fcce1b1089].",
+   "verified_claims": [
+    {
+     "text": "The Signer class was updated to use SHA-1 by default.",
+     "basis": "documented",
+     "commits": [
+      "be8a66ab961764f653e31703ff005e3c384d88b7"
+     ],
+     "quote": "default_digest_method = staticmethod(hashlib.sha1)"
+    },
+    {
+     "text": "It looks like Existing SHA-512 signatures stayed valid because a SHA-512 fallback signer is configured by default.",
+     "basis": "inferred",
+     "commits": [
+      "920993c48a41a322ae85ecfaa6fa43fcce1b1089"
+     ],
+     "quote": "default_fallback_signers = [{\"digest_method\": hashlib.sha512}]"
+    }
+   ],
+   "dropped": [
+    {
+     "reason": "quote_not_in_cited_evidence",
+     "text": "The default was switched back to SHA-1 because the 1.0 release defaulted to SHA-512 and was yanked."
+    }
+   ],
+   "unknowns": [],
+   "cited": [
+    {
+     "short": "be8a66a",
+     "exists": true
+    },
+    {
+     "short": "920993c",
+     "exists": true
+    }
+   ],
+   "gold_covered": [
+    "d79c74a"
+   ],
+   "gold_coverage": 0.5,
+   "cited_outside_gold": [
+    "be8a66a"
+   ],
+   "quote_checks": [
+    {
+     "sha": "be8a66a",
+     "quote_in_commit": true
+    },
+    {
+     "sha": "920993c",
+     "quote_in_commit": false
+    }
+   ],
+   "provider_log": [
+    "preflight decision=fallback reason=over_margin_fallback_ready provider=groq_120b",
+    "llm_call provider=groq_120b model=openai/gpt-oss-120b latency_ms=0 fallback_reason=quota_preflight outcome=skipped_quota attempt=0",
+    "llm_call provider=cf_120b model=@cf/openai/gpt-oss-120b latency_ms=0 fallback_reason=cooldown outcome=skipped_cooldown attempt=0",
+    "preflight decision=call reason=within_margin provider=groq_20b",
+    "llm_call provider=groq_20b model=openai/gpt-oss-20b latency_ms=2922 fallback_reason=quota_preflight outcome=answered attempt=1",
+    "llm_chain outcome=answered attempts=1 elapsed_ms=2922 providers=groq_20b"
+   ]
+  },
+  {
+   "id": "Q5",
+   "category": "documented rationale",
+   "question": "Why was the default intermediate hash changed from SHA-1 to SHA-512?",
+   "latency_s": 12.97,
+   "status": "answered",
+   "answer": "The commit says the change was made mainly for aesthetics to stop questions, and as a preemptive measure, choosing SHA‑512 because it is more efficient on 64‑bit than SHA‑256 [SHA:9f73bc2e89bf483928d7a45fa39f5b929c90a4d3].",
+   "verified_claims": [
+    {
+     "text": "The commit says the change was made mainly for aesthetics to stop questions, and as a preemptive measure, choosing SHA‑512 because it is more efficient on 64‑bit than SHA‑256.",
+     "basis": "documented",
+     "commits": [
+      "9f73bc2e89bf483928d7a45fa39f5b929c90a4d3"
+     ],
+     "quote": "This is mostly a change for aesthetics so people will stop asking, although it doesn't hurt to be preemtive in this case. Skipping SHA-256 for SHA-512 since it's more efficient on 64-bit."
+    }
+   ],
+   "dropped": [],
+   "unknowns": [],
+   "cited": [
+    {
+     "short": "9f73bc2",
+     "exists": true
+    }
+   ],
+   "gold_covered": [
+    "9f73bc2"
+   ],
+   "gold_coverage": 1.0,
+   "cited_outside_gold": [],
+   "quote_checks": [
+    {
+     "sha": "9f73bc2",
+     "quote_in_commit": true
+    }
+   ],
+   "provider_log": [
+    "preflight decision=fallback reason=over_margin_fallback_ready provider=groq_120b",
+    "llm_call provider=groq_120b model=openai/gpt-oss-120b latency_ms=0 fallback_reason=quota_preflight outcome=skipped_quota attempt=0",
+    "preflight decision=call reason=no_window provider=cf_120b",
+    "llm_call provider=cf_120b model=@cf/openai/gpt-oss-120b latency_ms=11186 fallback_reason=quota_preflight outcome=answered attempt=1",
+    "llm_chain outcome=answered attempts=1 elapsed_ms=11186 providers=cf_120b"
+   ]
+  },
+  {
+   "id": "Q6",
+   "category": "insufficient evidence",
+   "question": "Why did itsdangerous add a Redis-backed session store?",
+   "latency_s": 3.06,
+   "status": "unknown",
+   "answer": "The commits I was shown don't say why a Redis-backed session store was added.",
+   "verified_claims": [],
+   "dropped": [],
+   "unknowns": [
+    "the commits I was shown don't say why a Redis-backed session store was added"
+   ],
+   "cited": [],
+   "gold_covered": [],
+   "gold_coverage": null,
+   "cited_outside_gold": [],
+   "quote_checks": [],
+   "provider_log": [
+    "preflight decision=call reason=within_margin provider=groq_120b",
+    "llm_call provider=groq_120b model=openai/gpt-oss-120b latency_ms=1125 fallback_reason=none outcome=answered attempt=1",
+    "llm_chain outcome=answered attempts=1 elapsed_ms=1125 providers=groq_120b"
+   ]
+  }
+ ]
+}

@@ -998,7 +998,7 @@ Build NecroCommit incrementally: scaffold → config → ingestion → audio →
   - Depends on task 107. Set `VITE_APP_URL: 'https://gitkin-demo.onrender.com'` and `VITE_APP_HOSTED: 'true'` in the build env of `.github/workflows/deploy-site.yml`. Replace "local install only" copy with the protected hosted demo, the preloaded pallets/itsdangerous repository, judge password access, a possible cold start and the local edition for own repositories. Keep design, motion and accessibility unchanged. Run the site tests and build with those env values, confirm every Launch link resolves to the hosted URL, and commit locally with no push.
   - _Requirements: 109.4, 109.5, 109.6_
 
-- [-] 109. Final release documentation and gallery preparation
+- [x] 109. Final release documentation and gallery preparation
   - Depends on task 108. Update `README.md`, `SUBMISSION.md`, `DEPLOY_RENDER.md`, the Phase 17 spec notes and the steering files with deployed URLs, verified state, test counts and limitations, including the semantic grounding note. Add a maintainer-run Playwright gallery script that reads the password from env and saves 7 PNGs (3:2, each under 5 MB) to a gitignored folder outside the source tree, and write a manual capture checklist. Do not run the script until the site update is pushed and deployed. Run a staged secret scan and commit locally with no push.
   - _Requirements: 109.7, 109.8, 109.9, 109.10_
 
@@ -1147,6 +1147,40 @@ Build NecroCommit incrementally: scaffold → config → ingestion → audio →
     { "id": 102, "tasks": ["107"] },
     { "id": 103, "tasks": ["108"] },
     { "id": 104, "tasks": ["109"] }
+  ]
+}
+```
+
+## Phase 18: Mobile responsiveness of the marketing site (site/ only)
+
+- [x] 110. Mobile responsiveness of the marketing site (site/ only)
+  - Depends on task 109. Edit only `site/` (the Narrow_Branch of `site/src/engine/viewLayout.ts`, the existing `max-width: 900px` and `max-width: 520px` CSS blocks, and `site/tests/`). Do not change desktop CSS or animation code, dependencies, `frontend/`, `backend/` or build and deploy configuration. If a meaningful improvement needs an architectural or desktop-path change, do not make it and report it.
+  - [x] 110.1 Capture BEFORE screenshots and diagnose defects
+    - Capture the hero, each of the five chapters, Meet Kin, How it works, Features, the engineering section, Built with Kiro, the final call to action and the footer at 360x800, 393x873, 412x915 and 430x932, plus full-page captures at 1366x768 and 1920x1080, into `site/scratch/` (already git-ignored). Record the horizontal overflow (`scrollWidth` against viewport width) and the Tap_Target sizes at each Mobile_Viewport. Verify the portrait stretching claim for `groupLayout` with numbers, and list each concrete defect found.
+    - _Requirements: 110.1, 110.5, 110.6, 110.7, 110.11, 110.15_
+  - [x] 110.2 Fix portrait particle framing in the narrow branch of `groupLayout`
+    - Change only the narrow `return` of `groupLayout` to a uniform scale derived from the smaller half-extent, centred horizontally, with exact numbers chosen from the screenshots. Add Vitest and fast-check tests in `site/tests/unit/` for Property 60 (frozen copy of the old function, `aspect >= 1.15`) and Property 61 (`aspect < 1.15`, box inside the viewport, centred, `sy / sx` in range), plus examples at the six viewports.
+    - **Property 60: Wide-branch layout is unchanged**
+    - **Property 61: Narrow-branch formation fits and keeps proportion**
+    - **Validates: Requirements 110.1, 110.2, 110.3, 110.4**
+  - [x] 110.3 Fix confirmed mobile spacing, readability, overflow and tap-target issues
+    - For each defect confirmed in 110.1, edit only the existing `max-width: 900px` and `max-width: 520px` blocks (or new rules inside them) in `site/src/styles/{base,scenes,sections}.css`. Keep the Launch GitKin hosted URL, all anchors and the `pointer: false` mobile tier. Keep every section present and reachable and the formations morphing where WebGL renders. Add or extend Playwright checks for overflow, Tap_Target size and anchors at the four Mobile_Viewports.
+    - _Requirements: 110.3, 110.5, 110.6, 110.7, 110.8, 110.9, 110.10, 110.11, 110.12, 110.13, 110.14_
+  - [x] 110.4 Verify and report
+    - Capture AFTER screenshots at the same six viewports. Run a pixel comparison of the 1366x768 and 1920x1080 screenshots against the BEFORE set (it must show no difference). Run `npm test`, `npm run test:e2e` and `npm run build` in `site/`. Report the results as single runs, the defects fixed, anything left unfixed under the stop condition, and that browser emulation is not equivalent to physical-device testing. Make no commit, no push and no deployment.
+    - _Requirements: 110.4, 110.15, 110.16, 110.17, 110.18_
+
+### Phase 18 Task Dependency Graph
+
+The graph above covers tasks 1 to 109. This block covers task 110 only, so its wave ids restart at 0 and run after the last wave above.
+
+```json
+{
+  "waves": [
+    { "id": 0, "tasks": ["110.1"] },
+    { "id": 1, "tasks": ["110.2"] },
+    { "id": 2, "tasks": ["110.3"] },
+    { "id": 3, "tasks": ["110.4"] }
   ]
 }
 ```

@@ -27,8 +27,16 @@ export function groupLayout(aspect: number): GroupLayout {
     const k = Math.min(1, Math.max(0, (aspect - 1.6) / 0.18));
     return { sx: halfW * (0.58 - 0.05 * k), sy: halfH, sz: halfW * 0.5, ox: halfW * (0.37 + 0.035 * k) };
   }
-  return { sx: halfW * 0.98, sy: Math.min(halfH * 0.82, halfW * 1.7), sz: halfW * 0.8, ox: 0 };
+  // Narrow and portrait screens (Phase 18): one uniform scale, so formations keep the desktop
+  // proportion instead of stretching to a tall viewport. Centred, with a margin on every side.
+  const sx = Math.min(halfW * NARROW_FILL, (halfH * NARROW_FILL) / NARROW_RATIO);
+  return { sx, sy: sx * NARROW_RATIO, sz: sx * 0.82, ox: 0 };
 }
+
+/** sy / sx on narrow screens: the wide branch's proportion at 16:9 (about 1.06). */
+export const NARROW_RATIO = 1.07;
+/** Largest share of the half-extent the narrow formation may use. */
+export const NARROW_FILL = 0.9;
 
 export interface ScreenBox {
   x: number;

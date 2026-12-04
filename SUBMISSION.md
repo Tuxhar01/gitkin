@@ -1,6 +1,6 @@
 # GitKin submission guide
 
-Nothing here has been pushed for you. The remote `origin` is `https://github.com/Tuxhar01/gitkin.git`, the branch is `main`, and before the Phase 11 commit it was ahead of `origin/main` by 4 commits (the Phase 11 commit makes it 5). Nothing is pushed until you run `git push`.
+The remote `origin` is `https://github.com/Tuxhar01/gitkin.git` and the branch is `main`. The Phase 17 release (`ca8f78c`) is pushed; later local changes are pushed only when you run `git push`.
 
 ## Pre-push checklist
 

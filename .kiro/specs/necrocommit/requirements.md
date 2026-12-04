@@ -1764,3 +1764,45 @@ Phase 17 packages GitKin as one password-protected Docker web service on Render 
 8. THE gallery script SHALL read the password from the environment and SHALL save 7 PNG files at a 3:2 ratio, each under 5 MB, to a git-ignored folder outside the source tree.
 9. THE release documents SHALL include a manual capture checklist as a fallback to the gallery script.
 10. THE release tooling SHALL run a staged secret scan and create local git commits with no push.
+
+## Phase 18: Mobile responsiveness of the marketing site (site/ only)
+
+### Introduction
+
+Phase 18 improves how the marketing site looks and behaves on phones. The desktop experience is approved and stays unchanged. Only `site/`, its tests and this spec may change. `frontend/`, `backend/`, dependencies and build or deploy configuration are untouched. Mobile already has its own path: `site/src/lib/tier.ts` gives a width under 768 px the mobile tier (900 particles, `pointer: false`, so the cursor field and tilt are off on touch screens), `site/src/scenes/plan.ts` uses `WIDE_QUERY = "(min-width: 901px)"` so narrow screens get unpinned scrubbed reveals and no Chapter 04 overlay, and mobile CSS sits in the existing `@media (max-width: 900px)` and `(max-width: 520px)` blocks of `site/src/styles/{base,scenes,sections}.css`. An earlier audit found a likely defect in the narrow branch of `groupLayout` in `site/src/engine/viewLayout.ts`: for an aspect under 1.15 the vertical scale is about 1.7 times the horizontal scale on a portrait phone, so formations are stretched and sit directly behind the text. The implementing task verifies this before changing anything. The target device is a Motorola Edge 50 Fusion (about 412x915 CSS px, high DPR).
+
+### Glossary (Phase 18)
+
+- **Site**: the marketing site in `site/`.
+- **Group_Layout**: the function `groupLayout(aspect)` in `site/src/engine/viewLayout.ts` that returns the formation scale (`sx`, `sy`, `sz`) and the horizontal offset `ox`.
+- **Narrow_Branch**: the code path of Group_Layout taken when `aspect < 1.15`.
+- **Wide_Branch**: the code path of Group_Layout taken when `aspect >= 1.15`, used by the 1366x768 and 1920x1080 desktop viewports.
+- **Formation_Box**: the screen rectangle returned by `formationScreenBox(width, height)`.
+- **Mobile_Viewport**: one of 360x800, 393x873, 412x915 and 430x932 CSS px.
+- **Desktop_Viewport**: one of 1366x768 and 1920x1080 CSS px.
+- **Tap_Target**: an interactive element a visitor presses with a finger: the nav toggle, nav links, the Launch GitKin links, Discover the experience, the footer links and the Data & Privacy summary.
+
+### Requirement 110: Mobile Responsiveness of the Marketing Site
+
+**User Story:** As a visitor on a phone, I want the Site to frame its particle formations, fit the screen and respond to touch, so that I can read and use every section without zooming or sideways scrolling.
+
+#### Acceptance Criteria
+
+1. WHILE the viewport aspect is under 1.15, THE Group_Layout SHALL return a uniform scale (`sy / sx` equal to 1) derived from the smaller of the horizontal and vertical half-extents, so that no formation is stretched vertically.
+2. WHILE the viewport aspect is under 1.15, THE Formation_Box SHALL lie fully inside the viewport and SHALL be horizontally centred.
+3. WHILE the viewport aspect is under 1.15, THE Site SHALL compose the formations so that chapter text remains readable over them, judged from the screenshots at each Mobile_Viewport.
+4. WHILE the viewport aspect is 1.15 or greater, THE Group_Layout SHALL return exactly the values it returned before Phase 18, and all Desktop_Viewport numbers SHALL stay unchanged.
+5. WHEN the Site is loaded at a Mobile_Viewport, THE document `scrollWidth` SHALL equal the viewport width.
+6. THE Site SHALL show no overlapping text or controls at any Mobile_Viewport.
+7. THE Site SHALL give each Tap_Target that is at least 44 by 44 CSS px on desktop, or whose existing design specifies that size, at least 44 by 44 CSS px at each Mobile_Viewport.
+8. THE Site SHALL keep the five cinematic chapters, Meet Kin, How it works, Features, the engineering section, Built with Kiro, the final call to action and the footer present and reachable at each Mobile_Viewport.
+9. WHERE the device tier renders WebGL, THE Site SHALL keep the particle formations morphing between chapters at each Mobile_Viewport.
+10. THE Site SHALL rely on no cursor-dependent effect for touch devices and SHALL keep the existing mobile tier with `pointer: false`.
+11. THE Site SHALL show no content that is reachable only by hover.
+12. THE Site SHALL keep the existing hosted URL on every Launch GitKin link, and every navigation and anchor link SHALL keep working at each Mobile_Viewport.
+13. THE Phase 18 changes SHALL be confined to the Narrow_Branch of `site/src/engine/viewLayout.ts`, the existing `max-width: 900px` and `max-width: 520px` CSS blocks, and new CSS rules scoped strictly to those widths.
+14. THE Phase 18 changes SHALL leave desktop CSS rules, desktop animation code, dependencies, `frontend/`, `backend/` and build or deploy configuration unchanged.
+15. THE verification SHALL include before and after screenshots at the four Mobile_Viewports and the two Desktop_Viewports, the existing `npm test` in `site/`, the existing `npm run test:e2e` in `site/`, and `npm run build` in `site/` (which includes `tsc --noEmit`).
+16. THE verification SHALL include a pixel comparison of the Desktop_Viewport screenshots before and after, and the comparison SHALL show no difference.
+17. THE verification report SHALL state that browser emulation is not equivalent to testing on a physical device.
+18. IF a meaningful mobile improvement requires an architectural change or any change to a desktop code path, THEN THE implementer SHALL leave that change unmade and SHALL report it.

@@ -1,0 +1,298 @@
+{
+    "note":  "Agent-assisted conventional baseline: every git command the agent ran, in order, with execution time. Labels are investigation blocks; \u0027Q5\u0027 marks a discarded candidate (OverflowError), the final Q5 (SHA-512 rationale, 9f73bc2) was read inside the \u0027Q1/Q4\u0027 block. Agent reading and reasoning time between commands is not included.",
+    "repo":  "pallets/itsdangerous @ 672971d",
+    "total_commands":  58,
+    "total_git_ms":  6368,
+    "commands":  [
+                     {
+                         "q":  "Q2",
+                         "cmd":  "git log --oneline -i --grep=rotat",
+                         "ms":  114
+                     },
+                     {
+                         "q":  "Q2",
+                         "cmd":  "git log --oneline -S secret_keys -- src",
+                         "ms":  106
+                     },
+                     {
+                         "q":  "Q4",
+                         "cmd":  "git log --oneline -i -E --grep=sha-?1|sha-?512|digest",
+                         "ms":  114
+                     },
+                     {
+                         "q":  "Q1/Q4",
+                         "cmd":  "git show -s --format=%h %ad %an%n%B --date=short 9f73bc2",
+                         "ms":  265
+                     },
+                     {
+                         "q":  "Q1/Q4",
+                         "cmd":  "git show --stat --format= 9f73bc2",
+                         "ms":  85
+                     },
+                     {
+                         "q":  "Q1/Q4",
+                         "cmd":  "git show -s --format=%h %ad %an%n%B --date=short 8b15506",
+                         "ms":  91
+                     },
+                     {
+                         "q":  "Q1/Q4",
+                         "cmd":  "git show --stat --format= 8b15506",
+                         "ms":  95
+                     },
+                     {
+                         "q":  "Q1/Q4",
+                         "cmd":  "git show -s --format=%h %ad %an%n%B --date=short f966a62",
+                         "ms":  91
+                     },
+                     {
+                         "q":  "Q1/Q4",
+                         "cmd":  "git show --stat --format= f966a62",
+                         "ms":  87
+                     },
+                     {
+                         "q":  "Q1/Q4",
+                         "cmd":  "git show -s --format=%h %ad %an%n%B --date=short af4856a",
+                         "ms":  89
+                     },
+                     {
+                         "q":  "Q1/Q4",
+                         "cmd":  "git show --stat --format= af4856a",
+                         "ms":  89
+                     },
+                     {
+                         "q":  "Q1/Q4",
+                         "cmd":  "git show -s --format=%h %ad %an%n%B --date=short 6c58e96",
+                         "ms":  89
+                     },
+                     {
+                         "q":  "Q1/Q4",
+                         "cmd":  "git show --stat --format= 6c58e96",
+                         "ms":  95
+                     },
+                     {
+                         "q":  "Q1/Q4",
+                         "cmd":  "git show -s --format=%h %ad %an%n%B --date=short d79c74a",
+                         "ms":  91
+                     },
+                     {
+                         "q":  "Q1/Q4",
+                         "cmd":  "git show --stat --format= d79c74a",
+                         "ms":  92
+                     },
+                     {
+                         "q":  "Q1/Q4",
+                         "cmd":  "git show -s --format=%h %ad %an%n%B --date=short 920993c",
+                         "ms":  89
+                     },
+                     {
+                         "q":  "Q1/Q4",
+                         "cmd":  "git show --stat --format= 920993c",
+                         "ms":  94
+                     },
+                     {
+                         "q":  "Q1/Q4",
+                         "cmd":  "git show -s --format=%h %ad %an%n%B --date=short 2fed33e",
+                         "ms":  87
+                     },
+                     {
+                         "q":  "Q1/Q4",
+                         "cmd":  "git show --stat --format= 2fed33e",
+                         "ms":  94
+                     },
+                     {
+                         "q":  "Q1/Q4",
+                         "cmd":  "git show -s --format=%h %ad %an%n%B --date=short a361058",
+                         "ms":  98
+                     },
+                     {
+                         "q":  "Q1/Q4",
+                         "cmd":  "git show --stat --format= a361058",
+                         "ms":  89
+                     },
+                     {
+                         "q":  "Q1/Q4",
+                         "cmd":  "git show -s --format=%h %ad %an%n%B --date=short 2f69e84",
+                         "ms":  89
+                     },
+                     {
+                         "q":  "Q1/Q4",
+                         "cmd":  "git show --stat --format= 2f69e84",
+                         "ms":  89
+                     },
+                     {
+                         "q":  "Q1/Q4",
+                         "cmd":  "git log -1 --format=%h parents=%p 920993c",
+                         "ms":  81
+                     },
+                     {
+                         "q":  "Q1/Q4",
+                         "cmd":  "git log -1 --format=%h parents=%p d79c74a",
+                         "ms":  85
+                     },
+                     {
+                         "q":  "Q1/Q4",
+                         "cmd":  "git log -1 --format=%h parents=%p af4856a",
+                         "ms":  84
+                     },
+                     {
+                         "q":  "Q1/Q4",
+                         "cmd":  "git log -1 --format=%h parents=%p f966a62",
+                         "ms":  85
+                     },
+                     {
+                         "q":  "Q1/Q4",
+                         "cmd":  "git show --format= -U2 6c58e96 -- src/itsdangerous/timed.py",
+                         "ms":  88
+                     },
+                     {
+                         "q":  "Q1/Q4",
+                         "cmd":  "git show --format= af4856a -- CHANGES.rst",
+                         "ms":  221
+                     },
+                     {
+                         "q":  "Q1",
+                         "cmd":  "git show --format= 2fed33e -- CHANGES.rst",
+                         "ms":  91
+                     },
+                     {
+                         "q":  "Q1",
+                         "cmd":  "git show --format= -U1 2fed33e -- src/itsdangerous/serializer.py",
+                         "ms":  90
+                     },
+                     {
+                         "q":  "Q2",
+                         "cmd":  "git show -s --format=%h %ad %an%n%B --date=short e22b352",
+                         "ms":  86
+                     },
+                     {
+                         "q":  "Q2",
+                         "cmd":  "git show --stat --format= e22b352",
+                         "ms":  93
+                     },
+                     {
+                         "q":  "Q2",
+                         "cmd":  "git show -s --format=%h %ad %an%n%B --date=short 9b7b635",
+                         "ms":  92
+                     },
+                     {
+                         "q":  "Q2",
+                         "cmd":  "git show --stat --format= 9b7b635",
+                         "ms":  88
+                     },
+                     {
+                         "q":  "Q2",
+                         "cmd":  "git show -s --format=%h %ad %an%n%B --date=short 4fef308",
+                         "ms":  87
+                     },
+                     {
+                         "q":  "Q2",
+                         "cmd":  "git show --stat --format= 4fef308",
+                         "ms":  96
+                     },
+                     {
+                         "q":  "Q2",
+                         "cmd":  "git show -s --format=%h %ad %an%n%B --date=short 2881d93",
+                         "ms":  97
+                     },
+                     {
+                         "q":  "Q2",
+                         "cmd":  "git show --stat --format= 2881d93",
+                         "ms":  93
+                     },
+                     {
+                         "q":  "Q2",
+                         "cmd":  "git log -1 --format=%h %ad --date=short -S key rotation -- CHANGES.rst",
+                         "ms":  103
+                     },
+                     {
+                         "q":  "Q2",
+                         "cmd":  "git grep -n -i -E rotat|secret_key.*list 672971d -- CHANGES.rst",
+                         "ms":  102
+                     },
+                     {
+                         "q":  "Q1/Q2/Q4",
+                         "cmd":  "git show 672971d:CHANGES.rst",
+                         "ms":  271
+                     },
+                     {
+                         "q":  "Q3",
+                         "cmd":  "git log --oneline -i -E --grep=jws|JSONWebSignature",
+                         "ms":  124
+                     },
+                     {
+                         "q":  "Q3",
+                         "cmd":  "git show -s --format=%h %ad %an | %s --date=short 53f34c9",
+                         "ms":  90
+                     },
+                     {
+                         "q":  "Q3",
+                         "cmd":  "git show -s --format=%h %ad %an | %s --date=short 506ca21",
+                         "ms":  100
+                     },
+                     {
+                         "q":  "Q3",
+                         "cmd":  "git show --format= 53f34c9",
+                         "ms":  95
+                     },
+                     {
+                         "q":  "Q3",
+                         "cmd":  "git show --stat --format= 506ca21",
+                         "ms":  100
+                     },
+                     {
+                         "q":  "Q5",
+                         "cmd":  "git log --oneline -S OverflowError",
+                         "ms":  173
+                     },
+                     {
+                         "q":  "Q5",
+                         "cmd":  "git show -s --format=%h %ad %an%n%B --date=short 3edfbbb",
+                         "ms":  86
+                     },
+                     {
+                         "q":  "Q5",
+                         "cmd":  "git show --format= 3edfbbb",
+                         "ms":  90
+                     },
+                     {
+                         "q":  "Q6",
+                         "cmd":  "git log --oneline -i --grep=redis",
+                         "ms":  102
+                     },
+                     {
+                         "q":  "Q6",
+                         "cmd":  "git log --oneline -i -S redis",
+                         "ms":  181
+                     },
+                     {
+                         "q":  "Q6",
+                         "cmd":  "git grep -i -l redis 672971d",
+                         "ms":  116
+                     },
+                     {
+                         "q":  "Q6",
+                         "cmd":  "git show --format=%h %ad %s --date=short b393ac7",
+                         "ms":  286
+                     },
+                     {
+                         "q":  "Q6",
+                         "cmd":  "git show --format=%h %ad %s --date=short 2769c5b",
+                         "ms":  142
+                     },
+                     {
+                         "q":  "Q6",
+                         "cmd":  "git show --format=%h %ad %s --date=short f7d6c8a",
+                         "ms":  113
+                     },
+                     {
+                         "q":  "Q6",
+                         "cmd":  "git show --format=%h %ad %s --date=short 6f3663f",
+                         "ms":  126
+                     },
+                     {
+                         "q":  "Q6",
+                         "cmd":  "git grep -n -i redis 672971d -- LICENSE.txt",
+                         "ms":  89
+                     }
+                 ]
+}

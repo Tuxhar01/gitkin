@@ -2352,3 +2352,51 @@ Commit `002e48c` is deployed to Render. Task 107 reuses `tools/verify_hosted.py`
 - **Task 109.** README, SUBMISSION, DEPLOY_RENDER and steering updated. Gallery capture script `site/tests/e2e/gallery.capture.ts` with `site/playwright.gallery.config.ts` and `GALLERY.md` (script commands and manual checklist). The script is maintainer-run only, after the site is deployed, and was compile-checked and listed (`--list`) but never run against the live sites. The password goes only in the Devpost private testing instructions.
 - **Known limitation, semantic grounding.** One hosting question was answered by naming Azure Pipelines as the CI system without separating CI from application hosting. The verifier checks SHAs, quotes and numbers, not concept fit. Recorded only, no engine change.
 - **Test counts at release.** Backend 699, frontend 372 in 37 files, browser audio e2e 6, site 59 unit and 111 Playwright.
+
+## Phase 18: Mobile responsiveness of the marketing site (site/ only)
+
+### Overview
+
+Phase 18 fixes mobile framing and layout in `site/` and nothing else. The desktop experience is approved and stays byte-for-byte unchanged in code and in pixels. All work is confined to the narrow branch of `groupLayout`, the existing `max-width: 900px` and `max-width: 520px` CSS blocks and tests under `site/tests/`. The numbers below are starting points. The exact values are chosen during implementation from screenshots at 360x800, 393x873, 412x915 and 430x932.
+
+### Narrow-branch group layout
+
+Today, for `aspect < 1.15`, `groupLayout` returns `sx = halfW * 0.98`, `sy = min(halfH * 0.82, halfW * 1.7)`, `sz = halfW * 0.8` and `ox = 0`. On a phone (aspect about 0.45) the `halfW * 1.7` term does not bind, `halfH * 0.82` does, and `sy` is about 1.7 times `sx`, so the formation is stretched vertically and centred behind the text.
+
+The change is to derive one uniform scale from the smaller half-extent, for example `s = min(halfW * 0.98, halfH * 0.82)`, and return `sx = sy = s` with `sz` scaled from `s` and `ox = 0`, so the formation keeps its proportions, is centred horizontally and fits inside the viewport. The formation square then spans the full width on a phone and is vertically centred. A small vertical nudge for text clearance is optional. `GroupLayout` has no vertical offset field, and adding one would touch renderer code shared with desktop, so the nudge is made only if it can be done inside `groupLayout` and `formationScreenBox` without changing any wide-branch result. Otherwise it is reported (Requirement 110.18). The wide branch (`aspect >= 1.15`) is not edited. The edit is made in the narrow `return` statement only, so the wide-branch lines and the `k` blend are untouched.
+
+`formationScreenBox` calls `groupLayout` and needs no change for the narrow branch. Its tests confirm the box stays inside the viewport. Chapter 04 has no overlay on narrow screens, so the evidence points are not affected.
+
+### CSS scope
+
+Spacing, readability, overflow and tap-target fixes go only into the existing `@media (max-width: 900px)` and `@media (max-width: 520px)` blocks in `site/src/styles/base.css`, `scenes.css` and `sections.css`, or into new rules placed inside those blocks. No rule outside a mobile media query changes. Each fix is made only after task 110.1 confirms the defect (for example a measured horizontal overflow, an overlap, or a Tap_Target under 44 px). The touch behaviour stays as it is: the mobile tier keeps `pointer: false`, and any hover-only content found by the audit is reported or fixed inside the mobile blocks.
+
+### Error Handling
+
+- If a fix needs a change outside the Narrow_Branch or the mobile media queries, it is not made and is reported with the evidence.
+- If the desktop pixel comparison shows any difference, the change that caused it is reverted before the report.
+
+### Correctness Properties
+
+*A property is a characteristic or behavior that should hold true across all valid executions of a system-essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
+
+### Property 60: Wide-branch layout is unchanged
+
+*For any* aspect greater than or equal to 1.15, `groupLayout` SHALL return exactly the values of the pre-Phase-18 implementation (a frozen reference copy in the test).
+
+**Validates: Requirements 110.4**
+
+### Property 61: Narrow-branch formation fits and keeps proportion
+
+*For any* viewport width and height with an aspect under 1.15, `formationScreenBox` SHALL lie fully inside the viewport and be horizontally centred, and `groupLayout` SHALL return `sy / sx` within the desktop proportion range (1.0 to 1.5, the wide-branch range between aspect 1.15 and 1.78), with the Phase 18 uniform scale giving a ratio of 1.
+
+**Validates: Requirements 110.1, 110.2**
+
+### Testing Strategy
+
+- **Property-based tests** (Vitest with fast-check, at least 100 runs, tagged in the Phase 16 style) in `site/tests/unit/` for Properties 60 and 61. Property 60 compares `groupLayout` with a frozen copy of the old function over generated aspects from 1.15 to 4. Property 61 generates widths from 320 to 1100 and heights from 480 to 2400 with an aspect under 1.15 and checks the box bounds and the ratio. Unit examples cover the four Mobile_Viewports and the two Desktop_Viewports.
+- **Playwright** (Chromium, mobile emulation): `scrollWidth` equals the viewport width, Tap_Target sizes, section presence and anchor links at the four Mobile_Viewports, reusing the existing site suite.
+- **Screenshots** before and after at the four Mobile_Viewports and the two Desktop_Viewports, saved in the git-ignored `site/scratch/` folder and inspected by eye.
+- **Desktop pixel comparison** of the 1366x768 and 1920x1080 screenshots before and after, which must show no difference.
+- **Commands**: `npm test`, `npm run test:e2e` and `npm run build` in `site/`.
+- Results are single runs on one machine and day. Browser emulation is not equivalent to a physical device, and the report says so.

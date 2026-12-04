@@ -137,7 +137,7 @@ test.describe("copy accuracy", () => {
     expect(body).toContain("16 of 18 questions handled correctly across three simulated judge sessions");
     expect(body).toContain("22 of 22 consecutive questions in one session, no pacing");
     expect(body).toContain("Single samples on one machine and day. Not guarantees.");
-    expect(body).toContain("GitKin app regression suites (recorded at release checkpoints)");
+    expect(body).toContain("GitKin app regression suites (recorded at the Phase 17 release)");
     const meta = await page.evaluate(() =>
       ["meta[name=description]", "meta[property='og:description']", "meta[name='twitter:description']"].map((s) => document.querySelector(s)?.getAttribute("content") ?? ""),
     );

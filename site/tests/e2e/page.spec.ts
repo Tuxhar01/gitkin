@@ -103,7 +103,7 @@ test.describe("reduced motion", () => {
       });
       expect(hidden, `#${id} has faded text`).toBe(0);
     }
-    await expect(page.locator('[data-count="565"]')).toHaveText("565");
+    await expect(page.locator('[data-count="699"]')).toHaveText("699");
   });
 });
 
